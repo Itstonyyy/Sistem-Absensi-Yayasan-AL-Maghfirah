@@ -159,7 +159,7 @@ export function KpiCard({
         <Icon className={cn("h-5 w-5", t.icon)} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold tracking-normal text-slate-500 leading-tight">
+        <p className="text-xs font-bold tracking-normal text-slate-500 leading-tight min-h-[2rem]">
           {label}
         </p>
         <div className="flex items-baseline gap-1.5">
