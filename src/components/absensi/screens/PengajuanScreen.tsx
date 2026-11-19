@@ -5,7 +5,6 @@ import {
   User,
   Briefcase,
   CalendarDays,
-  FileText,
   Upload,
   CheckCircle2,
   Calendar,
@@ -19,8 +18,6 @@ import {
   CardBody,
   CardHeader,
   PrimaryButton,
-  InfoRow,
-  BlueButton,
 } from "../shared/ui";
 import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
@@ -75,9 +72,8 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
         </Modal>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Form card */}
-        <Card className="lg:col-span-2">
+      <div className="mx-auto max-w-3xl">
+        <Card>
           <CardHeader title={meta.label} icon={MetaIcon} iconColor={meta.tone} />
           <CardBody>
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -216,31 +212,6 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                 </PrimaryButton>
               </div>
             </form>
-          </CardBody>
-        </Card>
-
-        {/* Side info card */}
-        <Card className="lg:col-span-1">
-          <CardHeader title="Informasi Pengajuan" icon={FileText} iconColor="blue" />
-          <CardBody className="space-y-3 text-sm">
-            <div className="rounded-xl bg-blue-50 p-3">
-              <p className="font-bold text-blue-800">Alur Pengajuan</p>
-              <ol className="mt-2 space-y-1.5 text-xs text-blue-700">
-                <li>1. Karyawan mengajukan izin/sakit/cuti</li>
-                <li>2. Admin meninjau dan menyetujui/menolak</li>
-                <li>3. Status dikirim ke karyawan</li>
-                <li>4. Pengajuan disetujui tercatat di kehadiran</li>
-              </ol>
-            </div>
-            <InfoRow label="Sisa Cuti Tahunan" value="9 Hari" icon={Umbrella} />
-            <div className="border-t border-slate-100" />
-            <InfoRow label="Total Pengajuan" value="8" icon={ClipboardList} />
-            <div className="border-t border-slate-100" />
-            <InfoRow label="Disetujui" value="2" icon={CheckCircle2} />
-            <div className="border-t border-slate-100" />
-            <InfoRow label="Menunggu" value="5" icon={CalendarDays} />
-            <div className="border-t border-slate-100" />
-            <InfoRow label="Ditolak" value="1" icon={AlertCircle} />
           </CardBody>
         </Card>
       </div>

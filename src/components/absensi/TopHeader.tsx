@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Bell, Home, ChevronDown } from "lucide-react";
+import { Home } from "lucide-react";
 import { MobileSidebarToggle } from "./Sidebar";
 import { getBreadcrumb, type Role, type ScreenId } from "./navigation";
 import { cn } from "@/lib/utils";
@@ -52,14 +52,6 @@ export function TopHeader({
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <button
-            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50"
-            aria-label="Notifikasi"
-          >
-            <Bell className="h-5 w-5" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-          </button>
-          <div className="h-6 w-px bg-slate-200" />
-          <button
             onClick={onToggleRole}
             className="flex items-center gap-2.5 rounded-full border border-transparent p-1 pr-2 transition-colors hover:bg-slate-50"
             title="Klik untuk berganti peran (demo)"
@@ -83,7 +75,6 @@ export function TopHeader({
               <p className="text-sm font-bold leading-tight text-slate-900">{userName}</p>
               <p className="text-[11px] font-medium leading-tight text-slate-500">{userRole}</p>
             </div>
-            <ChevronDown className="hidden h-4 w-4 text-slate-400 sm:block" />
           </button>
         </div>
       </div>

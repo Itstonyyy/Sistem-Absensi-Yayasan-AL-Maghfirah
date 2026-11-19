@@ -12,7 +12,6 @@ import {
   CalendarCheck,
   Briefcase,
   Navigation,
-  ArrowRight,
   LogIn,
   LogOut,
   FileText,
@@ -175,7 +174,7 @@ export function DashboardKaryawan({
                 onClick={() => onNavigate("riwayat-pengajuan")}
                 className="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-700"
               >
-                Lihat Semua <ArrowRight className="h-3.5 w-3.5" />
+                Lihat Semua
               </button>
             }
           />
@@ -218,7 +217,7 @@ export function DashboardKaryawan({
                 onClick={() => onNavigate("riwayat-kehadiran")}
                 className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 hover:text-emerald-700"
               >
-                Lihat Semua <ArrowRight className="h-3.5 w-3.5" />
+                Lihat Semua
               </button>
             }
           />

@@ -7,7 +7,6 @@ import {
   Search,
   PencilLine,
   Trash2,
-  Eye,
   ChevronLeft,
   ChevronRight,
   Database,
@@ -44,10 +43,11 @@ import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
 import { KARYAWAN_LIST, KUIS_LIST, STATISTIK_KUIS } from "../shared/data";
 import { cn } from "@/lib/utils";
+import type { ScreenId } from "../navigation";
 
 /* =============== Data Karyawan - List =============== */
 
-export function DataKaryawanList() {
+export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   const [showDelete, setShowDelete] = React.useState<number | null>(null);
 
   return (
@@ -120,13 +120,21 @@ export function DataKaryawanList() {
               <SelectInput
                 placeholder="Semua Jabatan"
                 options={[
-                  { value: "staf", label: "Staf Program" },
-                  { value: "admin", label: "Admin" },
-                  { value: "operator", label: "Operator" },
+                  { value: "takmir", label: "Takmir" },
+                  { value: "imam", label: "Imam Masjid" },
+                  { value: "ga", label: "General Affair" },
+                  { value: "finance", label: "Finance Controller" },
+                  { value: "program", label: "Program Development" },
                 ]}
               />
             </div>
-            <BlueButton icon={Plus}>Tambah Karyawan</BlueButton>
+            <button
+              onClick={() => onNavigate?.("tambah-data-karyawan")}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Karyawan
+            </button>
           </div>
 
           <div className="overflow-x-auto">
@@ -163,10 +171,11 @@ export function DataKaryawanList() {
                     <td className="px-3 py-3 text-slate-600">{k.email}</td>
                     <td className="px-3 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <OutlineActionButton icon={Eye} tone="blue">
-                          Detail
-                        </OutlineActionButton>
-                        <OutlineActionButton icon={PencilLine} tone="green">
+                        <OutlineActionButton
+                          icon={PencilLine}
+                          tone="green"
+                          onClick={() => onNavigate?.("edit-data-karyawan")}
+                        >
                           Edit
                         </OutlineActionButton>
                         <OutlineActionButton
@@ -341,11 +350,13 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
                   <Field label="Jabatan" required>
                     <SelectInput
                       placeholder="Pilih jabatan"
-                      defaultValue={isEdit ? "staf" : ""}
+                      defaultValue={isEdit ? "takmir" : ""}
                       options={[
-                        { value: "staf", label: "Staf Program" },
-                        { value: "admin", label: "Admin" },
-                        { value: "operator", label: "Operator" },
+                        { value: "takmir", label: "Takmir" },
+                        { value: "imam", label: "Imam Masjid" },
+                        { value: "ga", label: "General Affair" },
+                        { value: "finance", label: "Finance Controller" },
+                        { value: "program", label: "Program Development" },
                       ]}
                     />
                   </Field>
@@ -410,7 +421,7 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
 
 /* =============== Manajemen Kuis - List =============== */
 
-export function ManajemenKuisList() {
+export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   const [showDelete, setShowDelete] = React.useState<number | null>(null);
 
   return (
@@ -460,17 +471,13 @@ export function ManajemenKuisList() {
           icon={HelpCircle}
           iconColor="blue"
           action={
-            <div className="flex items-center gap-2">
-              <SelectInput
-                className="w-40"
-                placeholder="Semua Status"
-                options={[
-                  { value: "aktif", label: "Aktif" },
-                  { value: "nonaktif", label: "Nonaktif" },
-                ]}
-              />
-              <BlueButton icon={Plus}>Tambah Soal</BlueButton>
-            </div>
+            <button
+              onClick={() => onNavigate?.("tambah-pertanyaan")}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Pertanyaan
+            </button>
           }
         />
         <CardBody className="space-y-3">
@@ -485,7 +492,6 @@ export function ManajemenKuisList() {
                     <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">
                       {i + 1}
                     </span>
-                    <StatusBadge status={q.status === "aktif" ? "approved" : "rejected"} />
                     <span className="text-xs font-bold text-slate-500">
                       Kunci: {q.kunci}
                     </span>
@@ -517,9 +523,6 @@ export function ManajemenKuisList() {
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  <OutlineActionButton icon={PencilLine} tone="green">
-                    Edit
-                  </OutlineActionButton>
                   <OutlineActionButton
                     icon={Trash2}
                     tone="red"

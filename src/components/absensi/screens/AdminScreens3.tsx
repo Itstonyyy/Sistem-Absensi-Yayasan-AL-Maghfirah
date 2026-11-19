@@ -54,7 +54,7 @@ import { cn } from "@/lib/utils";
 
 /* =============== Manajemen Hari Libur - List =============== */
 
-export function HariLiburList() {
+export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   const [showDelete, setShowDelete] = React.useState<number | null>(null);
 
   const jenisColor = (j: string) =>
@@ -119,7 +119,13 @@ export function HariLiburList() {
                   { value: "khusus", label: "Khusus" },
                 ]}
               />
-              <BlueButton icon={Plus}>Tambah Libur</BlueButton>
+              <button
+                onClick={() => onNavigate?.("tambah-hari-libur")}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                Tambah Libur
+              </button>
             </div>
           }
         />
@@ -155,7 +161,11 @@ export function HariLiburList() {
                     <td className="px-3 py-3 text-slate-600">{h.keterangan}</td>
                     <td className="px-3 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <OutlineActionButton icon={PencilLine} tone="green">
+                        <OutlineActionButton
+                          icon={PencilLine}
+                          tone="green"
+                          onClick={() => onNavigate?.("edit-hari-libur")}
+                        >
                           Edit
                         </OutlineActionButton>
                         <OutlineActionButton
@@ -325,24 +335,32 @@ export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => voi
                     Bulan
                   </label>
                   <SelectInput
-                    defaultValue="2026-11"
+                    defaultValue="11"
                     options={[
-                      { value: "2026-11", label: "November 2026" },
-                      { value: "2026-10", label: "Oktober 2026" },
-                      { value: "2026-09", label: "September 2026" },
+                      { value: "1", label: "Januari" },
+                      { value: "2", label: "Februari" },
+                      { value: "3", label: "Maret" },
+                      { value: "4", label: "April" },
+                      { value: "5", label: "Mei" },
+                      { value: "6", label: "Juni" },
+                      { value: "7", label: "Juli" },
+                      { value: "8", label: "Agustus" },
+                      { value: "9", label: "September" },
+                      { value: "10", label: "Oktober" },
+                      { value: "11", label: "November" },
+                      { value: "12", label: "Desember" },
                     ]}
                   />
                 </div>
                 <div className="flex-1">
                   <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Jabatan
+                    Tahun
                   </label>
                   <SelectInput
-                    placeholder="Semua Jabatan"
+                    defaultValue="2026"
                     options={[
-                      { value: "staf", label: "Staf Program" },
-                      { value: "admin", label: "Admin" },
-                      { value: "operator", label: "Operator" },
+                      { value: "2026", label: "2026" },
+                      { value: "2025", label: "2025" },
                     ]}
                   />
                 </div>
@@ -454,7 +472,7 @@ export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => voi
 
 /* =============== Pengaturan Lokasi GPS =============== */
 
-export function GpsList() {
+export function GpsList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   const [showDelete, setShowDelete] = React.useState<number | null>(null);
 
   return (
@@ -496,7 +514,13 @@ export function GpsList() {
           icon={MapPin}
           iconColor="green"
           action={
-            <BlueButton icon={Plus}>Tambah Lokasi</BlueButton>
+            <button
+              onClick={() => onNavigate?.("tambah-lokasi-gps")}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Lokasi
+            </button>
           }
         />
         <CardBody className="p-0">
@@ -526,7 +550,11 @@ export function GpsList() {
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <OutlineActionButton icon={PencilLine} tone="green">
+                        <OutlineActionButton
+                          icon={PencilLine}
+                          tone="green"
+                          onClick={() => onNavigate?.("edit-lokasi-gps")}
+                        >
                           Edit
                         </OutlineActionButton>
                         <OutlineActionButton
@@ -552,6 +580,37 @@ export function GpsList() {
 export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
   const [showSuccess, setShowSuccess] = React.useState(false);
   const isEdit = mode === "edit";
+  const [coords, setCoords] = React.useState<{ lat: string; lng: string } | null>(null);
+  const [detecting, setDetecting] = React.useState(false);
+  const [detectError, setDetectError] = React.useState<string | null>(null);
+
+  const detectLocation = () => {
+    setDetecting(true);
+    setDetectError(null);
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setDetectError("Geolokasi tidak didukung browser ini.");
+      setDetecting(false);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({
+          lat: pos.coords.latitude.toFixed(7),
+          lng: pos.coords.longitude.toFixed(7),
+        });
+        setDetecting(false);
+      },
+      (err) => {
+        setDetectError(
+          err.code === err.PERMISSION_DENIED
+            ? "Akses lokasi ditolak. Izinkan akses lokasi pada browser."
+            : "Gagal mendeteksi lokasi. Pastikan GPS aktif.",
+        );
+        setDetecting(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -589,6 +648,51 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
               }}
               className="space-y-5"
             >
+              {/* Deteksi Lokasi Terkini - only on tambah mode */}
+              {!isEdit && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
+                        <Navigation className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">
+                          Deteksi Lokasi Terkini
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          Ambil koordinat GPS perangkat secara otomatis tanpa input manual.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={detectLocation}
+                      disabled={detecting}
+                      className={cn(
+                        "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-colors",
+                        detecting
+                          ? "cursor-not-allowed bg-slate-300 text-slate-500"
+                          : "bg-emerald-600 text-white hover:bg-emerald-700",
+                      )}
+                    >
+                      <Navigation className="h-4 w-4" />
+                      {detecting ? "Mendeteksi..." : "Deteksi Lokasi"}
+                    </button>
+                  </div>
+                  {detectError && (
+                    <p className="mt-3 rounded-lg bg-rose-100 px-3 py-2 text-xs font-semibold text-rose-700">
+                      {detectError}
+                    </p>
+                  )}
+                  {coords && (
+                    <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-emerald-700">
+                      Lokasi terdeteksi - Latitude: {coords.lat}, Longitude: {coords.lng}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Nama Lokasi" required>
                   <TextInput
@@ -609,7 +713,7 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
                 <Field label="Latitude" required hint="Rentang -90 hingga 90">
                   <TextInput
                     icon={Navigation}
-                    defaultValue={isEdit ? "-6.2087634" : ""}
+                    defaultValue={isEdit ? "-6.2087634" : coords?.lat ?? ""}
                     placeholder="-6.2087634"
                     required
                   />
@@ -617,7 +721,7 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
                 <Field label="Longitude" required hint="Rentang -180 hingga 180">
                   <TextInput
                     icon={Navigation}
-                    defaultValue={isEdit ? "106.8455984" : ""}
+                    defaultValue={isEdit ? "106.8455984" : coords?.lng ?? ""}
                     placeholder="106.8455984"
                     required
                   />
@@ -650,7 +754,7 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
 
 /* =============== Daftar Jadwal Kerja =============== */
 
-export function JadwalKerjaList() {
+export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   return (
     <div className="space-y-6">
       <Card>
@@ -659,7 +763,13 @@ export function JadwalKerjaList() {
           icon={Clock}
           iconColor="blue"
           action={
-            <BlueButton icon={Plus}>Tambah Jadwal</BlueButton>
+            <button
+              onClick={() => onNavigate?.("tambah-jadwal-kerja")}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+            >
+              <Plus className="h-4 w-4" />
+              Tambah Jadwal
+            </button>
           }
         />
         <CardBody className="p-0">

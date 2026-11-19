@@ -14,8 +14,6 @@ import {
   EyeOff,
   CheckCircle2,
   Camera,
-  CalendarCheck,
-  Umbrella,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -119,12 +117,6 @@ export function ProfilSaya() {
         <SectionPill icon={User} tone="blue" active>
           Data Profil
         </SectionPill>
-        <SectionPill icon={CalendarCheck} tone="blue" active={false}>
-          Statistik Kehadiran
-        </SectionPill>
-        <SectionPill icon={Umbrella} tone="blue" active={false}>
-          Sisa Cuti
-        </SectionPill>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -161,8 +153,6 @@ export function ProfilSaya() {
           <CardBody className="divide-y divide-slate-100">
             <InfoRow label="NIP / ID Karyawan" value="YAM-0001" icon={IdCard} />
             <InfoRow label="Jabatan" value="Staf Program" icon={Briefcase} />
-            <InfoRow label="Status" value="Aktif" icon={CheckCircle2} />
-            <InfoRow label="Bergabung Sejak" value="01 Jan 2024" icon={CalendarCheck} />
           </CardBody>
         </Card>
       </div>

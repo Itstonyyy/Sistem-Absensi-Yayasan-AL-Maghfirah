@@ -144,19 +144,19 @@ function ScreenRenderer({
     case "koreksi-absensi":
       return <KoreksiAbsensi />;
     case "data-karyawan":
-      return <DataKaryawanList />;
+      return <DataKaryawanList onNavigate={onNavigate} />;
     case "tambah-data-karyawan":
       return <DataKaryawanForm mode="tambah" />;
     case "edit-data-karyawan":
       return <DataKaryawanForm mode="edit" />;
     case "manajemen-kuis":
-      return <ManajemenKuisList />;
+      return <ManajemenKuisList onNavigate={onNavigate} />;
     case "tambah-pertanyaan":
       return <TambahPertanyaanKuis />;
     case "statistik-kuis":
       return <StatistikKuis />;
     case "manajemen-hari-libur":
-      return <HariLiburList />;
+      return <HariLiburList onNavigate={onNavigate} />;
     case "tambah-hari-libur":
       return <HariLiburForm mode="tambah" />;
     case "edit-hari-libur":
@@ -166,13 +166,13 @@ function ScreenRenderer({
     case "detail-laporan":
       return <DetailLaporanPerkaryawan onNavigate={onNavigate} />;
     case "daftar-jadwal-kerja":
-      return <JadwalKerjaList />;
+      return <JadwalKerjaList onNavigate={onNavigate} />;
     case "tambah-jadwal-kerja":
       return <JadwalKerjaForm mode="tambah" />;
     case "jadwal-kerja-default":
       return <JadwalKerjaForm mode="default" />;
     case "pengaturan-lokasi-gps":
-      return <GpsList />;
+      return <GpsList onNavigate={onNavigate} />;
     case "tambah-lokasi-gps":
       return <GpsForm mode="tambah" />;
     case "edit-lokasi-gps":

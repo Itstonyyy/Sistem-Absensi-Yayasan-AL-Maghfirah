@@ -15,7 +15,6 @@ import {
   CalendarCheck,
   BarChart3,
   BookOpen,
-  ArrowRight,
   ClipboardList,
   AlertTriangle,
   TriangleAlert,
@@ -155,7 +154,7 @@ export function DashboardAdmin({
                 onClick={() => onNavigate("persetujuan-pengajuan")}
                 className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 hover:text-emerald-700"
               >
-                Lihat Semua <ArrowRight className="h-3.5 w-3.5" />
+                Lihat Semua
               </button>
             }
           />
@@ -212,7 +211,7 @@ export function DashboardAdmin({
                 onClick={() => onNavigate("monitoring-absensi")}
                 className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 hover:text-emerald-700"
               >
-                Lihat Semua <ArrowRight className="h-3.5 w-3.5" />
+                Lihat Semua
               </button>
             }
           />

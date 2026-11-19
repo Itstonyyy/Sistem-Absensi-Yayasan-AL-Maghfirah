@@ -159,7 +159,7 @@ export function KpiCard({
         <Icon className={cn("h-5 w-5", t.icon)} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <p className="text-xs font-bold tracking-normal text-slate-500 leading-tight">
           {label}
         </p>
         <div className="flex items-baseline gap-1.5">
@@ -274,7 +274,7 @@ export function PageFooter() {
     <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-4 sm:px-6 lg:px-8">
       <div className="flex flex-col items-center justify-between gap-2 text-xs text-slate-400 sm:flex-row">
         <p className="font-medium">
-          &copy; 2025 Yayasan Al-Maghfirah. Hak Cipta Dilindungi.
+          &copy; 2026 Yayasan Al-Maghfirah. Hak Cipta Dilindungi.
         </p>
         <div className="flex items-center gap-3">
           <a href="#" className="font-medium hover:text-slate-600">

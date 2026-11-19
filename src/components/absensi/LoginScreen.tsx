@@ -9,7 +9,6 @@ import {
   Mail,
   Eye,
   EyeOff,
-  ArrowRight,
 } from "lucide-react";
 import { MosqueLogo } from "./MosqueIllustration";
 import type { Role } from "./navigation";
@@ -269,7 +268,6 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                     className="w-full flex items-center justify-center space-x-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-glow transition-all duration-200 hover:from-emerald-700 hover:to-green-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 active:scale-[0.99]"
                     type="submit"
                   >
-                    <ArrowRight className="h-5 w-5" />
                     <span>Login</span>
                   </button>
                 </div>
@@ -277,7 +275,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
               <footer className="mt-8 text-center">
                 <p className="text-xs font-medium text-slate-400">
-                  &copy; 2025 Yayasan Al-Maghfirah. Hak Cipta Dilindungi.
+                  &copy; 2026 Yayasan Al-Maghfirah. Hak Cipta Dilindungi.
                 </p>
               </footer>
             </div>

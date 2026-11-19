@@ -507,6 +507,7 @@ export function KoreksiAbsensi() {
                       { value: "lupa-pulang-lembur", label: "Lupa Absen Pulang Lembur" },
                       { value: "penyesuaian-masuk", label: "Penyesuaian Jam Masuk" },
                       { value: "penyesuaian-pulang", label: "Penyesuaian Jam Pulang" },
+                      { value: "dinas-luar-kota", label: "Dinas di Luar kota" },
                     ]}
                   />
                 </Field>
