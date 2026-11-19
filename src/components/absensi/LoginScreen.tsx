@@ -79,7 +79,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               <div className="absolute right-20 top-6 h-12 w-16 rounded-full bg-white/80 opacity-80" />
 
               <div className="relative z-10 flex w-full max-w-md items-end justify-center pb-2">
-                <MosqueIllustration className="max-h-64 w-full object-contain drop-shadow-md sm:max-h-72" />
+                <MosqueIllustration className="max-h-64 w-full object-contain sm:max-h-72" />
               </div>
 
               {/* Foreground waves */}
