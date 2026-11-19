@@ -15,10 +15,7 @@ import {
   CheckCircle2,
   Camera,
   CalendarCheck,
-  Cross,
   Umbrella,
-  ClipboardList,
-  XCircle,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -30,7 +27,6 @@ import {
   PrimaryButton,
   BlueButton,
   SectionPill,
-  KpiCard,
 } from "../shared/ui";
 import { Field, TextInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
@@ -196,19 +192,6 @@ export function ProfilSaya() {
           />
         </CardBody>
       </Card>
-
-      {/* Statistik Bulan Berjalan */}
-      <div>
-        <h3 className="mb-3 text-base font-bold text-slate-900">Statistik Kehadiran Bulan Ini</h3>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <KpiCard label="Hadir" value={18} unit="Hari" icon={CalendarCheck} tone="green" />
-          <KpiCard label="Terlambat" value={2} unit="Hari" icon={CalendarCheck} tone="amber" />
-          <KpiCard label="Izin" value={1} unit="Hari" icon={ClipboardList} tone="blue" />
-          <KpiCard label="Sakit" value={0} unit="Hari" icon={Cross} tone="blue" />
-          <KpiCard label="Cuti" value={0} unit="Hari" icon={Umbrella} tone="teal" />
-          <KpiCard label="Tidak Hadir" value={1} unit="Hari" icon={XCircle} tone="red" />
-        </div>
-      </div>
     </div>
   );
 }

@@ -111,6 +111,8 @@ export function RiwayatKehadiran() {
                     <th className="px-4 py-2.5">Hari</th>
                     <th className="px-4 py-2.5">Jam Masuk</th>
                     <th className="px-4 py-2.5">Jam Pulang</th>
+                    <th className="px-4 py-2.5">Masuk Lembur</th>
+                    <th className="px-4 py-2.5">Pulang Lembur</th>
                     <th className="px-4 py-2.5 text-right">Status</th>
                   </tr>
                 </thead>
@@ -141,6 +143,12 @@ export function RiwayatKehadiran() {
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-700">
                         {r.jamPulang ?? <Dash />}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-slate-700">
+                        {r.jamMasukLembur ?? <Dash />}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-slate-700">
+                        {r.jamPulangLembur ?? <Dash />}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <StatusBadge status={r.status} />
