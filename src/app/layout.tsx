@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Yayasan Al-Maghfirah" }],
   icons: {
-    icon: "/logo.svg",
+    icon: "/logo-almaghfirah.png",
   },
 };
 

@@ -4,67 +4,19 @@ import * as React from "react";
 
 /**
  * Logo Yayasan Al-Maghfirah
- * Diamond/rhombus-shaped emblem with Islamic geometric pattern & crescent-star motif.
- * Reproduces the visual language of the reference design.
+ * Uses the official uploaded logo image (logoooo-cutout.png).
+ * Renders the image with object-contain so it keeps aspect ratio and fills
+ * whatever container size the parent assigns via className.
  */
 export function MosqueLogo({ className = "" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 96 96"
+    <img
+      src="/logo-almaghfirah.png"
+      alt="Logo Yayasan Al-Maghfirah"
       className={className}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#10b981" />
-          <stop offset="55%" stopColor="#0ea5a4" />
-          <stop offset="100%" stopColor="#1e3a8a" />
-        </linearGradient>
-        <linearGradient id="logoGradInner" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#60a5fa" />
-          <stop offset="100%" stopColor="#1e3a8a" />
-        </linearGradient>
-      </defs>
-      {/* Outer rhombus / diamond */}
-      <rect
-        x="20"
-        y="20"
-        width="56"
-        height="56"
-        rx="14"
-        transform="rotate(45 48 48)"
-        fill="url(#logoGrad)"
-      />
-      <rect
-        x="24"
-        y="24"
-        width="48"
-        height="48"
-        rx="11"
-        transform="rotate(45 48 48)"
-        fill="white"
-        fillOpacity="0.95"
-      />
-      {/* Inner geometric star */}
-      <path
-        d="M48 28 L54 42 L68 48 L54 54 L48 68 L42 54 L28 48 L42 42 Z"
-        fill="url(#logoGradInner)"
-        opacity="0.95"
-      />
-      {/* Small mosque dome silhouette */}
-      <path
-        d="M48 40c-3 0-5 2-5 5v3h10v-3c0-3-2-5-5-5z"
-        fill="#10b981"
-      />
-      <rect x="42" y="48" width="12" height="8" rx="1.5" fill="#0ea5a4" />
-      {/* Crescent */}
-      <path
-        d="M58 36a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"
-        fill="#1e3a8a"
-      />
-    </svg>
+      style={{ objectFit: "contain" }}
+      draggable={false}
+    />
   );
 }
 
