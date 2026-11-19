@@ -146,7 +146,15 @@ export const ADMIN_NAV: NavItem[] = [
       { id: "edit-hari-libur", label: "Edit Hari Libur", icon: ChevronRight },
     ],
   },
-  { id: "laporan-rekap", label: "Laporan & Rekap", icon: BarChart3 },
+  {
+    id: "laporan-group",
+    label: "Laporan & Rekap",
+    icon: BarChart3,
+    children: [
+      { id: "laporan-rekap", label: "Laporan Kehadiran", icon: ChevronRight },
+      { id: "detail-laporan", label: "Detail Laporan (perkaryawan)", icon: ChevronRight },
+    ],
+  },
   {
     id: "pengaturan-group",
     label: "Pengaturan",
@@ -275,8 +283,8 @@ export function getBreadcrumb(
       subtitle: "Hasilkan dan ekspor laporan kehadiran karyawan.",
     },
     "detail-laporan": {
-      title: "Detail Laporan per Karyawan",
-      subtitle: "Tinjau detail kehadiran per karyawan.",
+      title: "Detail Laporan Perkaryawan",
+      subtitle: "Rincian data kehadiran karyawan berdasarkan periode dan jenis laporan.",
     },
     "daftar-jadwal-kerja": {
       title: "Daftar Jadwal Kerja",

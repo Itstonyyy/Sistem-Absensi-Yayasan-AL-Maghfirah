@@ -27,6 +27,7 @@ import {
   HariLiburList,
   HariLiburForm,
   LaporanRekap,
+  DetailLaporanPerkaryawan,
   GpsList,
   GpsForm,
   JadwalKerjaList,
@@ -161,8 +162,9 @@ function ScreenRenderer({
     case "edit-hari-libur":
       return <HariLiburForm mode="edit" />;
     case "laporan-rekap":
+      return <LaporanRekap onNavigate={onNavigate} />;
     case "detail-laporan":
-      return <LaporanRekap />;
+      return <DetailLaporanPerkaryawan onNavigate={onNavigate} />;
     case "daftar-jadwal-kerja":
       return <JadwalKerjaList />;
     case "tambah-jadwal-kerja":
