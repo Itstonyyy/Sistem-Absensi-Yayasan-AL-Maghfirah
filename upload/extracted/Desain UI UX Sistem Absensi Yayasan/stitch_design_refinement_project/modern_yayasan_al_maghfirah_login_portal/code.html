@@ -1,0 +1,295 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Login - Sistem Absensi Yayasan Al-Maghfirah</title>
+<!-- Tailwind CSS v3 CDN with forms plugin -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&amp;display=swap" rel="stylesheet">
+<!-- Tailwind Configuration -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              green: '#10b981',
+              emerald: '#059669',
+              darkgreen: '#047857',
+              blue: '#2563eb',
+              sky: '#0284c7',
+              navy: '#1e3a8a',
+            }
+          },
+          boxShadow: {
+            'custom-card': '0 25px 60px -15px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(226, 232, 240, 0.8)',
+            'custom-glow': '0 10px 25px -5px rgba(5, 150, 105, 0.35)',
+            'custom-blue-glow': '0 10px 25px -5px rgba(37, 99, 235, 0.35)'
+          }
+        }
+      }
+    }
+  </script>
+<!-- Custom Typography & Atmospheric Styles -->
+<style data-purpose="typography">
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+<style data-purpose="decorative-elements">
+    /* Subtle Islamic geometric star pattern background for left panel */
+    .islamic-pattern {
+      background-color: #f0fdf4;
+      background-image: radial-gradient(#10b981 0.75px, transparent 0.75px), radial-gradient(#38bdf8 0.75px, #f8fafc 0.75px);
+      background-size: 30px 30px;
+      background-position: 0 0, 15px 15px;
+      background-opacity: 0.15;
+    }
+
+    /* Mosque dome gradient highlights */
+    .dome-gradient {
+      background: radial-gradient(circle at 35% 25%, #60a5fa 0%, #2563eb 50%, #1d4ed8 100%);
+    }
+    
+    .minaret-dome {
+      background: radial-gradient(circle at 35% 25%, #93c5fd 0%, #3b82f6 60%, #1d4ed8 100%);
+    }
+
+    /* Ambient smooth transitions */
+    .smooth-transition {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-10 text-slate-800 antialiased selection:bg-emerald-500 selection:text-white relative overflow-x-hidden">
+<!-- Ambient background glow elements -->
+<div class="fixed top-0 left-1/4 w-96 h-96 bg-emerald-200/40 rounded-full blur-3xl pointer-events-none -z-10 transform -translate-y-1/2"></div>
+<div class="fixed bottom-0 right-1/4 w-[32rem] h-[32rem] bg-blue-200/40 rounded-full blur-3xl pointer-events-none -z-10 transform translate-y-1/3"></div>
+<!-- BEGIN: MainContainer -->
+<main class="w-full max-w-[1140px] bg-white rounded-3xl shadow-custom-card border border-slate-200/80 overflow-hidden relative" data-purpose="auth-container">
+<div class="grid grid-cols-1 lg:grid-cols-12 min-h-[660px]">
+<!-- BEGIN: LeftBrandingPanel -->
+<section class="lg:col-span-6 bg-gradient-to-b from-[#f0f9ff] via-[#ecfdf5] to-[#f0fdf4] p-8 sm:p-12 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-100" data-purpose="brand-presentation">
+<!-- Subtle Vector Graphic Wave Shapes -->
+<svg class="absolute top-0 right-0 w-36 h-full text-emerald-200/40 hidden lg:block -mr-1 pointer-events-none" fill="currentColor" preserveAspectRatio="none" viewBox="0 0 100 800">
+<path d="M0,0 Q60,200 40,400 T80,800 L100,800 L100,0 Z"></path>
+</svg>
+<!-- Top Header: Logo & Identity -->
+<div class="relative z-10">
+<div class="flex items-center space-x-4"><div class="w-24 h-24 flex-shrink-0 flex items-center justify-center"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDcHlSHY2o2r7limzzG09g1OSzvGBASFDPhHu4QosqghneYP7iKqzAGgcwKMi6rDDM8VIj41W668s27l1RNiLD_aLVPrr5lp1ety1JzAdplGB_a7zVFu4K96gWD9a2o5WBcX9-jmelCPGmJxukWxNOFDp7-FcUfJxXFCEjtIHEEFvwelMLWFcRhF8-e8DvUeQGU_xxKKUxTfZdEG8EgKHYnU-PcnplfNHwzaaksTjYTKak03uZySMTJ" alt="Logo Yayasan Al-Maghfirah" class="w-24 h-24 object-contain drop-shadow-sm"></div><div><h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight" style="text-rendering: optimizelegibility; -webkit-font-smoothing: antialiased; text-shadow: none !important; filter: none !important;">Yayasan<br><span class="text-blue-900 font-extrabold" style="text-rendering: optimizelegibility; -webkit-font-smoothing: antialiased; color: rgb(30, 58, 138); text-shadow: none !important; filter: none !important;">Al-Maghfirah</span></h1><p class="text-base font-bold text-slate-700 tracking-wide mt-1">Sistem Absensi Karyawan</p><div class="h-1.5 w-20 bg-gradient-to-r from-emerald-500 to-green-600 rounded-full mt-2.5"></div></div></div>
+<!-- Tagline with modern quotation badge -->
+<div class="mt-6 max-w-sm"><p class="text-base sm:text-lg font-medium italic text-slate-700 leading-relaxed border-l-2 border-emerald-500/60 pl-3">“Disiplin dalam Kehadiran, <br>Amanah dalam Tanggung Jawab.”</p></div>
+</div>
+<!-- Mosque & Landscape Illustration Artboard -->
+<div class="relative w-full h-72 sm:h-80 mt-6 flex items-end justify-center pointer-events-none select-none">
+<!-- Sky Clouds -->
+<div class="absolute top-6 left-8 bg-white/70 backdrop-blur-xs w-20 h-6 rounded-full opacity-80 shadow-xs"></div>
+<div class="absolute top-3 left-12 bg-white/70 backdrop-blur-xs w-12 h-10 rounded-full opacity-80"></div>
+<div class="absolute top-10 right-14 bg-white/80 backdrop-blur-xs w-28 h-8 rounded-full opacity-80 shadow-xs"></div>
+<div class="absolute top-6 right-20 bg-white/80 backdrop-blur-xs w-16 h-12 rounded-full opacity-80"></div>
+<!-- Mosque Architectural Vector Construct -->
+<div class="relative z-10 w-full max-w-md flex items-end justify-center pb-2"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuD3cp2cWWWV84wTHYUomy06ljZLYQpAuH0ofgeQSI6T0BuLgjkCukQefQiQWtOqvb2SG8zWBMxxAYRn7YGmaukBgvnlP67y8DQGg3PW6Wa5bxnWVAksD_7gLq6ou2MEi3GD0fCjXiMFCEY-wCjX5ytMUOOsT104nzYpHX7NeJO-yBFitooZ8yD0y6kBjN5JwtPtFcxkR1Uk76r6uOrAaFzKVKySGOU06rMc6bBHgYqMEJ0PA3N3DkAy" alt="Ilustrasi Masjid Yayasan Al-Maghfirah" class="w-full max-h-64 sm:max-h-72 object-contain drop-shadow-md select-none pointer-events-none"></div>
+<!-- Lush Landscape Organic Foliage & Hills -->
+<div class="absolute -bottom-1 left-2 w-32 h-20 bg-emerald-600 rounded-t-full -z-0 opacity-90"></div>
+<div class="absolute -bottom-2 -left-6 w-44 h-24 bg-emerald-500 rounded-t-full -z-0"></div>
+<div class="absolute -bottom-3 right-0 w-36 h-24 bg-emerald-600 rounded-t-full -z-0"></div>
+<div class="absolute -bottom-2 -right-8 w-44 h-28 bg-emerald-500 rounded-t-full -z-0"></div>
+<!-- Flowing Foreground Green & Blue Waves (Matching Original Composition) -->
+<svg class="absolute -bottom-1 left-0 w-full h-16 text-emerald-600 z-30" fill="currentColor" preserveAspectRatio="none" viewBox="0 0 500 120">
+<path d="M0,40 C150,110 350,10 500,70 L500,120 L0,120 Z" fill="#16a34a"></path>
+</svg>
+<svg class="absolute -bottom-2 left-0 w-full h-14 text-blue-600 z-40" fill="currentColor" preserveAspectRatio="none" viewBox="0 0 500 120">
+<path d="M0,50 C120,0 280,100 500,20 L500,120 L0,120 Z" fill="#2563eb"></path>
+</svg>
+<svg class="absolute -bottom-3 left-0 w-full h-8 text-sky-400 z-50 opacity-90" fill="currentColor" preserveAspectRatio="none" viewBox="0 0 500 120">
+<path d="M0,20 C180,80 320,-10 500,50 L500,120 L0,120 Z" fill="#38bdf8"></path>
+</svg>
+</div>
+</section>
+<!-- END: LeftBrandingPanel -->
+<!-- BEGIN: RightAuthFormPanel -->
+<section class="lg:col-span-6 p-8 sm:p-12 lg:p-14 bg-white flex flex-col justify-center" data-purpose="login-form-container">
+<div class="w-full max-w-md mx-auto">
+<!-- Header Area with Shield User Icon -->
+<div class="flex items-start space-x-4 mb-7" data-purpose="form-header">
+<div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600 flex-shrink-0 shadow-xs">
+<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<!-- Shield with user outline inside -->
+<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+<path d="M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"></path>
+<path d="M8.5 17a3.5 3.5 0 0 1 7 0"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight leading-snug">
+                Login ke Sistem Absensi
+              </h2>
+<p class="text-sm font-medium text-slate-500 mt-1">
+                Pilih jenis akun dan masuk ke sistem.
+              </p>
+</div>
+</div>
+<!-- Role Switcher Segmented Control -->
+<div class="mb-7" data-purpose="role-selector">
+<div aria-label="Tipe Pengguna" class="grid grid-cols-2 gap-3 p-1.5 bg-slate-100/90 rounded-2xl border border-slate-200/70" role="tablist">
+<!-- Tab: Karyawan (Standard) -->
+<button aria-selected="false" class="role-btn group relative flex items-center justify-center space-x-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-white text-slate-700 shadow-sm border border-slate-200/60 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" data-purpose="role-tab-karyawan" id="role-karyawan" role="tab" type="button">
+<svg class="w-5 h-5 text-slate-500 group-hover:text-emerald-600 transition-colors" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Karyawan</span>
+</button>
+<!-- Tab: Administrator (Active per original design snapshot) -->
+<button aria-selected="true" class="role-btn group relative flex items-center justify-center space-x-2.5 py-3 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-blue-600 text-white shadow-custom-blue-glow border border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600" data-purpose="role-tab-administrator" id="role-admin" role="tab" type="button">
+<svg class="w-5 h-5 text-blue-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Administrator</span>
+</button>
+</div>
+</div>
+<!-- BEGIN: FormFields -->
+<form action="#" class="space-y-5" data-purpose="credential-form" method="POST" onsubmit="event.preventDefault();">
+<!-- Username/Email Field -->
+<div class="space-y-1.5">
+<label class="block text-sm font-bold text-slate-800" for="username">
+                Username atau Email <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-xs">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<!-- User outline icon -->
+<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+<circle cx="12" cy="7" r="4"></circle>
+</svg>
+</div>
+<input class="block w-full pl-11 pr-4 py-3.5 bg-white border border-slate-300 rounded-xl text-sm placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" id="username" name="username" placeholder="Masukkan username atau email" required="" type="text">
+</div>
+</div>
+<!-- Password Field -->
+<div class="space-y-1.5">
+<label class="block text-sm font-bold text-slate-800" for="password">
+                Password <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-xs">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<!-- Lock outline icon -->
+<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<rect height="11" rx="2" ry="2" width="18" x="3" y="11"></rect>
+<path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+</svg>
+</div>
+<input class="block w-full pl-11 pr-12 py-3.5 bg-white border border-slate-300 rounded-xl text-sm placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors" id="password" name="password" placeholder="Masukkan password" required="" type="password">
+<!-- Toggle password visibility button -->
+<button aria-label="Tampilkan atau sembunyikan password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors focus:outline-none" id="togglePassword" type="button">
+<!-- Eye-slash icon (Password hidden default) -->
+<svg class="h-5 w-5" fill="none" id="eyeSlashIcon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+<line x1="1" x2="23" y1="1" y2="23"></line>
+</svg>
+<!-- Eye open icon (Hidden initially) -->
+<svg class="h-5 w-5 hidden" fill="none" id="eyeOpenIcon" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+<circle cx="12" cy="12" r="3"></circle>
+</svg>
+</button>
+</div>
+</div>
+<!-- Ingat Saya & Lupa Password Controls -->
+<div class="flex items-center justify-between pt-1">
+<label class="flex items-center space-x-2.5 cursor-pointer select-none">
+<input class="w-4 h-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer" id="remember" name="remember" type="checkbox">
+<span class="text-sm font-semibold text-slate-700">Ingat Saya</span>
+</label>
+<a class="text-sm font-semibold text-blue-600 hover:text-blue-700 hover:underline transition-colors focus:outline-none" href="#forgot">
+                Lupa Password?
+              </a>
+</div>
+<!-- Login Primary CTA Button -->
+<div class="pt-2">
+<button class="w-full flex items-center justify-center space-x-2.5 py-3.5 px-6 rounded-xl text-base font-bold text-white bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-600 hover:from-emerald-700 hover:to-green-700 shadow-custom-glow active:scale-[0.99] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2" data-purpose="submit-login-button" type="submit">
+<!-- Exit/Login Arrow In Icon -->
+<svg class="w-5 h-5 text-emerald-100" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+</svg>
+<span>Login</span>
+</button>
+</div>
+</form>
+<!-- END: FormFields -->
+<!-- Footer Legal / Copyright Note -->
+<footer class="mt-8 text-center" data-purpose="copyright-footer">
+<p class="text-xs text-slate-400 font-medium">
+              © 2025 Yayasan Al-Maghfirah. Hak Cipta Dilindungi.
+            </p>
+</footer>
+</div>
+</section>
+<!-- END: RightAuthFormPanel -->
+</div>
+</main>
+<!-- END: MainContainer -->
+<!-- Interactivity Scripts: Password Toggle & Role Switcher -->
+<script data-purpose="password-visibility-toggle">
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+    const eyeSlashIcon = document.getElementById('eyeSlashIcon');
+    const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+
+    if (togglePasswordBtn && passwordInput) {
+      togglePasswordBtn.addEventListener('click', function () {
+        const isPassword = passwordInput.getAttribute('type') === 'password';
+        passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+        eyeSlashIcon.classList.toggle('hidden', isPassword);
+        eyeOpenIcon.classList.toggle('hidden', !isPassword);
+      });
+    }
+  </script>
+<script data-purpose="role-tab-selection">
+    const roleKaryawanBtn = document.getElementById('role-karyawan');
+    const roleAdminBtn = document.getElementById('role-admin');
+
+    function selectRole(selected, unselected, isPrimaryBlue) {
+      // Set active role styling
+      selected.classList.remove('bg-white', 'text-slate-700', 'border-slate-200/60', 'hover:text-slate-900');
+      selected.classList.add('bg-blue-600', 'text-white', 'shadow-custom-blue-glow', 'border-blue-600');
+      selected.setAttribute('aria-selected', 'true');
+      const selectedIcon = selected.querySelector('svg');
+      if (selectedIcon) {
+        selectedIcon.classList.remove('text-slate-500', 'group-hover:text-emerald-600');
+        selectedIcon.classList.add('text-blue-100');
+      }
+
+      // Reset inactive role styling
+      unselected.classList.add('bg-white', 'text-slate-700', 'border-slate-200/60', 'hover:text-slate-900');
+      unselected.classList.remove('bg-blue-600', 'text-white', 'shadow-custom-blue-glow', 'border-blue-600');
+      unselected.setAttribute('aria-selected', 'false');
+      const unselectedIcon = unselected.querySelector('svg');
+      if (unselectedIcon) {
+        unselectedIcon.classList.remove('text-blue-100');
+        unselectedIcon.classList.add('text-slate-500');
+      }
+    }
+
+    if (roleKaryawanBtn && roleAdminBtn) {
+      roleKaryawanBtn.addEventListener('click', function () {
+        selectRole(roleKaryawanBtn, roleAdminBtn, true);
+      });
+
+      roleAdminBtn.addEventListener('click', function () {
+        selectRole(roleAdminBtn, roleKaryawanBtn, true);
+      });
+    }
+  </script>
+
+
+
+
+
+
+</body></html>

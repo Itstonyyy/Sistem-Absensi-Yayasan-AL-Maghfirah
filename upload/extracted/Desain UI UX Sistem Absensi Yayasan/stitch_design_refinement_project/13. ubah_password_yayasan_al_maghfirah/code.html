@@ -1,0 +1,390 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Yayasan Al-Maghfirah - Ubah Password</title>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            primary: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#1d64f2',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+              950: '#0f172a',
+            },
+            maghfirah: {
+              navy: '#0f2744',
+              blue: '#0070ba',
+              green: '#10b981',
+              emerald: '#059669',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<!-- BEGIN: Custom Styles -->
+<style data-purpose="custom-scrollbars">
+    /* Subtle custom scrollbar for smooth UI appearance */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+<!-- END: Custom Styles -->
+</head>
+<body class="bg-[#f8fafc] text-slate-800 font-sans antialiased min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+<!-- BEGIN: Sidebar Navigation -->
+<aside class="w-full md:w-64 lg:w-72 bg-white border-r border-slate-200/80 flex flex-col shrink-0 min-h-screen justify-between z-20" data-purpose="sidebar">
+<div class="p-6">
+<!-- Organization Brand Header -->
+<div class="flex items-center gap-3.5 pb-6 border-b border-slate-100" data-purpose="brand-header">
+  <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+    <img alt="Logo Yayasan Al-Maghfirah" class="w-11 h-11 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCidyR-p78VIHA68ZmOi5xh5DgZOVMVGoU-tDSpUEV8NWf4fkqiBBxRw3rVP5udZnIbIpBvd4SlwDfYH3kXuM7mbGsleObaKPkns_O5BkEgMulZVIlDdxsJMZsuzBnRWCY0dx24G8iEkXs11cmhNnoDHVszpQAquOnATXDOdXVKBXZUunQUSEo1Bx_J5WBPVzNB4D8c1NvUNLDcdpzWGNc6nX7CyT5g5e7UgAPsEXKPHRpMiSbnQhzB">
+  </div>
+  <div class="flex flex-col text-left">
+    <span class="font-extrabold text-base leading-tight tracking-tight text-slate-900">Yayasan</span>
+    <span class="font-extrabold text-base leading-tight tracking-tight text-blue-700">Al-Maghfirah</span>
+    <span class="text-[11px] font-medium text-slate-400 mt-0.5 tracking-tight">Sistem Absensi Karyawan</span>
+  </div>
+</div>
+<!-- Navigation Menu Items -->
+<nav aria-label="Main Navigation" class="mt-6 flex flex-col gap-1.5" data-purpose="navigation-menu">
+<!-- Dashboard Item -->
+<a class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 font-medium text-sm transition-colors group" href="#">
+<svg class="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Dashboard</span>
+</a>
+<!-- Absensi Item with Chevron -->
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer group">
+<div class="flex items-center gap-3.5">
+<svg class="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Absensi</span>
+</div>
+<svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<!-- Pengajuan Item with Chevron -->
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer group">
+<div class="flex items-center gap-3.5">
+<svg class="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Pengajuan</span>
+</div>
+<svg class="w-4 h-4 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<!-- Riwayat Kehadiran Item -->
+<a class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 font-medium text-sm transition-colors group" href="#">
+<svg class="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Riwayat Kehadiran</span>
+</a>
+<!-- Profil Saya Item -->
+<a class="flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 font-medium text-sm transition-colors group" href="#">
+<svg class="w-5 h-5 text-slate-400 group-hover:text-blue-600 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Profil Saya</span>
+</a>
+<!-- Ubah Password Item (ACTIVE STATE) -->
+<a class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm shadow-md shadow-blue-500/20 transition-all" href="#">
+<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Ubah Password</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Mosque Graphic & Logout Action -->
+<div class="p-6 flex flex-col items-center gap-4" data-purpose="sidebar-footer">
+<div class="w-full flex justify-center py-1">
+<img alt="Masjid Al-Maghfirah" class="w-full h-36 max-w-[220px] object-contain mx-auto drop-shadow-sm pointer-events-none select-none" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAI23lFOLgBiQuOWkYeA9u3o67VUNVqAEiHRdfRPd8n-ADNcTqum3EjsOFqoDn-PeXC6CJTziTW025ClwNp2vE_7hdmufSRCantBVb7Vp9VecpPnQ-pYbZRgnjxMmCygvYtlVq7sCS989CxXOEMrvyNr9r-3YhaxjHcneBprBycjUDCudpxFiRr_oF1LqlHGtT7JFTkSinvOPgAVgt01DBqsYTN_McN76jXCCyKfu5yb1GruLpnmqW3">
+</div>
+<!-- Logout Button -->
+<button class="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 border border-blue-200 text-blue-600 hover:bg-blue-50/80 rounded-xl font-semibold text-sm transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-1" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+<!-- END: Sidebar Navigation -->
+<!-- BEGIN: Main Area -->
+<div class="flex-1 flex flex-col min-w-0 bg-[#f8fafc]">
+<!-- BEGIN: Top Navigation Bar -->
+<header class="h-20 bg-white border-b border-slate-200/80 px-6 lg:px-10 flex items-center justify-between sticky top-0 z-10" data-purpose="top-header">
+<!-- Breadcrumb Navigation -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm">
+<a class="text-blue-600 hover:text-blue-700 transition-colors" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</a>
+<span class="text-slate-300">/</span>
+<span class="text-slate-500 font-medium">Ubah Password</span>
+</nav>
+<!-- Right Header Controls: Notification & User Profile -->
+<div class="flex items-center gap-4">
+<!-- Notification Bell Icon with Dot -->
+<button aria-label="Notifikasi" class="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors" type="button">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"></path>
+</svg>
+<span class="absolute top-2 right-2 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+</button>
+<div class="h-8 w-px bg-slate-200"></div>
+<!-- User Profile Dropdown Pill -->
+<div class="flex items-center gap-3 cursor-pointer group" data-purpose="user-dropdown">
+<div class="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center text-white ring-2 ring-emerald-100">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div class="hidden sm:flex flex-col text-left">
+<span class="text-sm font-bold text-slate-900 leading-tight">Arif Fatoni</span>
+<span class="text-xs text-slate-500 font-medium">Staf Program</span>
+</div>
+<svg class="w-4 h-4 text-slate-600 group-hover:text-slate-800 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+</header>
+<!-- END: Top Navigation Bar -->
+<!-- BEGIN: Main Page Content -->
+<main class="flex-1 p-6 lg:p-10 max-w-7xl w-full mx-auto">
+<!-- Page Header with Icon and Title -->
+<section class="flex items-start gap-4 mb-8" data-purpose="page-title">
+<div class="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center shadow-sm">
+<svg class="w-9 h-9 text-emerald-600 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">Ubah Password</h2>
+<p class="text-sm text-slate-500 mt-1 font-normal">Perbarui password akun Anda untuk menjaga keamanan dan privasi data.</p>
+</div>
+</section>
+<!-- Main Form & Information Grid (2 Columns) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+<!-- BEGIN: Left Column - Password Form -->
+<section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 lg:p-8" data-purpose="password-form-card">
+<form class="space-y-6" id="change-password-form" onsubmit="event.preventDefault();">
+<!-- Card Header -->
+<div class="flex items-center gap-3 pb-3">
+<svg class="w-6 h-6 text-blue-600 rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path>
+</svg>
+<h3 class="text-xl font-bold text-slate-900">Form Ubah Password</h3>
+</div>
+<!-- Field 1: Current Password -->
+<div class="space-y-2">
+<label class="block text-sm font-bold text-slate-800" for="current-password">
+                Password Saat Ini <span class="text-rose-500 font-semibold">*</span>
+</label>
+<div class="relative flex items-center">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="w-full pl-11 pr-11 py-3 bg-white border border-blue-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800" id="current-password" name="current_password" placeholder="Masukkan password saat ini" required="" type="password">
+<button aria-label="Tampilkan / Sembunyikan password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-800 transition-colors" onclick="togglePasswordVisibility('current-password', this)" type="button">
+<svg class="w-5 h-5 eye-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Field 2: New Password -->
+<div class="space-y-2">
+<label class="block text-sm font-bold text-slate-800" for="new-password">
+                Password Baru <span class="text-rose-500 font-semibold">*</span>
+</label>
+<div class="relative flex items-center">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="w-full pl-11 pr-11 py-3 bg-white border border-blue-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800" id="new-password" name="new_password" placeholder="Masukkan password baru" required="" type="password">
+<button aria-label="Tampilkan / Sembunyikan password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-800 transition-colors" onclick="togglePasswordVisibility('new-password', this)" type="button">
+<svg class="w-5 h-5 eye-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Field 3: Confirm New Password -->
+<div class="space-y-2">
+<label class="block text-sm font-bold text-slate-800" for="confirm-password">
+                Konfirmasi Password Baru <span class="text-rose-500 font-semibold">*</span>
+</label>
+<div class="relative flex items-center">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="w-full pl-11 pr-11 py-3 bg-white border border-blue-200 rounded-xl text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-slate-800" id="confirm-password" name="confirm_password" placeholder="Ulangi password baru" required="" type="password">
+<button aria-label="Tampilkan / Sembunyikan password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-800 transition-colors" onclick="togglePasswordVisibility('confirm-password', this)" type="button">
+<svg class="w-5 h-5 eye-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+</div>
+<!-- Submit Button (Aligned Right) -->
+<div class="pt-4 flex justify-end">
+<button class="inline-flex items-center gap-2.5 px-7 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/25 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 active:scale-95" type="submit">
+<!-- Floppy Disk Icon -->
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Simpan Perubahan</span>
+</button>
+</div>
+</form>
+</section>
+<!-- END: Left Column - Password Form -->
+<!-- BEGIN: Right Column - Information & Guidelines -->
+<div class="lg:col-span-5 flex flex-col gap-6">
+<!-- Card 1: Ketentuan Password -->
+<section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6" data-purpose="password-rules-card">
+<!-- Header -->
+<div class="flex items-center gap-2.5 mb-4">
+<div class="p-1 rounded-full text-blue-600">
+<svg class="w-6 h-6 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<h3 class="text-lg font-bold text-slate-900 tracking-tight">Ketentuan Password</h3>
+</div>
+<!-- Inner Light Blue Tinted Box -->
+<div class="bg-blue-50/70 border border-blue-100 rounded-xl p-5 flex flex-col gap-3.5">
+<!-- Requirement Item 1 -->
+<div class="flex items-start gap-3">
+<svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span class="text-sm text-slate-800 font-medium">Minimal 8 karakter.</span>
+</div>
+<!-- Requirement Item 2 -->
+<div class="flex items-start gap-3">
+<svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span class="text-sm text-slate-800 font-medium leading-snug">Menggunakan kombinasi huruf besar (A–Z) dan huruf kecil (a–z).</span>
+</div>
+<!-- Requirement Item 3 -->
+<div class="flex items-start gap-3">
+<svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span class="text-sm text-slate-800 font-medium">Mengandung angka (0–9).</span>
+</div>
+<!-- Requirement Item 4 -->
+<div class="flex items-start gap-3">
+<svg class="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span class="text-sm text-slate-800 font-medium leading-snug">Disarankan menggunakan simbol (., !, @, #, $, %, ^, &amp;, *).</span>
+</div>
+</div>
+</section>
+<!-- Card 2: Keamanan Akun -->
+<section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6" data-purpose="security-notice-card">
+<!-- Header -->
+<div class="flex items-center gap-2.5 mb-4">
+<div class="text-blue-600">
+<svg class="w-6 h-6 stroke-[2.2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<h3 class="text-lg font-bold text-slate-900 tracking-tight">Keamanan Akun</h3>
+</div>
+<!-- Inner Soft Green Tinted Box -->
+<div class="bg-emerald-50/80 border border-emerald-100 rounded-xl p-4 flex items-start gap-3.5">
+<div class="p-1 text-emerald-600 shrink-0">
+<svg class="w-7 h-7 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<p class="text-xs lg:text-sm text-slate-700 leading-relaxed font-normal pt-0.5">
+                Gunakan password yang kuat dan berbeda dengan akun lain. Jangan bagikan password Anda kepada siapa pun.
+              </p>
+</div>
+</section>
+</div>
+<!-- END: Right Column - Information & Guidelines -->
+</div>
+</main>
+<!-- END: Main Page Content -->
+</div>
+<!-- END: Main Area -->
+<!-- BEGIN: Interactive Scripts -->
+<script data-purpose="password-visibility-toggle">
+    // Function to toggle password field visibility
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.innerHTML = `
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
+          </svg>
+        `;
+      } else {
+        input.type = 'password';
+        btn.innerHTML = `
+          <svg class="w-5 h-5 text-slate-500 hover:text-slate-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+          </svg>
+        `;
+      }
+    }
+  </script>
+<!-- END: Interactive Scripts -->
+
+
+</body></html>

@@ -1,0 +1,534 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Pengaturan Jadwal Kerja - Yayasan Al-Maghfirah</title>
+<!-- Tailwind CSS CDN with plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              blue: '#0070f3',
+              darkBlue: '#0051b3',
+              navy: '#0f172a',
+              emerald: '#10b981',
+              emeraldDark: '#059669',
+              lightBg: '#f8fafc',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="base-styling">
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+<style data-purpose="form-customization">
+    .custom-radio {
+      accent-color: #10b981;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none !important;
+      box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.15) !important;
+      border-color: #0070f3 !important;
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 min-h-screen flex antialiased">
+<!-- BEGIN: Sidebar -->
+<aside class="w-[280px] bg-white border-r border-slate-200/80 flex flex-col justify-between shrink-0 min-h-screen select-none" data-purpose="main-sidebar">
+<!-- Top Part: Logo and Menus -->
+<div class="p-5 flex flex-col gap-6">
+<!-- Organization Brand Header -->
+<div class="flex items-center gap-3 px-2" data-purpose="brand-header">
+<img alt="Yayasan Al-Maghfirah Logo" class="w-12 h-12 rounded-xl object-contain shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPQ8C5X5DWRRAxOB8zEX_g1HCsflhouln77rYMdYTSbfwOT0klmPucqm_8WAyYqQdJJvxouseqXiIavjNgwZcUZ0b5-Mw6f5t_i8uhKGd7d3pt6qLqf383_Ml51seWFL1lrcOo5YrXABkhNRu_FqcwlW1RozPJGvtFaAp_tWJMYGiQi4HXq-krOv8M9oNO_DPE1MVHmSWv59dcEfZKZybTzEbxa-X8yAZk32INd0AQtChzeSaReG3E">
+<div class="leading-tight">
+<div class="text-[17px] font-bold text-slate-900 leading-none">Yayasan</div>
+<div class="text-[17px] font-bold text-[#0070f3] tracking-tight">Al-Maghfirah</div>
+<p class="text-[11px] font-medium text-slate-400 mt-1">Sistem Absensi Karyawan</p>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-1 text-[13.5px] font-medium text-slate-600" data-purpose="sidebar-nav">
+<!-- Dashboard -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors text-slate-600 hover:text-slate-900" href="#">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Dashboard</span>
+</a>
+<!-- Monitoring Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors text-slate-600 hover:text-slate-900" href="#">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Monitoring Absensi</span>
+</a>
+<!-- Persetujuan Pengajuan -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors text-slate-600 hover:text-slate-900" href="#">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Persetujuan Pengajuan</span>
+</a>
+<!-- Koreksi Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors text-slate-600 hover:text-slate-900" href="#">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Koreksi Absensi</span>
+</a>
+<!-- Data Karyawan (Dropdown) -->
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors text-slate-600">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Data Karyawan</span>
+</div>
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<!-- Kuis Sejarah Islam -->
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors text-slate-600">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Kuis Sejarah Islam</span>
+</div>
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<!-- Manajemen Hari Libur -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors text-slate-600 hover:text-slate-900" href="#">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Manajemen Hari Libur</span>
+</a>
+<!-- Laporan & Rekap -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors text-slate-600 hover:text-slate-900" href="#">
+<svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Laporan &amp; Rekap</span>
+</a>
+<!-- Pengaturan (Active Parent) -->
+<div class="mt-1">
+<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0070f3] text-white font-semibold shadow-sm">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Pengaturan</span>
+</div>
+<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 15l7-7 7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<!-- Sub-items under Pengaturan -->
+<div class="mt-1.5 pl-3 flex flex-col gap-1">
+<!-- Active Submenu: Pengaturan Jadwal Kerja -->
+<a class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#dcfce7] text-[#15803d] font-semibold text-[13px] transition-colors" href="#">
+<svg class="w-4 h-4 text-[#15803d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Pengaturan Jadwal Kerja</span>
+</a>
+<!-- Submenu: Pengaturan Lokasi GPS -->
+<a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-[13px] transition-colors" href="#">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Pengaturan Lokasi GPS</span>
+</a>
+<!-- Submenu: Pengaturan Akun Admin -->
+<a class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 text-[13px] transition-colors" href="#">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Pengaturan Akun Admin</span>
+</a>
+</div>
+</div>
+</nav>
+</div>
+<!-- Bottom Part: Mosque Art & Logout -->
+<div class="p-5 pt-0 flex flex-col items-center">
+<!-- Islamic Mosque Vector Graphic -->
+<div class="w-full flex justify-center mb-3" data-purpose="mosque-illustration">
+<img alt="Mosque Illustration" class="w-44 h-auto object-contain pointer-events-none drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDo-yJzYe2b9njhPSILd0n21zFeO5v6TX8_GH-NrPvC8j8pp1Qi6nOv3ott-6KnWpuksxw9xLRrgNZ7nVGEJ7wr09lcKUqg1Ohk0waCwSejf1VwoF7TDsmYkk-S9_FhpIVHThFkBwkuuLH6YHXUj8yHD2QPVUG95jdTFGM--oNp_x899eKqKBOsRCjqRZdH7XagjBDXzDFJuu-Su7M_BR-JEGNf4Zfgfrz3MSpOqhNfiWF7-dwwkok">
+</div>
+<!-- Logout Button -->
+<button class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-blue-200 text-[#0070f3] font-semibold text-[13.5px] hover:bg-blue-50/70 transition-colors" type="button">
+<svg class="w-4 h-4 text-[#0070f3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+<!-- END: Sidebar -->
+<!-- BEGIN: Main Content Area -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- BEGIN: Top Navigation Bar -->
+<header class="h-16 bg-white border-b border-slate-200/80 px-8 flex items-center justify-between sticky top-0 z-20" data-purpose="top-navbar">
+<!-- Breadcrumb Trail -->
+<nav class="flex items-center gap-2 text-[13px] text-slate-500 font-medium" data-purpose="breadcrumb">
+<a class="hover:text-blue-600 transition-colors" href="#">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</a>
+<span class="text-slate-300">/</span>
+<a class="hover:text-blue-600 text-slate-600" href="#">Pengaturan</a>
+<span class="text-slate-300">/</span>
+<a class="hover:text-blue-600 text-slate-600" href="#">Pengaturan Jadwal Kerja</a>
+<span class="text-slate-300">/</span>
+<span class="text-blue-600 font-semibold">Edit Jadwal Kerja Karyawan</span>
+</nav>
+<!-- Right Header Actions (Notifications & Profile) -->
+<div class="flex items-center gap-5" data-purpose="header-user-menu">
+<!-- Notification Bell -->
+<button class="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition" type="button">
+<svg class="w-5 h-5 text-[#0070f3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white"></span>
+</button>
+<!-- Subtle Vertical Divider -->
+<div class="h-6 w-px bg-slate-200"></div>
+<!-- User Profile Pill -->
+<div class="flex items-center gap-3 cursor-pointer group">
+<div class="w-9 h-9 rounded-full bg-emerald-600 flex items-center justify-center text-white font-bold text-sm shadow-sm ring-2 ring-emerald-100">
+<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div class="text-left hidden sm:block">
+<div class="text-[13px] font-bold text-slate-900 group-hover:text-blue-600 transition-colors">Admin Pusat</div>
+<div class="text-[11px] font-medium text-slate-400 -mt-0.5">Administrator</div>
+</div>
+<svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+</header>
+<!-- END: Top Navigation Bar -->
+<!-- BEGIN: Main Page Content -->
+<main class="flex-1 p-8 overflow-y-auto">
+<!-- Page Title & Header Info -->
+<section class="mb-6" data-purpose="page-headline">
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+<svg class="w-7 h-7 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<h1 class="text-2xl font-bold text-slate-900 tracking-tight">Pengaturan Jadwal Kerja</h1>
+<p class="text-[13.5px] text-slate-500 mt-0.5 font-normal">Kelola jam kerja, jadwal kerja karyawan, dan jadwal default sistem.</p>
+</div>
+</div>
+<!-- Top Navigation Action Tabs -->
+<div class="flex flex-wrap items-center gap-3 mt-6" data-purpose="section-tabs">
+<!-- Tab 1: Daftar Jadwal Kerja -->
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-[13.5px] hover:border-slate-300 hover:bg-slate-50 transition shadow-sm" type="button">
+<svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 6h16M4 10h16M4 14h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Daftar Jadwal Kerja</span>
+</button>
+<!-- Tab 2: Tambah Jadwal Kerja Karyawan (Active Tab) -->
+<button class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0070f3] text-white font-semibold text-[13.5px] shadow-sm hover:bg-blue-600 transition" type="button">
+<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 9v3m0 0v3m0-3h3m-3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Tambah Jadwal Kerja&nbsp;</span>
+</button>
+<!-- Tab 3: Jadwal Default -->
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-[13.5px] hover:border-slate-300 hover:bg-slate-50 transition shadow-sm" type="button">
+<svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Jadwal Default</span>
+</button>
+</div>
+</section>
+<!-- BEGIN: Content Grid (Form Left + Cards Right) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-7">
+<!-- Left Column: Edit Schedule Form (Approx 65%) -->
+<div class="lg:col-span-8 flex flex-col">
+<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-7 flex flex-col justify-between flex-1" data-purpose="form-container-card">
+<form action="#" class="space-y-6" method="POST">
+<!-- Form Header Section -->
+<div class="flex items-center gap-2.5 pb-2">
+<svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<h2 class="text-lg font-bold text-slate-900">Tambah Jadwal Kerja&nbsp;</h2>
+</div>
+<!-- Field 1: Nama Jadwal Kerja -->
+<div class="space-y-2">
+<label class="block text-[13.5px] font-bold text-slate-800" for="nama-jadwal">
+                  Nama Jadwal Kerja <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-xs">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="block w-full pl-10 pr-4 py-2.5 text-sm text-slate-800 border border-slate-200 rounded-xl bg-white placeholder-slate-400 transition" id="nama-jadwal" name="nama-jadwal" placeholder="Contoh: Jadwal Reguler" type="text" value="">
+</div>
+</div>
+<!-- Field 2: Jam Masuk & Jam Pulang (Two Columns) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+<!-- Jam Masuk -->
+<div class="space-y-2">
+<label class="block text-[13.5px] font-bold text-slate-800" for="jam-masuk">
+                    Jam Masuk <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-xs">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<select class="block w-full pl-10 pr-10 py-2.5 text-sm text-slate-800 font-medium border border-slate-200 rounded-xl bg-white appearance-none transition cursor-pointer" id="jam-masuk" name="jam-masuk">
+<option value="07:00">07:00</option>
+<option value="07:30">07:30</option>
+<option selected="" value="08:00">08:00</option>
+<option value="08:30">08:30</option>
+<option value="09:00">09:00</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Jam Pulang -->
+<div class="space-y-2">
+<label class="block text-[13.5px] font-bold text-slate-800" for="jam-pulang">
+                    Jam Pulang <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-xs">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<select class="block w-full pl-10 pr-10 py-2.5 text-sm text-slate-800 font-medium border border-slate-200 rounded-xl bg-white appearance-none transition cursor-pointer" id="jam-pulang" name="jam-pulang">
+<option value="16:00">16:00</option>
+<option value="16:30">16:30</option>
+<option selected="" value="17:00">17:00</option>
+<option value="17:30">17:30</option>
+<option value="18:00">18:00</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+</div>
+</div>
+<!-- Field 3: Keterangan -->
+<div class="space-y-2">
+<label class="block text-[13.5px] font-bold text-slate-800" for="keterangan">
+                  Keterangan
+                </label>
+<div class="relative rounded-xl shadow-xs">
+<div class="absolute top-3 left-3.5 flex items-start pointer-events-none">
+<svg class="w-4 h-4 text-blue-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<textarea class="block w-full pl-10 pr-4 py-2.5 text-sm text-slate-800 border border-slate-200 rounded-xl bg-white placeholder-slate-400 transition resize-y" id="keterangan" name="keterangan" placeholder="Masukkan keterangan jadwal (opsional)" rows="3"></textarea>
+</div>
+</div>
+<!-- Field 4: Penugasan Jadwal -->
+<div class="pt-2 space-y-4">
+<div class="flex items-center gap-2">
+<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<h3 class="text-[15px] font-bold text-slate-900">Penugasan Jadwal</h3>
+</div>
+<div class="space-y-3">
+<label class="block text-[13.5px] font-bold text-slate-800">
+                    Terapkan Kepada <span class="text-rose-500">*</span>
+</label>
+<!-- Radio Selection Group -->
+<div class="flex items-center gap-8">
+<!-- Option 1: Semua Karyawan -->
+<label class="flex items-center gap-2.5 cursor-pointer">
+<input checked="" class="w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500" name="terapkan-kepada" type="radio" value="semua">
+<span class="text-sm font-semibold text-slate-800">Semua Karyawan</span>
+</label>
+<!-- Option 2: Pilih Karyawan -->
+<label class="flex items-center gap-2.5 cursor-pointer">
+<input class="w-4 h-4 text-emerald-600 border-slate-300 focus:ring-emerald-500" name="terapkan-kepada" type="radio" value="pilih">
+<span class="text-sm font-semibold text-slate-700">Pilih Karyawan</span>
+</label>
+</div>
+</div>
+<!-- Conditional Select Field: Pilih Karyawan -->
+<div class="space-y-2 pt-1">
+<label class="block text-[13px] font-bold text-slate-800" for="pilih-karyawan">
+                    Pilih Karyawan
+                  </label>
+<div class="relative rounded-xl shadow-xs">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<select class="block w-full pl-10 pr-10 py-2.5 text-sm text-slate-600 border border-slate-200 rounded-xl bg-white appearance-none transition cursor-pointer" id="pilih-karyawan" name="pilih-karyawan">
+<option disabled="" selected="" value="">Pilih satu atau beberapa karyawan</option>
+<option value="1">Ahmad Dahlan - IT Support</option>
+<option value="2">Fatimah Zahra - Administrasi</option>
+<option value="3">Muhammad Rizki - Pengajar</option>
+<option value="4">Nur Hidayah - Keuangan</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="pt-6 flex items-center justify-center gap-3" data-purpose="form-actions">
+<!-- Batal Button -->
+<button class="flex items-center justify-center gap-2 px-8 py-2.5 rounded-xl border border-blue-200 bg-white text-[#0070f3] font-bold text-sm hover:bg-blue-50 transition shadow-xs" type="button">
+<svg class="w-4 h-4 text-[#0070f3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+<span>Batal</span>
+</button>
+<!-- Simpan Perubahan Button -->
+<button class="flex items-center justify-center gap-2 px-8 py-2.5 rounded-xl bg-[#10b981] hover:bg-emerald-600 text-white font-bold text-sm shadow-md transition" type="submit">
+<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Simpan Perubahan</span>
+</button>
+</div>
+</form>
+</div>
+</div>
+<!-- END: Left Column -->
+<!-- BEGIN: Right Column (Info Cards ~ 35%) -->
+<div class="lg:col-span-4 flex flex-col gap-6">
+<!-- Card 1: Informasi Jadwal Default -->
+<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6" data-purpose="default-schedule-info-card">
+<div class="flex items-center gap-2.5 mb-4">
+<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<h3 class="text-[15px] font-bold text-slate-900 tracking-tight">Informasi Jadwal Default</h3>
+</div>
+<!-- Tinted Information Box -->
+<div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-4 text-[13.5px]">
+<div class="space-y-2.5">
+<div class="flex items-center">
+<span class="w-32 font-bold text-slate-800">Jam Masuk</span>
+<span class="text-slate-400 mr-2 font-bold">:</span>
+<span class="font-medium text-slate-800">08.00 WIB</span>
+</div>
+<div class="flex items-center">
+<span class="w-32 font-bold text-slate-800">Jam Pulang</span>
+<span class="text-slate-400 mr-2 font-bold">:</span>
+<span class="font-medium text-slate-800">17.00 WIB</span>
+</div>
+<div class="flex items-center">
+<span class="w-32 font-bold text-slate-800">Radius Absensi</span>
+<span class="text-slate-400 mr-2 font-bold">:</span>
+<span class="font-medium text-slate-800">100 meter</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2: Catatan -->
+<div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6" data-purpose="notes-card">
+<div class="flex items-center gap-2.5 mb-4">
+<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<h3 class="text-[15px] font-bold text-slate-900 tracking-tight">Catatan</h3>
+</div>
+<!-- Bulleted Notes List -->
+<ul class="space-y-3 text-[13px] text-slate-600 leading-relaxed">
+<li class="flex items-start gap-2.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1.5"></span>
+<span>Jadwal kerja digunakan untuk menentukan jam masuk dan jam pulang karyawan.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1.5"></span>
+<span>Jadwal dapat diterapkan kepada semua karyawan atau karyawan tertentu.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1.5"></span>
+<span>Jadwal default sistem adalah 08.00 – 17.00 WIB.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0 mt-1.5"></span>
+<span>Setelah disimpan, jadwal dapat digunakan pada penugasan jadwal karyawan.</span>
+</li>
+</ul>
+</div>
+</div>
+<!-- END: Right Column -->
+</div>
+<!-- END: Content Grid -->
+</main>
+<!-- END: Main Page Content -->
+</div>
+<!-- END: Main Content Area -->
+
+
+
+
+
+
+</body></html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Edit Lokasi GPS - Yayasan Al-Maghfirah</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style data-purpose="typography">
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+<style data-purpose="custom-scrollbars">
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 antialiased min-h-screen flex flex-col">
+<!-- BEGIN: ApplicationLayout -->
+<div class="flex min-h-screen w-full">
+<!-- BEGIN: LeftSidebar -->
+<aside class="w-72 bg-white border-r border-slate-200/80 flex flex-col shrink-0 select-none z-20">
+<!-- Logo and Foundation Title -->
+<div class="pt-6 pb-5 px-6 border-b border-slate-100 flex flex-col"><div class="flex items-center gap-3.5 mb-2"><img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNBHMI6jTYnf7IF3fMPk6hCRXCr74R_m1HPWySFO1yBhxFdTOkw3jnVdyvKnwey3tDl-wG776inQPv7U66haI4njWRPsdbS2CZ3AFvY3RO0QPJO2m9LneFrX54799TkyJXhnKGXztmtEdbnjGccURalJxWdxbK4IZynvlLMDhprdSIwC1wDEZCKJS8ApNWLrh1Ku1b-TxIaygTijqkV2b_AwhedcrcnWtkklrEzjaPGPqnI7ed3iS2" alt="Logo Yayasan Al-Maghfirah" class="w-12 h-12 object-contain rounded-xl shadow-sm border border-slate-100 p-1 bg-white"><div class="flex flex-col"><span class="text-lg font-black tracking-tight text-[#0f2e5a] leading-none">Yayasan</span><span class="text-xl font-black tracking-tight text-blue-600 leading-tight">Al-Maghfirah</span></div></div><p class="text-[11px] font-semibold text-slate-400 tracking-wide mt-1">Sistem Absensi Karyawan</p></div>
+<!-- Navigation Menu -->
+<nav class="flex-1 px-4 py-2 space-y-1 overflow-y-auto text-sm" data-purpose="sidebar-nav">
+<!-- Dashboard -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Dashboard</span>
+</a>
+<!-- Monitoring Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Monitoring Absensi</span>
+</a>
+<!-- Persetujuan Pengajuan -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Persetujuan Pengajuan</span>
+</a>
+<!-- Koreksi Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Koreksi Absensi</span>
+</a>
+<!-- Data Karyawan (Accordion) -->
+<button class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" type="button">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Data Karyawan</span>
+</div>
+<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<!-- Kuis Sejarah Islam (Accordion) -->
+<button class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" type="button">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Kuis Sejarah Islam</span>
+</div>
+<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<!-- Manajemen Hari Libur -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Manajemen Hari Libur</span>
+</a>
+<!-- Laporan & Rekap -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Laporan &amp; Rekap</span>
+</a>
+<!-- Pengaturan (Active Accordion) -->
+<div class="pt-1">
+<button class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold bg-[#0284c7] text-white shadow-sm" type="button">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 0 1 0 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 0 1 0-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281Z" stroke-linecap="round" stroke-linejoin="round"></path><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Pengaturan</span>
+</div>
+<svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m4.5 15.75 7.5-7.5 7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<!-- Submenu items -->
+<div class="mt-1 space-y-1 pl-3 pr-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Pengaturan Jadwal Kerja</span>
+</a>
+<!-- Sub-item Active -->
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-bold bg-[#dcfce7] text-[#15803d]" href="#">
+<svg class="w-4 h-4 text-[#16a34a]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round"></path><path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Pengaturan Lokasi GPS</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-[#1d4ed8] hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Pengaturan Akun Admin</span>
+</a>
+</div>
+</div>
+</nav>
+<!-- Bottom Mosque Banner and Logout -->
+<div class="p-4 pt-2 flex flex-col items-center">
+<div class="w-full flex justify-center mb-1">
+<img alt="Ilustrasi Masjid" class="w-40 h-28 object-contain drop-shadow-sm pointer-events-none" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAvfk6BA9iWpXeUOAs8NrS-klWG-rD2qO4JjfcVcImq-_wY6MS8vgba91aS1vxV-mICNZQRC9laQ0z8_v0t9OtdtLffYJRwfD6jxkzLRRSHoUndoiSgLpLxpWf2Kcl8TDT4wl2Le3Hupa0_KwhsUrScUjn81ilnYR3bJ8kfYlKTEBXALr59L-sqYHAPaRWyXXuTCJu7PqHGl3xEyAFxS1okDsIP-eT0MBXZxGuyoGZ6vylaGphbvBU8">
+</div>
+<button class="w-full py-2.5 px-4 border border-blue-400/80 rounded-xl flex items-center justify-center gap-2.5 text-blue-600 font-bold text-sm hover:bg-blue-50/70 transition-all shadow-sm" type="button">
+<svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+<!-- END: LeftSidebar -->
+<!-- BEGIN: MainContentWrapper -->
+<div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+<!-- BEGIN: TopBar -->
+<header class="bg-white border-b border-slate-200/80 px-8 py-3.5 flex items-center justify-between shrink-0 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+<!-- Breadcrumbs -->
+<div class="flex items-center gap-2 text-xs md:text-sm font-semibold text-[#1d4ed8]">
+<a class="hover:underline flex items-center" href="#">
+<svg class="w-4 h-4 text-[#1d4ed8]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</a>
+<span class="text-slate-400 font-normal">/</span>
+<a class="hover:underline" href="#">Pengaturan</a>
+<span class="text-slate-400 font-normal">/</span>
+<a class="hover:underline" href="#">Pengaturan Lokasi GPS</a>
+<span class="text-slate-400 font-normal">/</span>
+<span class="text-[#1d4ed8] font-bold">Edit Lokasi GPS</span>
+</div>
+<!-- Admin Profile & Notifications -->
+<div class="flex items-center gap-4">
+<!-- Notification Bell -->
+<button class="relative p-1.5 text-blue-600 hover:text-blue-700 transition" type="button">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white"></span>
+</button>
+<!-- Divider -->
+<div class="w-px h-7 bg-slate-200"></div>
+<!-- User Card -->
+<div class="flex items-center gap-3 cursor-pointer select-none">
+<div class="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold text-sm shadow-sm ring-2 ring-emerald-500/20">
+<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+<div class="text-left leading-tight hidden sm:block">
+<p class="font-bold text-xs text-[#1e40af]">Admin Pusat</p>
+<p class="text-[11px] font-semibold text-[#1d4ed8]">Administrator</p>
+</div>
+<svg class="w-4 h-4 text-blue-700 ml-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+</div>
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: MainBodyContent -->
+<main class="flex-1 p-6 lg:p-8 space-y-6">
+<!-- Title Section -->
+<section class="flex items-start gap-3.5" data-purpose="page-title-banner">
+<div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+<svg class="w-7 h-7 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-2xl font-extrabold text-[#1e3a8a] tracking-tight">Pengaturan Lokasi GPS</h2>
+<p class="text-sm font-semibold text-[#1e3a8a]/80 mt-0.5">Kelola titik lokasi absensi untuk setiap area kerja.</p>
+</div>
+</section>
+<!-- Two Columns Work Area -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- BEGIN: FormColumn -->
+<div class="lg:col-span-7 bg-white rounded-2xl border border-blue-200/80 shadow-sm overflow-hidden" data-purpose="edit-gps-form-card">
+<div class="p-6">
+<!-- Card Header -->
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+<div>
+<h3 class="text-lg font-extrabold text-[#1e3a8a]">Edit Lokasi GPS</h3>
+<p class="text-xs font-semibold text-[#1e3a8a]/80">Ubah informasi lokasi absensi sesuai kebutuhan.</p>
+</div>
+</div>
+<!-- Thin Divider -->
+<div class="h-px bg-slate-200 my-5"></div>
+<!-- Form Body -->
+<form class="space-y-4" onsubmit="event.preventDefault();">
+<!-- Nama Lokasi -->
+<div>
+<label class="block text-sm font-bold text-blue-800 mb-1.5">
+                    Nama Lokasi <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+<input class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-blue-400 font-semibold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm" placeholder="Masukkan nama lokasi" type="text" value="Kantor Pusat Yayasan">
+</div>
+</div>
+<!-- Latitude & Longitude Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<!-- Latitude -->
+<div>
+<label class="block text-sm font-bold text-blue-800 mb-1.5">
+                      Latitude <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+<input class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-blue-400 font-semibold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm" placeholder="Contoh: -6.175392" type="text" value="-6.175392">
+</div>
+</div>
+<!-- Longitude -->
+<div>
+<label class="block text-sm font-bold text-blue-800 mb-1.5">
+                      Longitude <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+<input class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-blue-400 font-semibold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm" placeholder="Contoh: 106.827153" type="text" value="106.827153">
+</div>
+</div>
+</div>
+<!-- Radius Absensi -->
+<div>
+<label class="block text-sm font-bold text-blue-800 mb-1.5">
+                    Radius Absensi <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+<select class="w-full pl-11 pr-10 py-2.5 rounded-xl border border-blue-400 font-semibold text-slate-800 text-sm appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm">
+<option selected="">100 meter</option>
+<option>50 meter</option>
+<option>150 meter</option>
+<option>200 meter</option>
+<option>500 meter</option>
+</select>
+<span class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-blue-700">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+</div>
+</div>
+<!-- Keterangan -->
+<div>
+<label class="block text-sm font-bold text-blue-800 mb-1.5">
+                    Keterangan
+                  </label>
+<div class="relative">
+<span class="absolute top-3 left-0 pl-3.5 pointer-events-none text-blue-600">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</span>
+<textarea class="w-full pl-11 pr-4 py-2.5 rounded-xl border border-blue-400 font-semibold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm" rows="3">Kantor utama yayasan</textarea>
+</div>
+</div>
+<!-- Form Action Buttons -->
+<div class="pt-6 border-t border-slate-100 flex items-center justify-between gap-3"><button class="px-5 py-2.5 rounded-xl border border-blue-400 bg-white text-blue-700 font-bold text-sm hover:bg-blue-50/70 transition flex items-center gap-2 shadow-sm" type="button"><svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15.75 19.5 8.25 12l7.5-7.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Kembali ke Daftar</span></button><button class="px-5 py-2.5 rounded-xl bg-[#22c55e] hover:bg-[#16a34a] text-white font-bold text-sm transition flex items-center gap-2 shadow-sm shadow-emerald-600/30" type="submit"><svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Simpan Perubahan</span></button></div>
+</form>
+</div>
+</div>
+<!-- END: FormColumn -->
+<!-- BEGIN: MapColumn -->
+<div class="lg:col-span-5 bg-white rounded-2xl border border-blue-200/80 shadow-sm overflow-hidden" data-purpose="map-preview-card">
+<div class="p-6">
+<!-- Card Header -->
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689A1.125 1.125 0 0 0 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</div>
+<div>
+<h3 class="text-lg font-extrabold text-[#1e3a8a]">Pilih Titik Lokasi di Peta</h3>
+</div>
+</div>
+<p class="text-xs font-semibold text-slate-700 mt-2">
+                Sesuaikan titik lokasi dengan menyeret marker ke posisi yang diinginkan.
+              </p>
+<!-- Map Container Area -->
+<div class="mt-4 relative w-full h-[410px] bg-[#f1f5f9] rounded-2xl border border-slate-200 overflow-hidden select-none">
+<!-- Map Background Vector Roads Simulation -->
+<svg class="absolute inset-0 w-full h-full text-slate-200" preserveAspectRatio="none" viewBox="0 0 500 500">
+<!-- Road Grids -->
+<path d="M-10 100 L510 140" fill="none" stroke="#ffffff" stroke-width="26"></path>
+<path d="M-10 240 L510 210" fill="none" stroke="#ffffff" stroke-width="20"></path>
+<path d="M-10 380 L510 400" fill="none" stroke="#ffffff" stroke-width="24"></path>
+<path d="M120 -10 L160 510" fill="none" stroke="#ffffff" stroke-width="22"></path>
+<path d="M280 -10 L310 510" fill="none" stroke="#ffffff" stroke-width="28"></path>
+<path d="M420 -10 L390 510" fill="none" stroke="#ffffff" stroke-width="18"></path>
+<!-- Diagonal avenues -->
+<path d="M-10 420 L510 90" fill="none" stroke="#ffffff" stroke-width="32"></path>
+<path d="M80 510 L480 -10" fill="none" stroke="#ffffff" stroke-width="20"></path>
+<!-- City blocks outline -->
+<path d="M-10 100 L510 140" fill="none" stroke="#e2e8f0" stroke-width="1.5"></path>
+<path d="M-10 420 L510 90" fill="none" stroke="#e2e8f0" stroke-width="1.5"></path>
+<path d="M120 -10 L160 510" fill="none" stroke="#e2e8f0" stroke-width="1.5"></path>
+<path d="M280 -10 L310 510" fill="none" stroke="#e2e8f0" stroke-width="1.5"></path>
+</svg>
+<!-- Zoom Controls Top Left -->
+<div class="absolute top-4 left-4 flex flex-col bg-white rounded-lg shadow-md border border-slate-200 divide-y divide-slate-100 z-10">
+<button class="w-8 h-8 flex items-center justify-center text-blue-700 hover:bg-slate-50 font-extrabold text-base transition" type="button">
+                    +
+                  </button>
+<button class="w-8 h-8 flex items-center justify-center text-blue-700 hover:bg-slate-50 font-extrabold text-base transition" type="button">
+                    −
+                  </button>
+</div>
+<!-- Radius Circle (Geofence) with Center Marker -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+<!-- Green dashed radius circumference -->
+<div class="relative w-64 h-64 rounded-full border-2 border-dashed border-[#22c55e] bg-emerald-400/10 flex items-center justify-center">
+<!-- Center Pin Marker -->
+<div class="relative -translate-y-3 z-10 flex flex-col items-center drop-shadow-md">
+<div class="w-9 h-9 text-blue-600 flex items-center justify-center">
+<svg class="w-9 h-9 fill-blue-600 stroke-blue-700" viewBox="0 0 24 24">
+<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"></path>
+</svg>
+</div>
+<div class="w-2.5 h-1 bg-black/20 rounded-full blur-[1px] mt-0.5"></div>
+</div>
+<!-- Floating Pill Badge for Radius -->
+<div class="absolute top-8 right-2 translate-x-1/3 bg-white/95 backdrop-blur-sm border border-blue-400/80 px-3 py-1 rounded-lg shadow-sm">
+<p class="text-xs font-bold text-blue-900 whitespace-nowrap">Radius: 100 meter</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- END: MapColumn -->
+</div>
+</main>
+<!-- END: MainBodyContent -->
+</div>
+<!-- END: MainContentWrapper -->
+</div>
+<!-- END: ApplicationLayout -->
+
+
+</body></html>

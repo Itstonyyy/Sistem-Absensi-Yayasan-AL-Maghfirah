@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tambah Data Karyawan - Yayasan Al-Maghfirah</title>
+<!-- Tailwind CSS CDN with forms plugin -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Phosphor Icons CDN for clean, modern iconography -->
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<script data-purpose="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            },
+            islamic: {
+              50: '#ecfdf5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-scrollbars-and-resets">
+    /* Custom subtle scrollbar styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50/60 font-sans text-slate-700 antialiased min-h-screen flex">
+<!-- BEGIN: Sidebar -->
+<aside class="w-72 bg-white border-r border-slate-200/80 flex flex-col justify-between shrink-0 min-h-screen sticky top-0 h-screen overflow-y-auto" data-purpose="sidebar-navigation">
+<div class="p-5">
+<!-- Organization Brand Header -->
+<div class="flex items-center gap-3.5 pb-5 mb-5 border-b border-slate-100">
+<img alt="Logo Yayasan Al-Maghfirah" class="w-11 h-11 object-contain shrink-0 rounded-lg" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvds5VrAGvfBrv5RI5i5xj_hAcLlwxPuY7SKr1YYW4E-qqe26HeYW39VDFGpALPBYdxWQyIA1MhetuFE3bH8nRRClFvUjt6H-VvixX3YQt-3WTywxIARXVju_XWtEuK0X4tr2CSnOZsMwHxc-MQmUfXl2t3aK-GGA1xKHwTf2ef7QP-4b3ix4sa5_d-aJQ4HRGQIUawVzG_BoEUXRDEx8jESoSRRorZUTSfxXIvKIAoTR17qSjekEN"/>
+<div class="flex flex-col">
+<span class="text-xs font-bold text-slate-800 tracking-wide uppercase">Yayasan</span>
+<span class="text-lg font-black text-blue-600 leading-tight">Al-Maghfirah</span>
+<span class="text-[11px] text-slate-400 font-medium">Sistem Absensi Karyawan</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="space-y-1.5">
+<!-- Dashboard -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<i class="ph ph-house text-lg text-slate-400"></i>
+<span>Dashboard</span>
+</a>
+<!-- Monitoring Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<i class="ph ph-calendar-dots text-lg text-slate-400"></i>
+<span>Monitoring Absensi</span>
+</a>
+<!-- Persetujuan Pengajuan -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<i class="ph ph-clipboard-text text-lg text-slate-400"></i>
+<span>Persetujuan Pengajuan</span>
+</a>
+<!-- Koreksi Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<i class="ph ph-pencil-line text-lg text-slate-400"></i>
+<span>Koreksi Absensi</span>
+</a>
+<!-- Data Karyawan (Dropdown Open) -->
+<div class="pt-1">
+<button class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm shadow-sm transition" type="button">
+<div class="flex items-center gap-3">
+<i class="ph ph-database text-lg text-white"></i>
+<span>Data Karyawan</span>
+</div>
+<i class="ph ph-caret-down font-bold text-xs"></i>
+</button>
+<!-- Sub-menu Items -->
+<div class="mt-1.5 pl-3 space-y-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition text-sm font-medium" href="#">
+<i class="ph ph-eye text-base text-slate-400"></i>
+<span>Lihat Data Karyawan</span>
+</a>
+<!-- Active Sub-menu Item -->
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl bg-blue-50 text-blue-700 font-semibold text-sm border border-blue-100/60 shadow-[inset_0_1px_2px_rgba(37,99,235,0.06)]" href="#">
+<i class="ph ph-plus-circle font-bold text-base text-blue-600"></i>
+<span>Tambah Data Karyawan</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition text-sm font-medium" href="#">
+<i class="ph ph-pencil-simple text-base text-slate-400"></i>
+<span>Edit Data Karyawan</span>
+</a>
+</div>
+</div>
+<!-- Kuis Sejarah Islam -->
+<div class="pt-1">
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<div class="flex items-center gap-3">
+<i class="ph ph-book-open text-lg text-slate-400"></i>
+<span>Kuis Sejarah Islam</span>
+</div>
+<i class="ph ph-caret-down text-slate-400 text-xs"></i>
+</a>
+</div>
+<!-- Manajemen Hari Libur -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<i class="ph ph-calendar text-lg text-slate-400"></i>
+<span>Manajemen Hari Libur</span>
+</a>
+<!-- Laporan & Rekap -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<i class="ph ph-chart-bar text-lg text-slate-400"></i>
+<span>Laporan &amp; Rekap</span>
+</a>
+<!-- Pengaturan -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-blue-600 hover:bg-slate-50 transition font-medium text-sm" href="#">
+<div class="flex items-center gap-3">
+<i class="ph ph-gear text-lg text-slate-400"></i>
+<span>Pengaturan</span>
+</div>
+<i class="ph ph-caret-down text-slate-400 text-xs"></i>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer: Mosque Illustration & Logout -->
+<div class="p-5 pt-0">
+<!-- Mosque Graphic Illustration -->
+<div class="flex justify-center mb-3">
+<img alt="Ilustrasi Masjid Al-Maghfirah" class="w-44 h-auto object-contain opacity-95 hover:opacity-100 transition drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCK_VtXJMxPbSePA2KgUVRxPivuXuYVpKvp0EvPMQT1kDHRFVlKuEGdhZc9LRT_yEc5-wQh5_rSNWpjzPVs1JcdnPFY83en5rA7mu8RxbWN8cdwWbfNB9Jn3MxlKSsxNbNF-tTFGKfIIm2JgrY-VFv4KFKx-faH3FlYWYlJrVbq4pM5cZOUomOEL6rDVmNWlgu-h3LdxvUlvdPPm3-qYCvvsCF89tOJohNQy7IUSozfnIq3VfQxAOox"/>
+</div>
+<!-- Logout Button -->
+<button class="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border border-blue-200 text-blue-600 hover:bg-blue-50/80 font-semibold text-sm transition" type="button">
+<i class="ph ph-sign-out text-lg"></i>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+<!-- END: Sidebar -->
+<!-- BEGIN: MainContentWrapper -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- BEGIN: TopBar -->
+<header class="bg-white border-b border-slate-200/80 px-8 py-3.5 flex items-center justify-between sticky top-0 z-20" data-purpose="top-navigation">
+<!-- Breadcrumb Navigation -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm text-slate-500 font-medium">
+<a class="text-blue-600 hover:text-blue-700 transition" href="#">
+<i class="ph ph-house text-base align-middle"></i>
+</a>
+<span class="text-slate-300">/</span>
+<a class="text-blue-600 hover:text-blue-700 transition" href="#">Data Karyawan</a>
+<span class="text-slate-300">/</span>
+<span class="text-slate-700 font-semibold">Tambah Data Karyawan</span>
+</nav>
+<!-- User Profile & Action Bar -->
+<div class="flex items-center gap-5">
+<!-- Notification Bell -->
+<button aria-label="Notifikasi" class="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition" type="button">
+<i class="ph ph-bell text-xl"></i>
+<span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+</button>
+<div aria-hidden="true" class="h-7 w-px bg-slate-200"></div>
+<!-- Administrator Profile Dropdown -->
+<div class="flex items-center gap-3 cursor-pointer group">
+<div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+<i class="ph ph-user"></i>
+</div>
+<div class="text-left hidden sm:block">
+<p class="text-sm font-bold text-slate-800 leading-snug group-hover:text-blue-600 transition">Admin Pusat</p>
+<p class="text-xs text-blue-600 font-medium">Administrator</p>
+</div>
+<i class="ph ph-caret-down text-slate-400 group-hover:text-slate-600 transition text-sm"></i>
+</div>
+</div>
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: MainContentArea -->
+<main class="flex-1 p-8 overflow-y-auto">
+<div class="max-w-6xl mx-auto space-y-6">
+<!-- Page Title & Icon Banner -->
+<div class="flex items-start gap-4">
+<div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-emerald-600 shrink-0 shadow-sm">
+<i class="ph ph-user-plus text-3xl"></i>
+</div>
+<div>
+<h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tambah Data Karyawan</h1>
+<p class="text-sm text-slate-500 mt-0.5">Tambahkan data karyawan baru ke dalam sistem.</p>
+</div>
+</div>
+<!-- Form Card Container -->
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-7 md:p-8" data-purpose="form-card">
+<!-- Card Title Header -->
+<div class="flex items-center gap-3 pb-6 mb-7 border-b border-slate-100">
+<div class="p-2.5 rounded-xl bg-blue-50 text-blue-600">
+<i class="ph ph-article text-xl font-bold"></i>
+</div>
+<h2 class="text-lg font-bold text-slate-800">Informasi Karyawan</h2>
+</div>
+<!-- Main Input Form -->
+<form action="#" id="form-tambah-karyawan" method="POST">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+<!-- ================= LEFT COLUMN ================= -->
+<div class="space-y-6">
+<!-- Nama Lengkap -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="nama_lengkap">
+                    Nama Lengkap <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-user text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-4 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="nama_lengkap" name="nama_lengkap" placeholder="Masukkan nama lengkap" required="" type="text"/>
+</div>
+</div>
+<!-- NIP -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="nip">
+                    NIP <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-identification-card text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-4 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="nip" name="nip" placeholder="Masukkan NIP" required="" type="text"/>
+</div>
+</div>
+<!-- Jabatan Dropdown -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="jabatan">
+                    Jabatan <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-briefcase text-lg"></i>
+</div>
+<select class="block w-full pl-10 pr-10 py-2.5 rounded-xl border-slate-200 text-sm text-slate-700 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition appearance-none bg-white cursor-pointer" id="jabatan" name="jabatan" required="">
+<option disabled="" selected="" value="">Pilih jabatan</option>
+<option value="Guru Kelas">Guru Kelas</option>
+<option value="Guru Tahfidz">Guru Tahfidz</option>
+<option value="Staf Administrasi">Staf Administrasi</option>
+<option value="Kepala Bagian Keuangan">Kepala Bagian Keuangan</option>
+<option value="Staf IT &amp; Multimedia">Staf IT &amp; Multimedia</option>
+<option value="Petugas Keamanan &amp; Sarpras">Petugas Keamanan &amp; Sarpras</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-blue-600">
+<i class="ph ph-caret-down text-base"></i>
+</div>
+</div>
+</div>
+<!-- Email -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="email">
+                    Email <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-envelope-simple text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-4 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="email" name="email" placeholder="Masukkan email" required="" type="email"/>
+</div>
+</div>
+<!-- Password -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="password">
+                    Password <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-lock text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-10 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="password" name="password" placeholder="Masukkan password" required="" type="password"/>
+<button aria-label="Tampilkan Password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition" type="button">
+<i class="ph ph-eye text-lg"></i>
+</button>
+</div>
+</div>
+<!-- Konfirmasi Password -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="konfirmasi_password">
+                    Konfirmasi Password <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-lock text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-10 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="konfirmasi_password" name="konfirmasi_password" placeholder="Ulangi password" required="" type="password"/>
+<button aria-label="Tampilkan Konfirmasi Password" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition" type="button">
+<i class="ph ph-eye text-lg"></i>
+</button>
+</div>
+</div>
+</div>
+<!-- ================= RIGHT COLUMN ================= -->
+<div class="space-y-6">
+<!-- Jenis Kelamin -->
+<div data-purpose="radio-group">
+<label class="block text-sm font-bold text-slate-800 mb-2.5">
+                    Jenis Kelamin <span class="text-rose-500">*</span>
+</label>
+<div class="flex items-center gap-8 py-2">
+<!-- Option: Laki-laki (Default Checked) -->
+<label class="inline-flex items-center gap-3 cursor-pointer group">
+<input checked="" class="w-5 h-5 text-emerald-600 border-slate-300 focus:ring-emerald-500/20 focus:ring-2 cursor-pointer transition" name="jenis_kelamin" type="radio" value="Laki-laki"/>
+<span class="text-sm font-medium text-slate-700 group-hover:text-slate-900">Laki-laki</span>
+</label>
+<!-- Option: Perempuan -->
+<label class="inline-flex items-center gap-3 cursor-pointer group">
+<input class="w-5 h-5 text-emerald-600 border-slate-300 focus:ring-emerald-500/20 focus:ring-2 cursor-pointer transition" name="jenis_kelamin" type="radio" value="Perempuan"/>
+<span class="text-sm font-medium text-slate-700 group-hover:text-slate-900">Perempuan</span>
+</label>
+</div>
+</div>
+<!-- Tempat Lahir -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="tempat_lahir">
+                    Tempat Lahir <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-map-pin text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-4 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="tempat_lahir" name="tempat_lahir" placeholder="Masukkan tempat lahir" required="" type="text"/>
+</div>
+</div>
+<!-- Tanggal Lahir -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="tanggal_lahir">
+                    Tanggal Lahir <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-calendar text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-4 py-2.5 rounded-xl border-slate-200 text-sm text-slate-700 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition bg-white" id="tanggal_lahir" name="tanggal_lahir" required="" type="date"/>
+</div>
+</div>
+<!-- Agama Dropdown -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="agama">
+                    Agama <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-mosque text-lg"></i>
+</div>
+<select class="block w-full pl-10 pr-10 py-2.5 rounded-xl border-slate-200 text-sm text-slate-700 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition appearance-none bg-white cursor-pointer" id="agama" name="agama" required="">
+<option disabled="" selected="" value="">Pilih agama</option>
+<option value="Islam">Islam</option>
+<option value="Kristen Protestan">Kristen Protestan</option>
+<option value="Katolik">Katolik</option>
+<option value="Hindu">Hindu</option>
+<option value="Buddha">Buddha</option>
+<option value="Khonghucu">Khonghucu</option>
+</select>
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-blue-600">
+<i class="ph ph-caret-down text-base"></i>
+</div>
+</div>
+</div>
+<!-- Nomor Telepon -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="no_telepon">
+                    No. Telepon <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+<i class="ph ph-phone text-lg"></i>
+</div>
+<input class="block w-full pl-10 pr-4 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="no_telepon" name="no_telepon" placeholder="Masukkan nomor telepon" required="" type="tel"/>
+</div>
+</div>
+<!-- Alamat Lengkap -->
+<div data-purpose="input-group">
+<label class="block text-sm font-bold text-slate-800 mb-2" for="alamat">
+                    Alamat <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute top-3 left-3.5 pointer-events-none text-slate-400">
+<i class="ph ph-map-pin text-lg"></i>
+</div>
+<textarea class="block w-full pl-10 pr-4 py-2.5 rounded-xl border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition" id="alamat" name="alamat" placeholder="Masukkan alamat lengkap" required="" rows="4"></textarea>
+</div>
+</div>
+</div>
+</div>
+<!-- BEGIN: FormActionButtons -->
+<div class="mt-8 pt-6 border-t border-slate-100 flex items-center justify-end gap-3.5" data-purpose="form-actions">
+<!-- Tombol Batal -->
+<button class="px-6 py-2.5 rounded-xl border border-blue-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-blue-600 font-semibold text-sm transition shadow-sm" type="button">
+                Batal
+              </button>
+<!-- Tombol Simpan -->
+<button class="px-7 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm flex items-center gap-2 focus:ring-2 focus:ring-emerald-500/30" type="submit">
+<i class="ph ph-floppy-disk text-lg"></i>
+<span>Simpan</span>
+</button>
+</div>
+<!-- END: FormActionButtons -->
+</form>
+</div>
+</div>
+</main>
+<!-- END: MainContentArea -->
+</div>
+<!-- END: MainContentWrapper -->
+<script data-purpose="interactive-password-toggle">
+    // Toggle password visibility handler
+    document.querySelectorAll('[aria-label*="Password"]').forEach(button => {
+      button.addEventListener('click', function () {
+        const input = this.parentElement.querySelector('input');
+        const icon = this.querySelector('i');
+        if (input.type === 'password') {
+          input.type = 'text';
+          icon.classList.remove('ph-eye');
+          icon.classList.add('ph-eye-slash');
+        } else {
+          input.type = 'password';
+          icon.classList.remove('ph-eye-slash');
+          icon.classList.add('ph-eye');
+        }
+      });
+    });
+  </script>
+</body></html>

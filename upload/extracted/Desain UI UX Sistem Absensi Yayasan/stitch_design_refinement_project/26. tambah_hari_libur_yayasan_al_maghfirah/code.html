@@ -1,0 +1,486 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Tambah Hari Libur - Yayasan Al-Maghfirah</title>
+<!-- Tailwind CSS CDN with forms and container queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              blue: '#0284c7',
+              navy: '#0f172a',
+              emerald: '#16a34a',
+              'emerald-light': '#f0fdf4',
+              'emerald-border': '#86efac',
+              active: '#0085ff'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-scrollbars">
+    /* Subtle scrollbar customization */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-[#f3f7fb] text-slate-800 font-sans antialiased min-h-screen flex flex-row">
+<!-- BEGIN: Sidebar -->
+<aside class="w-64 xl:w-72 bg-white min-h-screen border-r border-slate-200/80 flex flex-col justify-between shrink-0 fixed inset-y-0 left-0 z-30 shadow-sm">
+<div class="flex flex-col">
+<!-- Brand Header -->
+<div class="p-5 flex items-center gap-3 border-b border-slate-100">
+<img alt="Logo Yayasan Al-Maghfirah" class="w-11 h-11 object-contain shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFn_EJKOhdosMnNn2xfiftdDdQ6oG1fWnAWyu8R369O5B-HAWJGJRVHH_MtG59cO3NJe0huRMhxZd22wU4H66fc_t317cbP4Zzf4JZU7n70Uq5AdTdn89HihO6HjvGGFRw-FsIqJrwdVVPj-FOPjGhrE1BZuTg24sU2prE8aDJuYYMyv5wxhmFVfU_FQ2XSjIF5dvkLqidgbtDvl0fmNxSUlXK6cFVRigyR9eCfAll84Bakri8i5gw">
+<div class="leading-tight">
+<div class="text-base font-bold text-slate-900 tracking-tight">
+            Yayasan <span class="text-[#0085ff]">Al-Maghfirah</span>
+</div>
+<div class="text-[11px] font-medium text-slate-400 mt-0.5">Sistem Absensi Karyawan</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="p-3.5 space-y-1 text-sm font-medium">
+<!-- Dashboard -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Dashboard</span>
+</a>
+<!-- Monitoring Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Monitoring Absensi</span>
+</a>
+<!-- Persetujuan Pengajuan -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Persetujuan Pengajuan</span>
+</a>
+<!-- Koreksi Absensi -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Koreksi Absensi</span>
+</a>
+<!-- Data Karyawan (Dropdown) -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Data Karyawan</span>
+</div>
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</a>
+<!-- Kuis Sejarah Islam (Dropdown) -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Kuis Sejarah Islam</span>
+</div>
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</a>
+<!-- Manajemen Hari Libur (Active State) -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#0085ff] text-white font-medium shadow-sm shadow-blue-500/20" href="#">
+<svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Manajemen Hari Libur</span>
+</a>
+<!-- Laporan & Rekap -->
+<a class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Laporan &amp; Rekap</span>
+</a>
+<!-- Pengaturan (Dropdown) -->
+<a class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors" href="#">
+<div class="flex items-center gap-3">
+<svg class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</svg>
+<span>Pengaturan</span>
+</div>
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</a>
+</nav>
+</div>
+<!-- Mosque Artwork & Logout Section -->
+<div class="px-4 pb-4">
+<!-- Mosque Islamic illustration graphic -->
+<div class="w-full flex justify-center mb-1">
+<img alt="Mosque Artwork" class="w-44 max-h-28 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCU9sS8bT0SzCXlSxIgmcOpOseiZF3cozpjsApvdrcxyuQmBqpHgX6myJOGAlAxDgHAGWIVEkhYld_F2j7Jtsl-A7DHbODgOQvHvkiUHl87L6JYcSGm68Tm_lu61CYFd-RLf6izp_HuPDCDGtPRwCKACgnTaUOK5Ia564qGyweNuQTAvoKMlegJVNeeZFWVuRzNs7feOJQOekEa11Hwy1mW4Q1EykHVonsVY30izWFszGZIqIaRuOT0">
+</div>
+<!-- Logout Button -->
+<a class="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-blue-200 text-slate-700 hover:text-blue-600 hover:bg-blue-50/60 hover:border-blue-300 font-medium text-sm transition-all shadow-sm" href="#">
+<svg class="w-4 h-4 text-blue-600 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Logout</span>
+</a>
+</div>
+</aside>
+<!-- END: Sidebar -->
+<!-- BEGIN: MainContentWrapper -->
+<div class="flex-1 ml-64 xl:ml-72 min-h-screen flex flex-col">
+<!-- BEGIN: TopBar -->
+<header class="h-16 bg-white border-b border-slate-200/80 px-8 flex items-center justify-between sticky top-0 z-20">
+<!-- Breadcrumb Navigation -->
+<nav class="flex items-center gap-2 text-xs md:text-sm font-medium text-slate-500">
+<a class="text-blue-600 hover:text-blue-700" href="#">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</a>
+<span class="text-slate-300">/</span>
+<a class="text-blue-600 hover:text-blue-700 font-medium" href="#">Manajemen Hari Libur</a>
+<span class="text-slate-300">/</span>
+<span class="text-blue-600 font-medium">Tambah Hari Libur</span>
+</nav>
+<!-- Right Profile & Notifications -->
+<div class="flex items-center gap-4">
+<!-- Bell Notification Icon -->
+<button class="relative p-2 text-slate-500 hover:text-blue-600 rounded-full hover:bg-slate-50 transition-colors" title="Notifikasi">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white"></span>
+</button>
+<div class="h-6 w-px bg-slate-200"></div>
+<!-- User Profile Pill -->
+<div class="flex items-center gap-2.5 cursor-pointer select-none">
+<div class="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center text-white font-semibold text-sm shadow-sm ring-2 ring-emerald-100">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+<path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"></path>
+</svg>
+</div>
+<div class="leading-tight text-left">
+<div class="text-sm font-bold text-blue-700">Admin Pusat</div>
+<div class="text-[11px] font-medium text-slate-400">Administrator</div>
+</div>
+<svg class="w-4 h-4 text-slate-400 ml-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: MainContent -->
+<main class="flex-1 p-8 overflow-y-auto">
+<!-- Page Title & Header Banner -->
+<div class="mb-7 flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl border border-emerald-500/40 bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-xs">
+<!-- Calendar Plus Icon -->
+<svg class="w-6 h-6 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M12 14v4m-2-2h4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+</div>
+<div>
+<h1 class="text-2xl font-bold text-blue-700 tracking-tight">Tambah Hari Libur</h1>
+<p class="text-xs md:text-sm text-slate-500 mt-0.5">Menambahkan data hari libur yayasan.</p>
+</div>
+</div>
+<!-- Two Column Grid Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+<!-- BEGIN: LeftFormColumn -->
+<section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden" data-purpose="form-container">
+<!-- Form Header -->
+<div class="px-6 py-4 border-b border-slate-100 flex items-center gap-2.5">
+<svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M4 6h16M4 10h16M4 14h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<h2 class="text-base font-bold text-blue-700">Form Tambah Hari Libur</h2>
+</div>
+<!-- Form Body -->
+<form class="p-6 space-y-6" onsubmit="event.preventDefault();">
+<!-- Field 1: Nama Hari Libur -->
+<div>
+<label class="block text-sm font-bold text-blue-700 mb-2" for="holiday_name">
+                Nama Hari Libur <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-500">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-blue-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-slate-800 placeholder:text-slate-400 outline-none transition-all" id="holiday_name" placeholder="Contoh: Idul Fitri, Tahun Baru Masehi, Raker Yayasan" type="text">
+</div>
+</div>
+<!-- Field 2: Jenis Hari Libur -->
+<div>
+<label class="block text-sm font-bold text-blue-700 mb-2">
+                Jenis Hari Libur <span class="text-red-500">*</span>
+</label>
+<!-- 3 Interactive Selectable Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+<!-- Option 1: Libur Rutin (Active) -->
+<label class="relative flex flex-col p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/20 cursor-pointer transition-all hover:bg-emerald-50/40">
+<input checked="" class="sr-only" name="holiday_type" type="radio" value="rutin">
+<div class="flex items-center gap-2 mb-2">
+<!-- Radio Indicator Circle -->
+<div class="w-4 h-4 rounded-full border-2 border-emerald-500 flex items-center justify-center bg-white">
+<div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+</div>
+<!-- Calendar Icon -->
+<svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-sm font-bold text-slate-900">Libur Rutin</span>
+</div>
+<p class="text-xs text-slate-500 leading-relaxed pl-6">
+                    Hari Sabtu dan Minggu (ditetapkan sistem)
+                  </p>
+</label>
+<!-- Option 2: Libur Nasional -->
+<label class="relative flex flex-col p-4 rounded-xl border border-blue-200 bg-white hover:border-blue-300 hover:bg-blue-50/20 cursor-pointer transition-all">
+<input class="sr-only" name="holiday_type" type="radio" value="nasional">
+<div class="flex items-center gap-2 mb-2">
+<div class="w-4 h-4 rounded-full border-2 border-blue-300 flex items-center justify-center bg-white"></div>
+<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M12 15l1 1 2-2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-sm font-bold text-slate-900">Libur Nasional</span>
+</div>
+<p class="text-xs text-slate-500 leading-relaxed pl-6">
+                    Hari libur nasional sesuai kalender
+                  </p>
+</label>
+<!-- Option 3: Libur Khusus Yayasan -->
+<label class="relative flex flex-col p-4 rounded-xl border border-blue-200 bg-white hover:border-blue-300 hover:bg-blue-50/20 cursor-pointer transition-all">
+<input class="sr-only" name="holiday_type" type="radio" value="khusus">
+<div class="flex items-center gap-2 mb-2">
+<div class="w-4 h-4 rounded-full border-2 border-blue-300 flex items-center justify-center bg-white"></div>
+<svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-sm font-bold text-slate-900 leading-tight">Libur Khusus Yayasan</span>
+</div>
+<p class="text-xs text-slate-500 leading-relaxed pl-6">
+                    Hari libur yang ditetapkan yayasan
+                  </p>
+</label>
+</div>
+</div>
+<!-- Field 3: Tanggal -->
+<div>
+<label class="block text-sm font-bold text-blue-700 mb-2" for="holiday_date">
+                Tanggal <span class="text-red-500">*</span>
+</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-500">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<input class="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border border-blue-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-slate-800 placeholder:text-slate-400 outline-none transition-all" id="holiday_date" placeholder="Pilih tanggal..." type="text">
+<div class="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-blue-500">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+<!-- Informational Notice Callout Box -->
+<div class="mt-3.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex items-start gap-2.5 text-emerald-800 text-xs md:text-sm">
+<svg class="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>Untuk Libur Rutin, tanggal tidak perlu dipilih karena sistem otomatis menetapkan hari Sabtu dan Minggu.</span>
+</div>
+</div>
+<!-- Field 4: Keterangan -->
+<div>
+<label class="block text-sm font-bold text-blue-700 mb-2" for="holiday_description">
+                Keterangan
+              </label>
+<div class="relative">
+<div class="absolute top-3 left-3.5 pointer-events-none text-blue-500">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<textarea class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-blue-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-slate-800 placeholder:text-slate-400 outline-none transition-all resize-y" id="holiday_description" placeholder="Masukkan keterangan (opsional)..." rows="4"></textarea>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center justify-end gap-3 pt-3">
+<!-- Batal Button -->
+<button class="px-6 py-2.5 rounded-xl border border-blue-300 text-blue-700 hover:bg-blue-50/50 font-semibold text-sm flex items-center gap-2 transition-all" type="button">
+<svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Batal</span>
+</button>
+<!-- Simpan Button -->
+<button class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-all shadow-emerald-500/20" type="submit">
+<svg class="w-4 h-4 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Simpan</span>
+</button>
+</div>
+</form>
+</section>
+<!-- END: LeftFormColumn -->
+<!-- BEGIN: RightInfoColumn -->
+<aside class="lg:col-span-4 space-y-6" data-purpose="info-sidebar">
+<!-- Card 1: Jenis Hari Libur Explanation -->
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+<div class="px-5 py-3.5 bg-emerald-50/50 border-b border-emerald-100/60 flex items-center gap-2">
+<div class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs font-bold">i</div>
+<h3 class="text-sm font-bold text-blue-700">Jenis Hari Libur</h3>
+</div>
+<div class="p-5 space-y-5">
+<!-- Item 1: Libur Rutin -->
+<div class="flex items-start gap-3">
+<div class="p-2 rounded-lg bg-blue-50 text-blue-600 shrink-0">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<h4 class="text-sm font-bold text-blue-700">Libur Rutin</h4>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Hari libur yang berlaku setiap minggu, yaitu hari Sabtu dan Minggu (diatur otomatis oleh sistem).
+                  </p>
+</div>
+</div>
+<div class="border-t border-slate-100"></div>
+<!-- Item 2: Libur Nasional -->
+<div class="flex items-start gap-3">
+<div class="p-2 rounded-lg bg-blue-50 text-blue-600 shrink-0">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M12 15l1 1 2-2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<h4 class="text-sm font-bold text-blue-700">Libur Nasional</h4>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Hari libur resmi yang ditetapkan oleh pemerintah.
+                  </p>
+</div>
+</div>
+<div class="border-t border-slate-100"></div>
+<!-- Item 3: Libur Khusus Yayasan -->
+<div class="flex items-start gap-3">
+<div class="p-2 rounded-lg bg-blue-50 text-blue-600 shrink-0">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<h4 class="text-sm font-bold text-blue-700">Libur Khusus Yayasan</h4>
+<p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Hari libur tambahan yang ditetapkan oleh Yayasan Al-Maghfirah, seperti raker, milad yayasan, dll.
+                  </p>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2: Aturan Sistem -->
+<div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+<div class="px-5 py-3.5 bg-blue-50/40 border-b border-blue-100/60 flex items-center gap-2">
+<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<h3 class="text-sm font-bold text-blue-700">Aturan Sistem</h3>
+</div>
+<div class="p-5">
+<p class="text-xs md:text-sm text-slate-700 mb-3.5">
+                Ketika tanggal ditetapkan sebagai hari libur:
+              </p>
+<ul class="space-y-2.5 text-xs md:text-sm text-slate-700">
+<li class="flex items-center gap-2.5">
+<svg class="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Sistem tidak mewajibkan absensi.</span>
+</li>
+<li class="flex items-center gap-2.5">
+<svg class="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Sistem tidak menghitung keterlambatan.</span>
+</li>
+<li class="flex items-center gap-2.5">
+<svg class="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>
+<span>Sistem tidak menghitung ketidakhadiran.</span>
+</li>
+</ul>
+</div>
+</div>
+</aside>
+<!-- END: RightInfoColumn -->
+</div>
+</main>
+<!-- END: MainContent -->
+</div>
+<!-- END: MainContentWrapper -->
+<!-- Interactivity Script for Option Switching -->
+<script data-purpose="form-interactions">
+    document.addEventListener('DOMContentLoaded', () => {
+      const radioLabels = document.querySelectorAll('input[name="holiday_type"]');
+      
+      radioLabels.forEach(radio => {
+        radio.addEventListener('change', () => {
+          radioLabels.forEach(r => {
+            const label = r.closest('label');
+            const circle = label.querySelector('div > div');
+            if (r.checked) {
+              label.className = 'relative flex flex-col p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/20 cursor-pointer transition-all hover:bg-emerald-50/40';
+              circle.className = 'w-4 h-4 rounded-full border-2 border-emerald-500 flex items-center justify-center bg-white';
+              circle.innerHTML = '<div class="w-2 h-2 rounded-full bg-emerald-500"></div>';
+            } else {
+              label.className = 'relative flex flex-col p-4 rounded-xl border border-blue-200 bg-white hover:border-blue-300 hover:bg-blue-50/20 cursor-pointer transition-all';
+              circle.className = 'w-4 h-4 rounded-full border-2 border-blue-300 flex items-center justify-center bg-white';
+              circle.innerHTML = '';
+            }
+          });
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

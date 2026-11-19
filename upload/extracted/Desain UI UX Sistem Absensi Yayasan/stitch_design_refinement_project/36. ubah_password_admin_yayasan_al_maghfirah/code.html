@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+
+<html lang="id"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Pengaturan Akun Admin - Yayasan Al-Maghfirah</title>
+<!-- Tailwind CSS CDN with Forms & Container Queries -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Plus Jakarta Sans -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<!-- Tailwind Configuration -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              blue: '#0284c7',
+              primary: '#2563eb',
+              green: '#16a34a',
+              emerald: '#10b981',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style data-purpose="custom-styling">
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+    }
+    /* Custom scrollbar for subtle view */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col justify-between">
+<!-- BEGIN: MainContainer -->
+<div class="flex min-h-screen w-full bg-[#f8fafc]">
+<!-- BEGIN: LeftSidebar -->
+<aside class="w-64 bg-white border-r border-slate-200/80 flex flex-col justify-between shrink-0 select-none">
+<!-- Top Branding Section -->
+<div>
+<div class="p-5 pb-4 flex items-center gap-3 border-b border-slate-100">
+<img alt="Logo Yayasan Al-Maghfirah" class="w-11 h-11 object-contain shrink-0" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAo5IatmFJlIBq6T7lD-jMk_1etSIZveTx1ZNF6QWd3LXpvdzHY9JY4nkwtd4_tMWDoJvnRQ1MFeWGEiTLo_YJpm-Z8vnBLO4h43sRL-R17nUfSGrBLzXOTyczmfxM18xV4UXo_mr1tlwluzdVooCVdqvt3fpRK46mqZ0vyBCBLbiwsey6KUBdBeBkECKJt4VuqbV_g3yHC60hawUwdrY0brbQqjaKUsiCyG3yawEmgurb9QocCQx1W"/>
+<div class="flex flex-col">
+<span class="text-base font-bold text-slate-800 leading-tight">Yayasan</span>
+<span class="text-lg font-black text-blue-600 tracking-tight leading-tight">Al-Maghfirah</span>
+<span class="text-[11px] text-slate-400 font-medium tracking-tight">Sistem Absensi Karyawan</span>
+</div>
+</div>
+<!-- Navigation Menu -->
+<nav class="p-3 space-y-1 text-sm font-medium">
+<!-- Dashboard -->
+<a class="flex items-center gap-3 px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors" href="#">
+<i class="w-4 h-4 text-blue-500" data-lucide="home"></i>
+<span>Dashboard</span>
+</a>
+<!-- Monitoring Absensi -->
+<a class="flex items-center gap-3 px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors" href="#">
+<i class="w-4 h-4 text-blue-500" data-lucide="calendar-check"></i>
+<span>Monitoring Absensi</span>
+</a>
+<!-- Persetujuan Pengajuan -->
+<a class="flex items-center gap-3 px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors" href="#">
+<i class="w-4 h-4 text-blue-500" data-lucide="check-square"></i>
+<span>Persetujuan Pengajuan</span>
+</a>
+<!-- Koreksi Absensi -->
+<a class="flex items-center gap-3 px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors" href="#">
+<i class="w-4 h-4 text-blue-500" data-lucide="edit-3"></i>
+<span>Koreksi Absensi</span>
+</a>
+<!-- Data Karyawan -->
+<div class="flex items-center justify-between px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
+<div class="flex items-center gap-3">
+<i class="w-4 h-4 text-blue-500" data-lucide="database"></i>
+<span>Data Karyawan</span>
+</div>
+<i class="w-4 h-4 text-slate-400" data-lucide="chevron-down"></i>
+</div>
+<!-- Kuis Sejarah Islam -->
+<div class="flex items-center justify-between px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
+<div class="flex items-center gap-3">
+<i class="w-4 h-4 text-blue-500" data-lucide="book-open"></i>
+<span>Kuis Sejarah Islam</span>
+</div>
+<i class="w-4 h-4 text-slate-400" data-lucide="chevron-down"></i>
+</div>
+<!-- Manajemen Hari Libur -->
+<a class="flex items-center gap-3 px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors" href="#">
+<i class="w-4 h-4 text-blue-500" data-lucide="calendar"></i>
+<span>Manajemen Hari Libur</span>
+</a>
+<!-- Laporan & Rekap -->
+<a class="flex items-center gap-3 px-3 py-2 text-slate-600 rounded-xl hover:bg-slate-50 transition-colors" href="#">
+<i class="w-4 h-4 text-blue-500" data-lucide="bar-chart-2"></i>
+<span>Laporan &amp; Rekap</span>
+</a>
+<!-- Pengaturan (Active Group) -->
+<div class="pt-1">
+<button class="w-full flex items-center justify-between px-3 py-2.5 bg-blue-600 text-white font-semibold rounded-xl shadow-sm" type="button">
+<div class="flex items-center gap-3">
+<i class="w-4 h-4 text-white" data-lucide="settings"></i>
+<span class="text-sm">Pengaturan</span>
+</div>
+<i class="w-4 h-4 text-white" data-lucide="chevron-up"></i>
+</button>
+<!-- Submenus -->
+<div class="pl-4 pr-1 mt-1.5 space-y-1">
+<a class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-600 rounded-lg hover:bg-slate-100/70 transition-colors" href="#">
+<i class="w-3.5 h-3.5 text-blue-500" data-lucide="calendar"></i>
+<span>Pengaturan Jadwal Kerja</span>
+</a>
+<a class="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-600 rounded-lg hover:bg-slate-100/70 transition-colors" href="#">
+<i class="w-3.5 h-3.5 text-blue-500" data-lucide="map-pin"></i>
+<span>Pengaturan Lokasi GPS</span>
+</a>
+<!-- Submenu Active Item -->
+<a class="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 rounded-xl border border-emerald-100/80 transition-colors" href="#">
+<i class="w-3.5 h-3.5 text-emerald-600" data-lucide="user"></i>
+<span>Pengaturan Akun Admin</span>
+</a>
+</div>
+</div>
+</nav>
+</div>
+<!-- Bottom Mosque Graphic & Logout -->
+<div class="p-4 pt-0 flex flex-col items-center">
+<!-- Mosque Cutout Illustration -->
+<div class="w-full flex justify-center mb-3">
+<img alt="Ilustrasi Masjid" class="w-44 h-auto object-contain opacity-95 pointer-events-none drop-shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmeXxmIwVRhff6T48Xui_GOGLB584QQQw81o9uRcdBMwbYhJC6VGkxB88hfYbIMXjCx-dvklEajMqEFSsYvK8c8zt1w6dgHhHyRhrJUKWaEafEyp4zy3RYOrAoXMKR8Rti4aPGm4NE7aqkmI7MXT2AWSY5DO_YG3jrCGryOnjs--uH7oZVrKChb3phFkpBYooyhK90rekIZbOoaH9LsKdFZbnH2DGAJ7vZegYRDPmCd2Qzlyj_mmwW"/>
+</div>
+<!-- Logout Action Button -->
+<button class="w-full py-2.5 px-4 flex items-center justify-start gap-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200/90 hover:bg-slate-50 hover:text-red-600 rounded-xl transition-all shadow-sm" type="button">
+<i class="w-4 h-4 text-blue-600" data-lucide="log-out"></i>
+<span>Logout</span>
+</button>
+</div>
+</aside>
+<!-- END: LeftSidebar -->
+<!-- BEGIN: MainContentWrapper -->
+<div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+<!-- BEGIN: TopBar -->
+<header class="h-16 bg-white border-b border-slate-200/80 px-8 flex items-center justify-between sticky top-0 z-20">
+<!-- Breadcrumbs -->
+<nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-slate-500 font-medium">
+<a class="hover:text-blue-600 text-blue-500 flex items-center gap-1" href="#">
+<i class="w-3.5 h-3.5" data-lucide="home"></i>
+</a>
+<span class="text-slate-300">/</span>
+<a class="hover:text-blue-600 text-blue-600" href="#">Pengaturan</a>
+<span class="text-slate-300">/</span>
+<span class="text-blue-700 font-semibold">Pengaturan Akun Admin</span>
+</nav>
+<!-- Right User Actions -->
+<div class="flex items-center gap-4">
+<!-- Notification Bell -->
+<button aria-label="Lihat Notifikasi" class="relative p-2 text-blue-600 hover:bg-blue-50 rounded-full transition-colors" type="button">
+<i class="w-5 h-5" data-lucide="bell"></i>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white"></span>
+</button>
+<!-- Divider -->
+<div class="h-6 w-[1px] bg-slate-200"></div>
+<!-- Admin Profile Dropdown Trigger -->
+<div class="flex items-center gap-2.5 cursor-pointer hover:opacity-90 transition-opacity">
+<div class="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold text-sm shadow-sm ring-2 ring-emerald-100">
+<i class="w-5 h-5 text-white" data-lucide="user"></i>
+</div>
+<div class="flex flex-col text-left">
+<span class="text-xs font-bold text-blue-900 leading-tight">Admin Pusat</span>
+<span class="text-[11px] font-medium text-blue-600 leading-tight">Administrator</span>
+</div>
+<i class="w-4 h-4 text-blue-800 ml-0.5" data-lucide="chevron-down"></i>
+</div>
+</div>
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: ContentArea -->
+<main class="p-8 max-w-7xl w-full mx-auto space-y-6">
+<!-- Header Title Banner -->
+<div class="flex items-start gap-4">
+<div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0 border border-emerald-100/80">
+<i class="w-6 h-6" data-lucide="user-check"></i>
+</div>
+<div>
+<h1 class="text-2xl font-bold text-blue-950 tracking-tight">Pengaturan Akun Admin</h1>
+<p class="text-xs text-slate-500 mt-1">Kelola informasi profil dan keamanan akun administrator.</p>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<div class="flex items-center gap-3">
+<!-- Profil Admin Tab (Inactive) -->
+<button class="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-800 transition-all shadow-sm" type="button">
+<i class="w-4 h-4 text-blue-600" data-lucide="user"></i>
+<span>Profil Admin</span>
+</button>
+<!-- Ubah Password Tab (Active) -->
+<button class="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 rounded-xl text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition-all" type="button">
+<i class="w-4 h-4 text-white" data-lucide="lock"></i>
+<span>Ubah Password</span>
+</button>
+</div>
+<!-- Card Container -->
+<section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden p-8">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-6">
+<!-- Left Column: Shield Graphics & Description -->
+<div class="lg:col-span-5 flex flex-col items-center justify-center p-4">
+<!-- Circular Shield Emblem -->
+<div class="w-56 h-56 rounded-full bg-gradient-to-b from-emerald-100/60 via-lime-100/40 to-emerald-50 flex items-center justify-center shadow-inner relative">
+<!-- Shield Icon SVG -->
+<div class="relative flex items-center justify-center">
+<svg class="w-36 h-36 drop-shadow-md" fill="none" viewbox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
+<path d="M50 8L15 22V55C15 85 50 112 50 112C50 112 85 85 85 55V22L50 8Z" fill="#0284c7" stroke="#ffffff" stroke-linejoin="round" stroke-width="4"></path>
+</svg>
+<!-- Green Padlock Center -->
+<div class="absolute inset-0 flex items-center justify-center">
+<div class="bg-emerald-500 rounded-xl p-3 shadow-md flex items-center justify-center">
+<i class="w-8 h-8 text-white stroke-[2.5]" data-lucide="lock"></i>
+</div>
+</div>
+</div>
+</div>
+<!-- Graphic Label -->
+<h2 class="text-xl font-bold text-blue-950 mt-5">Ubah Password</h2>
+<p class="text-xs text-slate-500 text-center max-w-xs mt-2 leading-relaxed">
+                Perbarui password akun administrator untuk menjaga keamanan akun.
+              </p>
+</div>
+<!-- Right Column: Form Inputs -->
+<div class="lg:col-span-7 flex flex-col space-y-4">
+<!-- Form Header -->
+<div class="flex items-center gap-2 pb-1 text-blue-950">
+<i class="w-5 h-5 text-emerald-600 stroke-[2.5]" data-lucide="lock"></i>
+<h3 class="text-lg font-bold">Ubah Password</h3>
+</div>
+<form action="#" class="space-y-4" method="POST">
+<!-- Password Saat Ini -->
+<div class="space-y-1.5">
+<label class="block text-xs font-semibold text-slate-700">
+                    Password Saat Ini <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
+<i class="w-4 h-4" data-lucide="lock"></i>
+</div>
+<input class="block w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Masukkan password saat ini" type="password"/>
+<button class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600" type="button">
+<i class="w-4 h-4" data-lucide="eye-off"></i>
+</button>
+</div>
+</div>
+<!-- Password Baru -->
+<div class="space-y-1.5">
+<label class="block text-xs font-semibold text-slate-700">
+                    Password Baru <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
+<i class="w-4 h-4" data-lucide="lock"></i>
+</div>
+<input class="block w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Masukkan password baru" type="password"/>
+<button class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600" type="button">
+<i class="w-4 h-4" data-lucide="eye-off"></i>
+</button>
+</div>
+</div>
+<!-- Konfirmasi Password Baru -->
+<div class="space-y-1.5">
+<label class="block text-xs font-semibold text-slate-700">
+                    Konfirmasi Password Baru <span class="text-rose-500">*</span>
+</label>
+<div class="relative rounded-xl shadow-sm">
+<div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600">
+<i class="w-4 h-4" data-lucide="lock"></i>
+</div>
+<input class="block w-full pl-10 pr-10 py-2.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all" placeholder="Ulangi password baru" type="password"/>
+<button class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600" type="button">
+<i class="w-4 h-4" data-lucide="eye-off"></i>
+</button>
+</div>
+</div>
+<!-- Info Box Ketentuan Password -->
+<div class="bg-[#f0fdf4] border border-emerald-200/80 rounded-xl p-3.5 mt-3 flex items-start gap-2.5">
+<i class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" data-lucide="info"></i>
+<div class="text-xs">
+<h4 class="font-bold text-blue-950">Ketentuan Password:</h4>
+<ul class="list-disc pl-4 mt-1.5 space-y-1 text-slate-700 font-medium">
+<li>Minimal 8 karakter.</li>
+<li>Menggunakan kombinasi huruf (A–Z), angka (0–9), dan simbol (contoh: @, #, !).</li>
+<li>Password baru dan konfirmasi harus sama.</li>
+</ul>
+</div>
+</div>
+</form>
+</div>
+</div>
+<!-- Bottom Action Buttons Divider -->
+<div class="border-t border-slate-100 pt-5 mt-2 flex items-center justify-end gap-3">
+<!-- Batal Button -->
+<button class="px-7 py-2.5 rounded-xl border border-blue-600 text-blue-600 hover:bg-blue-50 text-xs font-bold flex items-center gap-1.5 transition-colors" type="button">
+<i class="w-4 h-4 stroke-[2.5]" data-lucide="x"></i>
+<span>Batal</span>
+</button>
+<!-- Simpan Perubahan Button -->
+<button class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition-colors" type="button">
+<i class="w-4 h-4" data-lucide="save"></i>
+<span>Simpan Perubahan</span>
+</button>
+</div>
+</section>
+</main>
+<!-- END: ContentArea -->
+</div>
+<!-- END: MainContentWrapper -->
+</div>
+<!-- END: MainContainer -->
+<!-- Icon Rendering Script -->
+<script data-purpose="icon-initialization">
+    lucide.createIcons();
+  </script>
+</body></html>
