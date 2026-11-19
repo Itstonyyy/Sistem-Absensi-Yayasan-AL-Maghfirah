@@ -278,72 +278,84 @@ export function HariLiburForm({ mode }: { mode: "tambah" | "edit" }) {
 export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   return (
     <div className="space-y-6">
-      {/* Navigation banner to detail laporan */}
-      <div className="flex flex-col items-start gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-sky-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
-            <FileText className="h-5 w-5 text-emerald-600" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-slate-900">
-              Ingin melihat rincian kehadiran per karyawan?
-            </p>
-            <p className="text-xs text-slate-600">
-              Buka Detail Laporan Perkaryawan untuk melihat data harian individu.
-            </p>
-          </div>
-        </div>
-        {onNavigate && (
-          <button
-            onClick={() => onNavigate("detail-laporan")}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
-          >
-            <FileText className="h-4 w-4" />
-            Detail Laporan Perkaryawan
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-
-      {/* Filter */}
+      {/* Report type selector - same as Detail Laporan page */}
       <Card>
-        <CardHeader title="Filter Laporan" icon={Filter} iconColor="blue" />
         <CardBody>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                Bulan
-              </label>
-              <SelectInput
-                defaultValue="2026-11"
-                options={[
-                  { value: "2026-11", label: "November 2026" },
-                  { value: "2026-10", label: "Oktober 2026" },
-                  { value: "2026-09", label: "September 2026" },
-                ]}
-              />
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
+            {/* Jenis Laporan - simple vertical card selector */}
+            <div className="lg:w-80 lg:shrink-0 lg:border-r lg:border-slate-200 lg:pr-8">
+              <div className="mb-3 flex items-center gap-2">
+                <ClipboardList className="h-4 w-4 text-emerald-600" />
+                <p className="text-sm font-bold text-slate-700">Pilih Jenis Laporan</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {/* Kehadiran Bulanan - selected (current page) */}
+                <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-5 text-center">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-emerald-600">
+                    <CalendarDays className="h-6 w-6" />
+                  </div>
+                  <span className="text-sm font-bold leading-tight text-slate-900">
+                    Kehadiran Bulanan
+                  </span>
+                </div>
+                {/* Detail Laporan - click to navigate */}
+                <button
+                  onClick={() => onNavigate?.("detail-laporan")}
+                  className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-center transition-colors hover:border-slate-300"
+                >
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+                    <FileText className="h-6 w-6" />
+                  </div>
+                  <span className="text-sm font-bold leading-tight text-slate-500">
+                    Detail Laporan
+                  </span>
+                </button>
+              </div>
             </div>
+
+            {/* Filter Laporan */}
             <div className="flex-1">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                Jabatan
-              </label>
-              <SelectInput
-                placeholder="Semua Jabatan"
-                options={[
-                  { value: "staf", label: "Staf Program" },
-                  { value: "admin", label: "Admin" },
-                  { value: "operator", label: "Operator" },
-                ]}
-              />
+              <div className="mb-3 flex items-center gap-2">
+                <Filter className="h-4 w-4 text-blue-600" />
+                <p className="text-sm font-bold text-slate-700">Filter Laporan</p>
+              </div>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Bulan
+                  </label>
+                  <SelectInput
+                    defaultValue="2026-11"
+                    options={[
+                      { value: "2026-11", label: "November 2026" },
+                      { value: "2026-10", label: "Oktober 2026" },
+                      { value: "2026-09", label: "September 2026" },
+                    ]}
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Jabatan
+                  </label>
+                  <SelectInput
+                    placeholder="Semua Jabatan"
+                    options={[
+                      { value: "staf", label: "Staf Program" },
+                      { value: "admin", label: "Admin" },
+                      { value: "operator", label: "Operator" },
+                    ]}
+                  />
+                </div>
+                <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700">
+                  <Search className="h-4 w-4" />
+                  Tampilkan
+                </button>
+                <button className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50">
+                  <Download className="h-4 w-4" />
+                  Ekspor PDF
+                </button>
+              </div>
             </div>
-            <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700">
-              <Search className="h-4 w-4" />
-              Tampilkan
-            </button>
-            <button className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50">
-              <Download className="h-4 w-4" />
-              Ekspor PDF
-            </button>
           </div>
         </CardBody>
       </Card>
@@ -980,10 +992,6 @@ export function DetailLaporanPerkaryawan({
 }: {
   onNavigate?: (s: ScreenId) => void;
 }) {
-  const [reportType, setReportType] = React.useState<"bulanan" | "detail">(
-    "detail",
-  );
-
   return (
     <div className="space-y-6">
       {/* Report type + filter card */}
@@ -997,75 +1005,28 @@ export function DetailLaporanPerkaryawan({
                 <p className="text-sm font-bold text-slate-700">Pilih Jenis Laporan</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
+                {/* Kehadiran Bulanan - click to navigate */}
                 <button
-                  onClick={() => setReportType("bulanan")}
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-3 rounded-2xl p-5 text-center transition-colors",
-                    reportType === "bulanan"
-                      ? "border-2 border-emerald-500 bg-emerald-50"
-                      : "border border-slate-200 bg-white hover:border-slate-300",
-                  )}
+                  onClick={() => onNavigate?.("laporan-rekap")}
+                  className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-center transition-colors hover:border-slate-300"
                 >
-                  <div
-                    className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-xl",
-                      reportType === "bulanan"
-                        ? "bg-white text-emerald-600"
-                        : "bg-slate-50 text-slate-400",
-                    )}
-                  >
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
                     <CalendarDays className="h-6 w-6" />
                   </div>
-                  <span
-                    className={cn(
-                      "text-sm font-bold leading-tight",
-                      reportType === "bulanan"
-                        ? "text-slate-900"
-                        : "text-slate-500",
-                    )}
-                  >
+                  <span className="text-sm font-bold leading-tight text-slate-500">
                     Kehadiran Bulanan
                   </span>
                 </button>
-                <button
-                  onClick={() => setReportType("detail")}
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-3 rounded-2xl p-5 text-center transition-colors",
-                    reportType === "detail"
-                      ? "border-2 border-emerald-500 bg-emerald-50"
-                      : "border border-slate-200 bg-white hover:border-slate-300",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-xl",
-                      reportType === "detail"
-                        ? "bg-white text-emerald-600"
-                        : "bg-slate-50 text-slate-400",
-                    )}
-                  >
+                {/* Detail Laporan - selected (current page) */}
+                <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-5 text-center">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-emerald-600">
                     <FileText className="h-6 w-6" />
                   </div>
-                  <span
-                    className={cn(
-                      "text-sm font-bold leading-tight",
-                      reportType === "detail"
-                        ? "text-slate-900"
-                        : "text-slate-500",
-                    )}
-                  >
+                  <span className="text-sm font-bold leading-tight text-slate-900">
                     Detail Laporan
                   </span>
-                </button>
+                </div>
               </div>
-              {reportType === "bulanan" && onNavigate && (
-                <button
-                  onClick={() => onNavigate("laporan-rekap")}
-                  className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
-                >
-                  Buka Laporan Kehadiran &rarr;
-                </button>
-              )}
             </div>
 
             {/* Filter Laporan */}
