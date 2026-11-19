@@ -27,6 +27,7 @@ import {
   Settings,
   Briefcase,
   CalendarCheck,
+  ClipboardList,
 } from "lucide-react";
 import {
   Card,
@@ -335,8 +336,11 @@ export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => voi
                 ]}
               />
             </div>
-            <BlueButton icon={Search}>Tampilkan</BlueButton>
-            <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700">
+            <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700">
+              <Search className="h-4 w-4" />
+              Tampilkan
+            </button>
+            <button className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50">
               <Download className="h-4 w-4" />
               Ekspor PDF
             </button>
@@ -986,63 +990,72 @@ export function DetailLaporanPerkaryawan({
       <Card>
         <CardBody>
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
-            {/* Jenis Laporan */}
-            <div className="lg:w-64 lg:shrink-0 lg:border-r lg:border-slate-200 lg:pr-8">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                Jenis Laporan
-              </p>
-              <div className="space-y-2">
+            {/* Jenis Laporan - simple vertical card selector */}
+            <div className="lg:w-80 lg:shrink-0 lg:border-r lg:border-slate-200 lg:pr-8">
+              <div className="mb-3 flex items-center gap-2">
+                <ClipboardList className="h-4 w-4 text-emerald-600" />
+                <p className="text-sm font-bold text-slate-700">Pilih Jenis Laporan</p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setReportType("bulanan")}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border p-3 text-left text-sm font-bold transition-colors",
+                    "flex flex-col items-center justify-center gap-3 rounded-2xl p-5 text-center transition-colors",
                     reportType === "bulanan"
-                      ? "border-blue-500 bg-blue-50 text-blue-700"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                      ? "border-2 border-emerald-500 bg-emerald-50"
+                      : "border border-slate-200 bg-white hover:border-slate-300",
                   )}
                 >
                   <div
                     className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                      "flex h-11 w-11 items-center justify-center rounded-xl",
                       reportType === "bulanan"
-                        ? "bg-blue-600 text-white"
-                        : "bg-blue-100 text-blue-600",
+                        ? "bg-white text-emerald-600"
+                        : "bg-slate-50 text-slate-400",
                     )}
                   >
-                    <CalendarDays className="h-5 w-5" />
+                    <CalendarDays className="h-6 w-6" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="leading-tight">Kehadiran Bulanan</p>
-                    <p className="text-[11px] font-medium text-slate-400">
-                      Rekap seluruh karyawan
-                    </p>
-                  </div>
+                  <span
+                    className={cn(
+                      "text-sm font-bold leading-tight",
+                      reportType === "bulanan"
+                        ? "text-slate-900"
+                        : "text-slate-500",
+                    )}
+                  >
+                    Kehadiran Bulanan
+                  </span>
                 </button>
                 <button
                   onClick={() => setReportType("detail")}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border p-3 text-left text-sm font-bold transition-colors",
+                    "flex flex-col items-center justify-center gap-3 rounded-2xl p-5 text-center transition-colors",
                     reportType === "detail"
-                      ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                      : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                      ? "border-2 border-emerald-500 bg-emerald-50"
+                      : "border border-slate-200 bg-white hover:border-slate-300",
                   )}
                 >
                   <div
                     className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                      "flex h-11 w-11 items-center justify-center rounded-xl",
                       reportType === "detail"
-                        ? "bg-emerald-600 text-white"
-                        : "bg-emerald-100 text-emerald-600",
+                        ? "bg-white text-emerald-600"
+                        : "bg-slate-50 text-slate-400",
                     )}
                   >
-                    <FileText className="h-5 w-5" />
+                    <FileText className="h-6 w-6" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="leading-tight">Detail Laporan</p>
-                    <p className="text-[11px] font-medium text-slate-400">
-                      Rincian per karyawan
-                    </p>
-                  </div>
+                  <span
+                    className={cn(
+                      "text-sm font-bold leading-tight",
+                      reportType === "detail"
+                        ? "text-slate-900"
+                        : "text-slate-500",
+                    )}
+                  >
+                    Detail Laporan
+                  </span>
                 </button>
               </div>
               {reportType === "bulanan" && onNavigate && (
@@ -1057,9 +1070,10 @@ export function DetailLaporanPerkaryawan({
 
             {/* Filter Laporan */}
             <div className="flex-1">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                Filter Laporan
-              </p>
+              <div className="mb-3 flex items-center gap-2">
+                <Filter className="h-4 w-4 text-blue-600" />
+                <p className="text-sm font-bold text-slate-700">Filter Laporan</p>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field label="Karyawan">
                   <SelectInput
@@ -1103,9 +1117,13 @@ export function DetailLaporanPerkaryawan({
                 </Field>
               </div>
               <div className="mt-4 flex justify-end">
-                <PrimaryButton icon={Search} type="button" className="sm:w-auto">
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+                >
+                  <Search className="h-4 w-4" />
                   Tampilkan Laporan
-                </PrimaryButton>
+                </button>
               </div>
             </div>
           </div>
@@ -1120,7 +1138,7 @@ export function DetailLaporanPerkaryawan({
           icon={CalendarCheck}
           iconColor="green"
           action={
-            <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">
+            <button className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
               <Download className="h-4 w-4" />
               Ekspor PDF
             </button>
