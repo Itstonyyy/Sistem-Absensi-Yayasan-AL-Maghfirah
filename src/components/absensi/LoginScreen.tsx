@@ -32,7 +32,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       <main className="relative w-full max-w-[1140px] overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-card">
         <div className="grid min-h-[660px] grid-cols-1 lg:grid-cols-12">
           {/* Left branding panel */}
-          <section className="relative flex flex-col justify-between overflow-hidden border-b border-slate-100 bg-gradient-to-b from-[#f0f9ff] via-[#ecfdf5] to-[#f0fdf4] p-6 sm:p-12 lg:col-span-6 lg:border-b-0 lg:border-r">
+          <section className="relative flex flex-col justify-between overflow-hidden border-b border-slate-100 bg-gradient-to-b from-[#f0f9ff] via-[#ecfdf5] to-[#f0fdf4] p-8 sm:p-12 lg:col-span-6 lg:border-b-0 lg:border-r">
             {/* Decorative wave */}
             <svg
               className="pointer-events-none absolute right-0 top-0 -mr-1 hidden h-full w-36 text-emerald-200/40 lg:block"
@@ -45,24 +45,24 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
             {/* Top header: logo & identity */}
             <div className="relative z-10">
-              <div className="flex items-center space-x-3 sm:space-x-4">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center sm:h-24 sm:w-24">
-                  <MosqueLogo className="h-16 w-16 sm:h-24 sm:w-24" />
+              <div className="flex items-center space-x-4">
+                <div className="flex h-24 w-24 shrink-0 items-center justify-center">
+                  <MosqueLogo className="h-24 w-24" />
                 </div>
-                <div className="min-w-0">
-                  <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl">
+                <div>
+                  <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl">
                     Yayasan
                     <br />
-                    <span className="whitespace-nowrap text-blue-900">Al-Maghfirah</span>
+                    <span className="text-blue-900 font-extrabold">Al-Maghfirah</span>
                   </h1>
-                  <p className="mt-1 text-sm font-bold tracking-wide text-slate-700 sm:text-base">
+                  <p className="mt-1 text-base font-bold tracking-wide text-slate-700">
                     Sistem Absensi Karyawan
                   </p>
-                  <div className="mt-2 h-1.5 w-16 rounded-full bg-gradient-to-r from-emerald-500 to-green-600 sm:mt-2.5 sm:w-20" />
+                  <div className="mt-2.5 h-1.5 w-20 rounded-full bg-gradient-to-r from-emerald-500 to-green-600" />
                 </div>
               </div>
-              <div className="mt-4 max-w-sm sm:mt-6">
-                <p className="border-l-2 border-emerald-500/60 pl-3 pr-2 text-sm font-medium italic leading-relaxed text-slate-700 sm:text-lg">
+              <div className="mt-6 max-w-sm">
+                <p className="border-l-2 border-emerald-500/60 pl-3 text-base font-medium italic leading-relaxed text-slate-700 sm:text-lg">
                   &ldquo;Disiplin dalam Kehadiran,
                   <br />
                   Amanah dalam Tanggung Jawab.&rdquo;
@@ -70,8 +70,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               </div>
             </div>
 
-            {/* Mosque illustration - hidden on mobile to prioritize form */}
-            <div className="pointer-events-none relative mt-6 hidden h-72 w-full select-none items-end justify-center sm:flex lg:h-80">
+            {/* Mosque & Landscape Illustration Artboard */}
+            <div className="pointer-events-none relative mt-6 flex h-72 w-full select-none items-end justify-center sm:h-80">
               {/* Clouds */}
               <div className="absolute left-8 top-6 h-6 w-20 rounded-full bg-white/70 opacity-80 shadow-xs backdrop-blur-xs" />
               <div className="absolute left-12 top-3 h-10 w-12 rounded-full bg-white/70 opacity-80" />
@@ -111,9 +111,9 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           </section>
 
           {/* Right auth form */}
-          <section className="flex flex-col justify-center bg-white p-6 sm:p-12 lg:col-span-6 lg:p-14">
+          <section className="flex flex-col justify-center bg-white p-8 sm:p-12 lg:col-span-6 lg:p-14">
             <div className="mx-auto w-full max-w-md">
-              <div className="mb-5 flex items-start space-x-3 sm:mb-7 sm:space-x-4">
+              <div className="mb-7 flex items-start space-x-4">
                 <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-emerald-200/80 bg-emerald-50 text-emerald-600 shadow-xs">
                   <ShieldCheck className="h-7 w-7" />
                 </div>
