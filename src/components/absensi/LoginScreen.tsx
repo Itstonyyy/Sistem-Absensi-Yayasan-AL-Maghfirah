@@ -11,7 +11,7 @@ import {
   EyeOff,
   ArrowRight,
 } from "lucide-react";
-import { MosqueLogo, MosqueIllustration } from "./MosqueIllustration";
+import { MosqueLogo } from "./MosqueIllustration";
 import type { Role } from "./navigation";
 import { cn } from "@/lib/utils";
 
@@ -78,8 +78,13 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               <div className="absolute right-14 top-10 h-8 w-28 rounded-full bg-white/80 opacity-80 shadow-xs" />
               <div className="absolute right-20 top-6 h-12 w-16 rounded-full bg-white/80 opacity-80" />
 
-              <div className="relative z-10 flex w-full max-w-md items-end justify-center pb-2">
-                <MosqueIllustration className="max-h-64 w-full object-contain sm:max-h-72" />
+              <div className="relative z-10 flex w-full max-w-lg items-end justify-center pb-3">
+                <img
+                  src="/mosque-photo.png"
+                  alt="Ilustrasi Masjid Yayasan Al-Maghfirah"
+                  className="max-h-60 w-full object-contain drop-shadow-md sm:max-h-64"
+                  draggable={false}
+                />
               </div>
 
               {/* Foreground waves */}
