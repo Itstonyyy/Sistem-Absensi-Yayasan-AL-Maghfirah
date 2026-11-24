@@ -1,54 +1,87 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Dependencies
+node_modules/
 
-# dependencies
-node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# Build outputs
+.next/
+.out/
+.next/standalone/
 
-# testing
-/coverage
+# Database
+prisma/*.db
+prisma/*.bak
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
+# Environment files (keep .env.example if needed)
 .env*
 
-# vercel
-.vercel
-
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-local-*
-.claude
-.z-ai-config
+# Logs
 *.log
 dev.log
-dev.out.log
-test
-prompt
-
 server.log
-# Skills directory
-/skills/
+
+# Lock files (bun - package-lock.json is preferred for reproducibility)
+bun.lock
+
+# TypeScript build cache
+tsconfig.tsbuildinfo
+
+# Next.js auto-generated type declarations
+next-env.d.ts
+
+# IDE and editor
+.idea/
+.vscode/
+*.swp
+*.swo
+*.idea
+*.sublime-workspace
+*.sublime-project
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Coverage reports
+coverage/
+*.check
+
+# Temporary files
+*.tmp
+tmp.sql
+
+# Debug files
+*.gdb
+
+# Optional npm cache
+.npm
+
+# Optional vulcan
+.vultr/
+
+# Local test database files
+*.sqlite
+*.sqlite3
+
+# Tool results (temporary output from code execution tools)
+tool-results/
+
+# Test files that shouldn't be committed
+login-test.html
+
+# Documentation files (untrack all markdown documentation except README.md)
+AGENTS.md
+BACKEND_*.md
+DATABASE_*.md
+ERD.md
+README_FIX*.md
+download/*.md
+
+# Utility scripts for local use
+check_db.ts
+
+# Server pid files
+*.pid
