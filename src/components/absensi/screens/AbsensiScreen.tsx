@@ -12,6 +12,8 @@ import {
   X,
   PartyPopper,
   Info,
+  LocateFixed,
+  Loader2,
 } from "lucide-react";
 import {
   Card,
@@ -54,10 +56,54 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
   const [showResultModal, setShowResultModal] = React.useState(false);
   const [showQuizModal, setShowQuizModal] = React.useState(false);
   const [quizAnswer, setQuizAnswer] = React.useState<string | null>(null);
-  const [quizResult, setQuizResult] = React.useState<
-    { correct: boolean; chosenLabel: string; correctLabel: string; pembahasan: string } | null
-  >(null);
+  const [quizResult, setQuizResult] = React.useState<{
+    correct: boolean; 
+    chosenLabel: string;
+    correctLabel: string;
+    pembahasan: string;
+  } | null>(null);
   const [submitted, setSubmitted] = React.useState(false);
+
+  const [detectStatus, setDetectStatus] = React.useState<
+    "idle" | "loading" | "success"
+  >("idle");
+  const [detectInfo, setDetectInfo] = React.useState<{
+    lat: string;
+    lng: string;
+    akurasi: number;
+    waktu: string;
+  } | null>(null);
+  const detectTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleDeteksiLokasi = () => {
+    if (detectStatus === "loading") return;
+    setDetectStatus("loading");
+    if (detectTimer.current) clearTimeout(detectTimer.current);
+    detectTimer.current = setTimeout(() => {
+      const now = new Date();
+      const waktu = now
+        .toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        })
+        .replace(/\./g, ":");
+      setDetectInfo({
+        lat: "-6.8925",
+        lng: "107.6097",
+        akurasi: 5,
+        waktu,
+      });
+      setDetectStatus("success");
+    }, 1200);
+  };
+
+  React.useEffect(() => {
+    return () => {
+      if (detectTimer.current) clearTimeout(detectTimer.current);
+    };
+  }, []);
 
   const quiz = React.useMemo(() => {
     const active = KUIS_LIST.filter((q) => q.status === "aktif");
@@ -266,12 +312,18 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
                 icon={Clock}
               />
               <div className="border-t border-slate-200" />
-              <InfoRow label="Tanggal" value="Senin, 09 Nov 2026" icon={CalendarCheck} />
+              <InfoRow
+                label="Tanggal"
+                value="Senin, 09 Nov 2026"
+                icon={CalendarCheck}
+              />
               <div className="border-t border-slate-200" />
               <InfoRow
                 label="Waktu Sekarang"
                 value={
-                  <span className="font-extrabold text-emerald-700">08:38:11 WIB</span>
+                  <span className="font-extrabold text-emerald-700">
+                    08:38:11 WIB
+                  </span>
                 }
                 icon={Clock}
               />
@@ -281,9 +333,50 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
 
         {/* GPS Location card */}
         <Card>
-          <CardHeader title="Lokasi Absensi (GPS)" icon={MapPin} iconColor="green" />
+          <CardHeader
+            title="Lokasi Absensi (GPS)"
+            icon={MapPin}
+            iconColor="green"
+          />
           <CardBody className="space-y-4">
+            <button
+              type="button"
+              onClick={handleDeteksiLokasi}
+              disabled={detectStatus === "loading"}
+              className={cn(
+                "inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold transition-colors",
+                detectStatus === "loading"
+                  ? "cursor-wait border-blue-200 bg-blue-50 text-blue-500"
+                  : "border-blue-200 bg-white text-blue-700 hover:bg-blue-50",
+              )}
+            >
+              {detectStatus === "loading" ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <LocateFixed className="h-4 w-4" />
+              )}
+              {detectStatus === "loading"
+                ? "Mendeteksi Lokasi..."
+                : "Deteksi Lokasi"}
+            </button>
             <MapPlaceholder inRadius distance={35} />
+            {detectStatus === "success" && detectInfo && (
+              <div className="flex items-start gap-3 rounded-xl bg-blue-50 p-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+                  <MapPin className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-blue-900">
+                    Lokasi terkini terdeteksi
+                  </p>
+                  <p className="mt-0.5 text-xs text-blue-700">
+                    {detectInfo.lat}, {detectInfo.lng} &middot; Akurasi:
+                    &plusmn;
+                    {detectInfo.akurasi} m &middot; {detectInfo.waktu} WIB
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
                 <CheckCircle2 className="h-4 w-4" />
@@ -293,7 +386,8 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
                   Anda berada di dalam area absensi
                 </p>
                 <p className="text-xs text-emerald-700">
-                  Jarak: 35 meter (Radius: 100 meter) &middot; Titik: Kantor Pusat
+                  Jarak: 35 meter (Radius: 100 meter) &middot; Titik: Kantor
+                  Pusat
                 </p>
               </div>
             </div>
@@ -303,7 +397,11 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
 
       {/* Catatan + submit */}
       <Card>
-        <CardHeader title="Catatan (Opsional)" icon={FileText} iconColor="blue" />
+        <CardHeader
+          title="Catatan (Opsional)"
+          icon={FileText}
+          iconColor="blue"
+        />
         <CardBody>
           <form onSubmit={handleSubmit} className="space-y-3">
             <Field label="Catatan Absensi">

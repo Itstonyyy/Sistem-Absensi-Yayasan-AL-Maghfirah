@@ -3,7 +3,7 @@
 import * as React from "react";
 import { AppShell } from "./AppShell";
 import { LoginScreen } from "./LoginScreen";
-import type { Role, ScreenId } from "./navigation";
+import { canAccessScreen, getDashboardForRole, type Role, type ScreenId } from "./navigation";
 
 import { DashboardKaryawan } from "./screens/DashboardKaryawan";
 import { AbsensiScreen } from "./screens/AbsensiScreen";
@@ -36,13 +36,73 @@ import {
   UbahPasswordAdmin,
 } from "./screens/AdminScreens3";
 
-export default function AbsensiPage() {
-  const [isLoggedIn, setIsLoggedIn] = React.useState(false);
-  const [role, setRole] = React.useState<Role>("karyawan");
-  const [activeScreen, setActiveScreen] = React.useState<ScreenId>("dashboard-karyawan");
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
 
-  const handleLogin = (selectedRole: Role) => {
+async function checkSession(): Promise<{ isLoggedIn: boolean; role?: Role; user?: User }> {
+  try {
+    const response = await fetch('/api/auth/me', {
+      method: 'GET',
+      credentials: 'include',
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return {
+        isLoggedIn: true,
+        role: data.user.role,
+        user: data.user,
+      };
+    }
+    return { isLoggedIn: false };
+  } catch (error) {
+    return { isLoggedIn: false };
+  }
+}
+
+async function logoutSession(): Promise<void> {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
+  } catch (error) {
+    // Ignore errors
+  }
+}
+
+export default function AbsensiPage() {
+  const [isLoggedIn, setIsLoggedIn] = React.useState<boolean | null>(null);
+  const [role, setRole] = React.useState<Role>("karyawan");
+  const [user, setUser] = React.useState<User | null>(null);
+  const [activeScreen, setActiveScreen] = React.useState<ScreenId>("dashboard-karyawan");
+  const [editingEmployeeId, setEditingEmployeeId] = React.useState<string | null>(null);
+  const [editingScheduleId, setEditingScheduleId] = React.useState<string | null>(null);
+  const [editingHolidayId, setEditingHolidayId] = React.useState<string | null>(null);
+
+  // Check session on mount
+  React.useEffect(() => {
+    const doCheckSession = async () => {
+      const session = await checkSession();
+      setIsLoggedIn(session.isLoggedIn);
+      if (session.isLoggedIn && session.role && session.user) {
+        setRole(session.role);
+        setUser(session.user);
+        setActiveScreen(getDashboardForRole(session.role));
+      }
+    };
+    doCheckSession();
+  }, []);
+
+  const handleLogin = (selectedRole: Role, userData?: { id: string; name: string; email: string; role: Role }) => {
     setRole(selectedRole);
+    if (userData) {
+      setUser(userData);
+    }
     setActiveScreen(
       selectedRole === "admin" ? "dashboard-admin" : "dashboard-karyawan",
     );
@@ -50,20 +110,31 @@ export default function AbsensiPage() {
   };
 
   const handleLogout = () => {
-    setIsLoggedIn(false);
-  };
-
-  const handleToggleRole = () => {
-    setRole((prev) => {
-      const next = prev === "admin" ? "karyawan" : "admin";
-      setActiveScreen(
-        next === "admin" ? "dashboard-admin" : "dashboard-karyawan",
-      );
-      return next;
+    logoutSession().then(() => {
+      setIsLoggedIn(false);
+      setRole("karyawan");
+      setUser(null);
     });
   };
 
-  const handleNavigate = (s: ScreenId) => {
+  const handleNavigate = (s: ScreenId, extras?: { employeeId?: string; holidayId?: string; scheduleId?: string; locationId?: string }) => {
+    // Tolak navigasi ke halaman milik role lain, termasuk jika dipanggil dari UI.
+    if (!canAccessScreen(role, s)) {
+      setActiveScreen(getDashboardForRole(role));
+      return;
+    }
+
+    // Set editing IDs BEFORE navigating to ensure data is available when the edit form renders
+    if (extras?.employeeId && s === "edit-data-karyawan") {
+      setEditingEmployeeId(extras.employeeId);
+    }
+    if (extras?.scheduleId && s === "edit-jadwal-kerja") {
+      setEditingScheduleId(extras.scheduleId);
+    }
+    if (extras?.holidayId && s === "edit-hari-libur") {
+      setEditingHolidayId(extras.holidayId);
+    }
+
     setActiveScreen(s);
     // Scroll main content to top
     if (typeof window !== "undefined") {
@@ -72,27 +143,41 @@ export default function AbsensiPage() {
     }
   };
 
+  // Show loading state while checking session
+  if (isLoggedIn === null) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-slate-100">
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent"></div>
+      </div>
+    );
+  }
+
   if (!isLoggedIn) {
     return <LoginScreen onLogin={handleLogin} />;
   }
 
-  const userName = role === "admin" ? "Admin Pusat" : "Arif Fatoni";
+  const userName = role === "admin" ? user?.name || "Admin" : user?.name || "Karyawan";
   const userRoleLabel = role === "admin" ? "Administrator" : "Staf Program";
 
   return (
-    <AppShell
+  <AppShell
       role={role}
       activeScreen={activeScreen}
       userName={userName}
       userRoleLabel={userRoleLabel}
       onNavigate={handleNavigate}
       onLogout={handleLogout}
-      onToggleRole={handleToggleRole}
+      editingEmployeeId={editingEmployeeId}
+      editingScheduleId={editingScheduleId}
+      editingHolidayId={editingHolidayId}
     >
       <ScreenRenderer
         role={role}
         activeScreen={activeScreen}
         onNavigate={handleNavigate}
+        editingEmployeeId={editingEmployeeId}
+        editingScheduleId={editingScheduleId}
+        editingHolidayId={editingHolidayId}
       />
     </AppShell>
   );
@@ -102,11 +187,26 @@ function ScreenRenderer({
   role,
   activeScreen,
   onNavigate,
+  editingEmployeeId,
+  editingScheduleId,
+  editingHolidayId,
 }: {
   role: Role;
   activeScreen: ScreenId;
-  onNavigate: (s: ScreenId) => void;
+  onNavigate: (s: ScreenId, extras?: { employeeId?: string; holidayId?: string; scheduleId?: string; locationId?: string }) => void;
+  editingEmployeeId: string | null;
+  editingScheduleId: string | null;
+  editingHolidayId: string | null;
 }) {
+  // Perlindungan tambahan: halaman yang tidak sesuai role tidak pernah dirender.
+  if (!canAccessScreen(role, activeScreen)) {
+    return role === "admin" ? (
+      <DashboardAdmin onNavigate={onNavigate} />
+    ) : (
+      <DashboardKaryawan onNavigate={onNavigate} />
+    );
+  }
+
   // Karyawan screens
   switch (activeScreen) {
     case "dashboard-karyawan":
@@ -148,7 +248,7 @@ function ScreenRenderer({
     case "tambah-data-karyawan":
       return <DataKaryawanForm mode="tambah" />;
     case "edit-data-karyawan":
-      return <DataKaryawanForm mode="edit" />;
+      return <DataKaryawanForm mode="edit" employeeId={editingEmployeeId || undefined} />;
     case "manajemen-kuis":
       return <ManajemenKuisList onNavigate={onNavigate} />;
     case "tambah-pertanyaan":
@@ -160,7 +260,7 @@ function ScreenRenderer({
     case "tambah-hari-libur":
       return <HariLiburForm mode="tambah" />;
     case "edit-hari-libur":
-      return <HariLiburForm mode="edit" />;
+      return <HariLiburForm mode="edit" holidayId={editingHolidayId || undefined} />;
     case "laporan-rekap":
       return <LaporanRekap onNavigate={onNavigate} />;
     case "detail-laporan":
@@ -169,6 +269,8 @@ function ScreenRenderer({
       return <JadwalKerjaList onNavigate={onNavigate} />;
     case "tambah-jadwal-kerja":
       return <JadwalKerjaForm mode="tambah" />;
+    case "edit-jadwal-kerja":
+      return <JadwalKerjaForm mode="edit" scheduleId={editingScheduleId || undefined} />;
     case "jadwal-kerja-default":
       return <JadwalKerjaForm mode="default" />;
     case "pengaturan-lokasi-gps":

@@ -12,7 +12,6 @@ interface TopHeaderProps {
   userName: string;
   userRole: string;
   onOpenMobileSidebar: () => void;
-  onToggleRole: () => void;
 }
 
 export function TopHeader({
@@ -21,7 +20,6 @@ export function TopHeader({
   userName,
   userRole,
   onOpenMobileSidebar,
-  onToggleRole,
 }: TopHeaderProps) {
   const { crumbs, pageTitle, pageSubtitle, pageIcon } = getBreadcrumb(role, screenId);
   const PageIcon = pageIcon;
@@ -51,10 +49,10 @@ export function TopHeader({
           </nav>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            onClick={onToggleRole}
-            className="flex items-center gap-2.5 rounded-full border border-transparent p-1 pr-2 transition-colors hover:bg-slate-50"
-            title="Klik untuk berganti peran (demo)"
+          <div
+            className="flex items-center gap-2.5 rounded-full border border-transparent p-1 pr-2"
+            aria-label={`Akun aktif: ${userName}, ${userRole}`}
+            title="Akun yang sedang login"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-sm">
               <svg
@@ -75,7 +73,7 @@ export function TopHeader({
               <p className="text-sm font-bold leading-tight text-slate-900">{userName}</p>
               <p className="text-[11px] font-medium leading-tight text-slate-500">{userRole}</p>
             </div>
-          </button>
+          </div>
         </div>
       </div>
 

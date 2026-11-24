@@ -24,6 +24,14 @@ import {
 
 export type Role = "karyawan" | "admin";
 
+export type ScreenIdWithExtras = ScreenId & {
+  // Extras for passing data through navigation
+  employeeId?: string;
+  holidayId?: string;
+  locationId?: string;
+  scheduleId?: string;
+};
+
 export type ScreenId =
   // Karyawan
   | "dashboard-karyawan"
@@ -56,12 +64,67 @@ export type ScreenId =
   | "detail-laporan"
   | "daftar-jadwal-kerja"
   | "tambah-jadwal-kerja"
+  | "edit-jadwal-kerja"
   | "jadwal-kerja-default"
   | "pengaturan-lokasi-gps"
   | "tambah-lokasi-gps"
   | "edit-lokasi-gps"
   | "pengaturan-akun-admin"
   | "ubah-password-admin";
+
+
+/** Daftar halaman yang boleh diakses oleh setiap role. */
+const KARYAWAN_SCREEN_IDS = new Set<ScreenId>([
+  "dashboard-karyawan",
+  "absensi-masuk",
+  "absensi-pulang",
+  "absensi-masuk-lembur",
+  "absensi-pulang-lembur",
+  "pengajuan-izin",
+  "pengajuan-sakit",
+  "pengajuan-cuti",
+  "riwayat-kehadiran",
+  "riwayat-pengajuan",
+  "profil-saya",
+  "ubah-password",
+]);
+
+const ADMIN_SCREEN_IDS = new Set<ScreenId>([
+  "dashboard-admin",
+  "monitoring-absensi",
+  "persetujuan-pengajuan",
+  "koreksi-absensi",
+  "data-karyawan",
+  "tambah-data-karyawan",
+  "edit-data-karyawan",
+  "manajemen-kuis",
+  "tambah-pertanyaan",
+  "statistik-kuis",
+  "manajemen-hari-libur",
+  "tambah-hari-libur",
+  "edit-hari-libur",
+  "laporan-rekap",
+  "detail-laporan",
+  "daftar-jadwal-kerja",
+  "tambah-jadwal-kerja",
+  "edit-jadwal-kerja",
+  "jadwal-kerja-default",
+  "pengaturan-lokasi-gps",
+  "tambah-lokasi-gps",
+  "edit-lokasi-gps",
+  "pengaturan-akun-admin",
+  "ubah-password-admin",
+]);
+
+export function getDashboardForRole(role: Role): ScreenId {
+  return role === "admin" ? "dashboard-admin" : "dashboard-karyawan";
+}
+
+export function canAccessScreen(role: Role, screenId: ScreenId): boolean {
+  return role === "admin"
+    ? ADMIN_SCREEN_IDS.has(screenId)
+    : KARYAWAN_SCREEN_IDS.has(screenId);
+}
 
 export interface NavLeaf {
   id: ScreenId;
@@ -162,6 +225,7 @@ export const ADMIN_NAV: NavItem[] = [
     children: [
       { id: "daftar-jadwal-kerja", label: "Daftar Jadwal Kerja", icon: ChevronRight },
       { id: "tambah-jadwal-kerja", label: "Tambah Jadwal Kerja", icon: ChevronRight },
+      { id: "edit-jadwal-kerja", label: "Edit Jadwal Kerja", icon: ChevronRight },
       { id: "jadwal-kerja-default", label: "Jadwal Kerja Default", icon: ChevronRight },
       { id: "pengaturan-lokasi-gps", label: "Pengaturan Lokasi GPS", icon: ChevronRight },
       { id: "tambah-lokasi-gps", label: "Tambah Lokasi GPS", icon: ChevronRight },

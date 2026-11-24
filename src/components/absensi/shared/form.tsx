@@ -68,12 +68,18 @@ export function SelectInput({
   className,
   options,
   defaultValue,
+  value,
+  onChange,
   placeholder,
+  required,
 }: {
   className?: string;
   options: { value: string; label: string }[];
   defaultValue?: string;
+  value?: string;
+  onChange?: (event: React.ChangeEvent<HTMLSelectElement>) => void;
   placeholder?: string;
+  required?: boolean;
 }) {
   return (
     <div className="relative">
@@ -82,9 +88,11 @@ export function SelectInput({
           "block w-full appearance-none rounded-xl border border-slate-300 bg-white py-3 pr-10 pl-4 text-sm font-medium text-slate-700 transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500",
           className,
         )}
-        defaultValue={defaultValue ?? ""}
+        {...(value !== undefined ? { value } : { defaultValue: defaultValue ?? "" })}
+        onChange={onChange}
+        required={required}
       >
-        {placeholder && <option value="">{placeholder}</option>}
+        {placeholder && <option key="placeholder" value="">{placeholder}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -99,13 +107,17 @@ export function SelectInput({
 export function TextArea({
   className,
   defaultValue,
+  value,
   placeholder,
   rows = 4,
+  onChange,
 }: {
   className?: string;
   defaultValue?: string;
+  value?: string;
   placeholder?: string;
   rows?: number;
+  onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 }) {
   return (
     <textarea
@@ -113,9 +125,10 @@ export function TextArea({
         "block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500",
         className,
       )}
-      defaultValue={defaultValue}
+      value={value !== undefined ? value : defaultValue ?? ""}
       placeholder={placeholder}
       rows={rows}
+      onChange={onChange}
     />
   );
 }

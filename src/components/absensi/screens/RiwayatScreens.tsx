@@ -77,7 +77,7 @@ export function RiwayatKehadiran() {
       </Card>
 
       {/* Summary stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         <KpiCard label="Hadir" value={20} unit="Hari" icon={CalendarCheck} tone="green" />
         <KpiCard label="Terlambat" value={2} unit="Hari" icon={Clock} tone="blue" />
         <KpiCard label="Izin" value={1} unit="Hari" icon={CalendarDays} tone="blue" />

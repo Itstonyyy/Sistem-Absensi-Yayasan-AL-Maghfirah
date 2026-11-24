@@ -27,6 +27,7 @@ import {
   Award,
   Info,
   X,
+  Loader2,
 } from "lucide-react";
 import {
   Card,
@@ -41,32 +42,181 @@ import {
 } from "../shared/ui";
 import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
-import { KARYAWAN_LIST, KUIS_LIST, STATISTIK_KUIS } from "../shared/data";
+import { KUIS_LIST, STATISTIK_KUIS } from "../shared/data";
 import { cn } from "@/lib/utils";
 import type { ScreenId } from "../navigation";
 
+// Type definitions
+interface Employee {
+  id: string;
+  nip: string;
+  name: string;
+  email: string;
+  role: string;
+  jabatan: string;
+  telepon?: string | null;
+  jenisKelamin?: string | null;
+  tempatLahir?: string | null;
+  tanggalLahir?: Date | null;
+  agama?: string;
+  alamat?: string | null;
+  avatarColor?: string | null;
+  sisaCuti: number;
+  isActive: boolean;
+  deletedAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface EmployeeListResponse {
+  data: Employee[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+// Helper function to get jabatan label
+function getJabatanLabel(jabatan: string): string {
+  const labels: Record<string, string> = {
+    takmir: 'Takmir',
+    imam: 'Imam Masjid',
+    ga: 'General Affair',
+    finance: 'Finance Controller',
+    program: 'Program Development',
+  };
+  return labels[jabatan] || jabatan;
+}
+
 /* =============== Data Karyawan - List =============== */
 
-export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
-  const [showDelete, setShowDelete] = React.useState<number | null>(null);
+export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId, extras?: { employeeId?: string }) => void }) {
+  const [employees, setEmployees] = React.useState<Employee[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [showDelete, setShowDelete] = React.useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = React.useState('');
+  const [selectedJabatan, setSelectedJabatan] = React.useState<JabatanOption | ''>('');
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState<number>(10);
+  const [totalData, setTotalData] = React.useState(0);
+
+  // Fetch employees from API
+  React.useEffect(() => {
+    const fetchEmployees = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        if (searchTerm) params.append('search', searchTerm);
+        if (selectedJabatan) params.append('jabatan', selectedJabatan);
+        params.append('page', currentPage.toString());
+        params.append('pageSize', pageSize.toString());
+
+        const response = await fetch(`/api/admin/employees?${params}`);
+        if (!response.ok) {
+          throw new Error('Gagal mengambil data karyawan');
+        }
+        const data: EmployeeListResponse = await response.json();
+        setEmployees(data.data);
+        setTotalData(data.total);
+      } catch (err: any) {
+        setError(err.message || 'Gagal mengambil data karyawan');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEmployees();
+  }, [searchTerm, selectedJabatan, currentPage, pageSize]);
+
+  const handleDelete = async () => {
+    if (!showDelete) return;
+    
+    try {
+      const response = await fetch(`/api/admin/employees/${showDelete}`, {
+        method: 'DELETE',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Gagal menghapus karyawan');
+      }
+      
+      // Refresh data
+      fetchEmployees();
+    } catch (err: any) {
+      setError(err.message || 'Gagal menghapus karyawan');
+    } finally {
+      setShowDelete(null);
+    }
+  };
+
+  const fetchEmployees = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (selectedJabatan) params.append('jabatan', selectedJabatan);
+      params.append('page', currentPage.toString());
+      params.append('pageSize', pageSize.toString());
+
+      const response = await fetch(`/api/admin/employees?${params}`);
+      if (!response.ok) {
+        throw new Error('Gagal mengambil data karyawan');
+      }
+      const data: EmployeeListResponse = await response.json();
+      setEmployees(data.data);
+      setTotalData(data.total);
+    } catch (err: any) {
+      setError(err.message || 'Gagal mengambil data karyawan');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const totalPages = Math.ceil(totalData / pageSize);
 
   return (
     <div className="space-y-6">
-      {showDelete !== null && (
+      {/* Error Modal */}
+      {error && (
+        <Modal onClose={() => setError(null)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <X className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Terjadi Kesalahan
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {error}
+            </p>
+            <button
+              onClick={() => setError(null)}
+              className="mt-5 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+            >
+              Tutup
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {showDelete && (
         <Modal onClose={() => setShowDelete(null)}>
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
               <Trash2 className="h-9 w-9 text-rose-600" />
             </div>
             <h3 className="mt-4 text-xl font-extrabold text-slate-900">
-              Hapus Karyawan?
+              Hapus Data Karyawan?
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Anda akan menghapus data karyawan{" "}
+              Anda akan menghapus permanen data karyawan{" "}
               <b className="text-slate-700">
-                {KARYAWAN_LIST.find((k) => k.id === showDelete)?.nama}
+                {employees.find((k) => k.id === showDelete)?.name || '...'}
               </b>
-              . Data absensi &amp; pengajuan tetap tersimpan (soft delete).
+              . Data yang dihapus tidak dapat dikembalikan.
             </p>
             <div className="mt-5 flex gap-2">
               <button
@@ -76,7 +226,7 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) =>
                 Batal
               </button>
               <button
-                onClick={() => setShowDelete(null)}
+                onClick={handleDelete}
                 className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
               >
                 Ya, Hapus
@@ -88,8 +238,8 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) =>
 
       {/* Stats */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <KpiCard label="Total Karyawan" value={72} icon={Users} tone="blue" />
-        <KpiCard label="Karyawan Baru (Bulan Ini)" value={3} icon={UserPlus} tone="green" />
+        <KpiCard label="Total Karyawan" value={totalData} icon={Users} tone="blue" />
+        <KpiCard label="Karyawan Aktif" value={employees.filter(e => e.isActive).length} icon={UserPlus} tone="green" />
       </div>
 
       {/* Filter + Table */}
@@ -100,8 +250,8 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) =>
           iconColor="blue"
           action={
             <span className="text-xs text-slate-500">
-              Menampilkan <b className="text-slate-700">1 - 10</b> dari{" "}
-              <b className="text-slate-700">72 data</b>
+              Menampilkan <b className="text-slate-700">{employees.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} - {employees.length > 0 ? (currentPage - 1) * pageSize + employees.length : 0}</b> dari{" "}
+              <b className="text-slate-700">{totalData} data</b>
             </span>
           }
         />
@@ -111,7 +261,12 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) =>
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                 Pencarian
               </label>
-              <TextInput icon={Search} placeholder="Cari nama, NIP, atau email..." />
+              <TextInput 
+                icon={Search} 
+                placeholder="Cari nama, NIP, atau email..." 
+                value={searchTerm}
+                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              />
             </div>
             <div className="sm:w-56">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -119,7 +274,10 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) =>
               </label>
               <SelectInput
                 placeholder="Semua Jabatan"
+                value={selectedJabatan}
+                onChange={(e) => { setSelectedJabatan(e.target.value as JabatanOption); setCurrentPage(1); }}
                 options={[
+                  { value: "", label: "Semua Jabatan" },
                   { value: "takmir", label: "Takmir" },
                   { value: "imam", label: "Imam Masjid" },
                   { value: "ga", label: "General Affair" },
@@ -137,98 +295,160 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) =>
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
-                  <th className="px-3 py-2.5">No</th>
-                  <th className="px-3 py-2.5">Nama Lengkap</th>
-                  <th className="px-3 py-2.5">NIP</th>
-                  <th className="px-3 py-2.5">Jabatan</th>
-                  <th className="px-3 py-2.5">Email</th>
-                  <th className="px-3 py-2.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {KARYAWAN_LIST.map((k, i) => (
-                  <tr key={k.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div
-                          className={cn(
-                            "flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br text-white",
-                            k.avatarColor,
-                          )}
-                        >
-                          <User className="h-4 w-4" />
-                        </div>
-                        <span className="font-bold text-slate-900">{k.nama}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 text-slate-600">{k.nip}</td>
-                    <td className="px-3 py-3 text-slate-600">{k.jabatan}</td>
-                    <td className="px-3 py-3 text-slate-600">{k.email}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        <OutlineActionButton
-                          icon={PencilLine}
-                          tone="green"
-                          onClick={() => onNavigate?.("edit-data-karyawan")}
-                        >
-                          Edit
-                        </OutlineActionButton>
-                        <OutlineActionButton
-                          icon={Trash2}
-                          tone="red"
-                          onClick={() => setShowDelete(k.id)}
-                        >
-                          Hapus
-                        </OutlineActionButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* Loading and Error States */}
+          {loading && (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+              <span className="ml-2 text-slate-500">Memuat data karyawan...</span>
+            </div>
+          )}
 
-          <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500">Tampilkan</span>
-              <SelectInput
-                className="w-20"
-                options={[{ value: "10", label: "10" }]}
-                defaultValue="10"
-              />
-              <span className="text-slate-500">data per halaman</span>
+          {error && !loading && (
+            <div className="rounded-lg bg-rose-50 p-4 text-rose-700">
+              {error}
             </div>
-            <div className="flex items-center gap-1.5">
-              <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              {[1, 2, 3, 4, 5].map((p) => (
+          )}
+
+          {!loading && !error && (
+            <>
+              {/* Empty State */}
+              {employees.length === 0 && (
+                <div className="text-center py-8">
+                  <Users className="h-12 w-12 mx-auto text-slate-300" />
+                  <p className="mt-2 text-slate-500">Tidak ada data karyawan yang ditemukan</p>
+                </div>
+              )}
+
+              {/* Table */}
+              {employees.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                        <th className="px-3 py-2.5">No</th>
+                        <th className="px-3 py-2.5">Nama Lengkap</th>
+                        <th className="px-3 py-2.5">NIP</th>
+                        <th className="px-3 py-2.5">Jabatan</th>
+                        <th className="px-3 py-2.5">Email</th>
+                        <th className="px-3 py-2.5 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {employees.map((k, i) => (
+                        <tr key={k.id} className="hover:bg-slate-50">
+                          <td className="px-3 py-3 font-medium text-slate-500">
+                            {(currentPage - 1) * pageSize + i + 1}
+                          </td>
+                          <td className="px-3 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <div
+                                className={cn(
+                                  "flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br text-white",
+                                  k.avatarColor || "from-slate-500 to-gray-600",
+                                )}
+                              >
+                                <User className="h-4 w-4" />
+                              </div>
+                              <span className="font-bold text-slate-900">{k.name}</span>
+                            </div>
+                          </td>
+                          <td className="px-3 py-3 text-slate-600 font-mono">{k.nip}</td>
+                          <td className="px-3 py-3 text-slate-600">{getJabatanLabel(k.jabatan)}</td>
+                          <td className="px-3 py-3 text-slate-600">{k.email}</td>
+                          <td className="px-3 py-3">
+                            <div className="flex items-center justify-end gap-2">
+                              <OutlineActionButton
+                                icon={PencilLine}
+                                tone="green"
+                                onClick={() => onNavigate?.("edit-data-karyawan", { employeeId: k.id })}
+                              >
+                                Edit
+                              </OutlineActionButton>
+                              <OutlineActionButton
+                                icon={Trash2}
+                                tone="red"
+                                onClick={() => setShowDelete(k.id)}
+                              >
+                                Hapus
+                              </OutlineActionButton>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Pagination */}
+          {!loading && !error && employees.length > 0 && (
+            <div className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-slate-500">Tampilkan</span>
+                <SelectInput
+                  className="w-20"
+                  options={[
+                    { value: "5", label: "5" },
+                    { value: "10", label: "10" },
+                    { value: "20", label: "20" },
+                  ]}
+                  defaultValue={pageSize.toString()}
+                  onChange={(e) => {
+                    const newSize = parseInt(e.target.value);
+                    setPageSize(newSize);
+                    setCurrentPage(1);
+                  }}
+                />
+                <span className="text-slate-500">data per halaman</span>
+              </div>
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={p}
-                  className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold",
-                    p === 1
-                      ? "bg-blue-600 text-white"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
-                  )}
+                  onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50"
                 >
-                  {p}
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
-              ))}
-              <span className="px-1 text-slate-400">...</span>
-              <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600">
-                8
-              </button>
-              <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">
-                <ChevronRight className="h-4 w-4" />
-              </button>
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const pageNum = i + 1;
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold",
+                        pageNum === currentPage
+                          ? "bg-blue-600 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                      )}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+                {totalPages > 5 && currentPage < totalPages - 2 && (
+                  <>
+                    <span className="px-1 text-slate-400">...</span>
+                    <button
+                      onClick={() => setCurrentPage(totalPages)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    >
+                      {totalPages}
+                    </button>
+                  </>
+                )}
+                <button
+                  onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                  disabled={currentPage === totalPages}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-50"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </CardBody>
       </Card>
     </div>
@@ -237,14 +457,158 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId) =>
 
 /* =============== Tambah/Edit Data Karyawan (shared form) =============== */
 
-export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
+// Type definitions
+interface Employee {
+  id: string;
+  nip: string;
+  name: string;
+  email: string;
+  role: string;
+  jabatan: string;
+  telepon?: string | null;
+  jenisKelamin?: string | null;
+  tempatLahir?: string | null;
+  tanggalLahir?: Date | null;
+  agama?: string;
+  alamat?: string | null;
+  avatarColor?: string | null;
+  sisaCuti: number;
+  isActive: boolean;
+  deletedAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const JABATAN_OPTIONS = ['takmir', 'imam', 'ga', 'finance', 'program'] as const;
+type JabatanOption = typeof JABATAN_OPTIONS[number];
+
+const GENDER_OPTIONS = ['Laki-laki', 'Perempuan'] as const;
+const AGAMA_OPTIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'] as const;
+
+const JABATAN_LABELS: Record<JabatanOption, string> = {
+  takmir: 'Takmir',
+  imam: 'Imam Masjid',
+  ga: 'General Affair',
+  finance: 'Finance Controller',
+  program: 'Program Development',
+};
+
+const GENDER_VALUES: Record<string, string> = {
+  'L': 'Laki-laki',
+  'P': 'Perempuan',
+};
+
+export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit", employeeId?: string }) {
   const [showSuccess, setShowSuccess] = React.useState(false);
+  const [showError, setShowError] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [loading, setLoading] = React.useState(false);
+  const [employee, setEmployee] = React.useState<Employee | null>(null);
   const isEdit = mode === "edit";
+
+  // Form state
+  const [nama, setNama] = React.useState('');
+  const [nip, setNip] = React.useState('');
+  const [jabatan, setJabatan] = React.useState<JabatanOption>('takmir');
+  const [email, setEmail] = React.useState('');
+  const [telepon, setTelepon] = React.useState('');
+  const [jenisKelamin, setJenisKelamin] = React.useState<string>('');
+  const [tempatLahir, setTempatLahir] = React.useState('');
+  const [tanggalLahir, setTanggalLahir] = React.useState('');
+  const [agama, setAgama] = React.useState<string>('Islam');
+  const [alamat, setAlamat] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [confirmPassword, setConfirmPassword] = React.useState('');
+
+  // Fetch employee data for edit mode
+  React.useEffect(() => {
+    if (isEdit && employeeId) {
+      const fetchEmployee = async () => {
+        try {
+          const response = await fetch(`/api/admin/employees/${employeeId}`);
+          if (!response.ok) throw new Error('Gagal mengambil data karyawan');
+          const data = await response.json();
+          const emp = data.data;
+          setEmployee(emp);
+          setNama(emp.name);
+          setNip(emp.nip);
+          setJabatan(emp.jabatan as JabatanOption);
+          setEmail(emp.email);
+          setTelepon(emp.telepon || '');
+          setJenisKelamin(emp.jenisKelamin || '');
+          setTempatLahir(emp.tempatLahir || '');
+          setTanggalLahir(emp.tanggalLahir ? new Date(emp.tanggalLahir).toISOString().split('T')[0] : '');
+          setAgama(emp.agama || 'Islam');
+          setAlamat(emp.alamat || '');
+        } catch (err: any) {
+          setError(err.message);
+          setShowError(true);
+        }
+      };
+      fetchEmployee();
+    }
+  }, [isEdit, employeeId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!isEdit && password !== confirmPassword) {
+      alert('Password tidak cocok');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const formData = {
+        name: nama,
+        nip: nip,
+        jabatan: jabatan,
+        email: email,
+        telepon: telepon,
+        jenisKelamin: jenisKelamin || null,
+        tempatLahir: tempatLahir || null,
+        tanggalLahir: tanggalLahir || null,
+        agama: agama,
+        alamat: alamat || null,
+        ...(isEdit ? {} : { password: password }),
+      };
+
+      const response = await fetch(
+        isEdit 
+          ? `/api/admin/employees/${employeeId}` 
+          : `/api/admin/employees`, 
+        {
+          method: isEdit ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Gagal menyimpan data karyawan');
+      }
+
+      setShowSuccess(true);
+    } catch (err: any) {
+      setError(err.message);
+      setShowError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getJabatanLabel = (j: JabatanOption) => JABATAN_LABELS[j];
+  const getGenderValue = (g: string) => GENDER_VALUES[g] || g;
 
   return (
     <div className="space-y-6">
+      {/* Success Modal */}
       {showSuccess && (
-        <Modal onClose={() => setShowSuccess(false)}>
+        <Modal onClose={() => {
+          setShowSuccess(false);
+          // Refresh would be handled by parent component
+        }}>
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-9 w-9 text-emerald-600" />
@@ -267,16 +631,49 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
         </Modal>
       )}
 
+      {/* Error Modal */}
+      {showError && (
+        <Modal onClose={() => setShowError(false)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <X className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Terjadi Kesalahan
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {error}
+            </p>
+            <button
+              onClick={() => setShowError(false)}
+              className="mt-5 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+            >
+              Tutup
+            </button>
+          </div>
+        </Modal>
+      )}
+
       <div className="mx-auto max-w-4xl">
-        {isEdit && (
+        {isEdit && employee && (
           <div className="mb-5 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-green-600 text-white shadow-md">
+            <div className={cn(
+              "flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br text-white",
+              employee.avatarColor || "from-slate-500 to-gray-600"
+            )}>
               <User className="h-7 w-7" />
             </div>
             <div>
-              <p className="text-lg font-extrabold text-slate-900">Arif Fatoni</p>
-              <p className="text-sm text-slate-500">YAM-0001 &middot; Staf Program</p>
+              <p className="text-lg font-extrabold text-slate-900">{employee.name}</p>
+              <p className="text-sm text-slate-500">{employee.nip} &middot; {getJabatanLabel(employee.jabatan as JabatanOption)}</p>
             </div>
+          </div>
+        )}
+
+        {loading && (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-blue-600 mr-2" />
+            <span className="text-slate-500">Menyimpan...</span>
           </div>
         )}
 
@@ -287,13 +684,7 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
             iconColor="blue"
           />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-6"
-            >
+            <form onSubmit={handleSubmit} className="space-y-6">
               {/* Data Pribadi */}
               <div>
                 <h4 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-slate-700">
@@ -302,40 +693,67 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
                 </h4>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Nama Lengkap" required>
-                    <TextInput icon={User} defaultValue={isEdit ? "Arif Fatoni" : ""} placeholder="Masukkan nama lengkap" required />
+                    <TextInput 
+                      icon={User} 
+                      value={nama} 
+                      onChange={(e) => setNama(e.target.value)} 
+                      placeholder="Masukkan nama lengkap" 
+                      required 
+                    />
                   </Field>
                   <Field label="NIP" required hint="Unik, tidak boleh duplikat">
-                    <TextInput icon={Briefcase} defaultValue={isEdit ? "YAM-0001" : ""} placeholder="Contoh: YAM-0011" required readOnly={isEdit} />
+                    <TextInput 
+                      icon={Briefcase} 
+                      value={nip} 
+                      onChange={(e) => setNip(e.target.value)} 
+                      placeholder="Masukan NIP Karyawan" 
+                      required 
+                      readOnly={isEdit}
+                    />
                   </Field>
                   <Field label="Jenis Kelamin" required>
                     <SelectInput
                       placeholder="Pilih jenis kelamin"
-                      defaultValue={isEdit ? "L" : ""}
+                      value={jenisKelamin}
+                      onChange={(e) => setJenisKelamin(e.target.value)}
                       options={[
-                        { value: "L", label: "Laki-laki" },
-                        { value: "P", label: "Perempuan" },
+                        { value: "Laki-laki", label: "Laki-laki" },
+                        { value: "Perempuan", label: "Perempuan" },
                       ]}
                     />
                   </Field>
                   <Field label="Agama" required>
                     <SelectInput
                       placeholder="Pilih agama"
-                      defaultValue={isEdit ? "islam" : ""}
+                      value={agama}
+                      onChange={(e) => setAgama(e.target.value)}
                       options={[
-                        { value: "islam", label: "Islam" },
-                        { value: "kristen", label: "Kristen" },
-                        { value: "katolik", label: "Katolik" },
-                        { value: "hindu", label: "Hindu" },
-                        { value: "buddha", label: "Buddha" },
-                        { value: "konghucu", label: "Konghucu" },
+                        { value: "Islam", label: "Islam" },
+                        { value: "Kristen", label: "Kristen" },
+                        { value: "Katolik", label: "Katolik" },
+                        { value: "Hindu", label: "Hindu" },
+                        { value: "Buddha", label: "Buddha" },
+                        { value: "Konghucu", label: "Konghucu" },
                       ]}
                     />
                   </Field>
                   <Field label="Tempat Lahir" required>
-                    <TextInput icon={MapPin} defaultValue={isEdit ? "Jakarta" : ""} placeholder="Kota kelahiran" required />
+                    <TextInput 
+                      icon={MapPin} 
+                      value={tempatLahir} 
+                      onChange={(e) => setTempatLahir(e.target.value)} 
+                      placeholder="Kota kelahiran" 
+                      required 
+                    />
                   </Field>
                   <Field label="Tanggal Lahir" required>
-                    <TextInput icon={CalendarDays} type="date" defaultValue={isEdit ? "2000-01-01" : ""} required />
+                    <TextInput 
+                      icon={CalendarDays} 
+                      type="date" 
+                      value={tanggalLahir} 
+                      onChange={(e) => setTanggalLahir(e.target.value)} 
+                      required 
+                    />
                   </Field>
                 </div>
               </div>
@@ -350,7 +768,8 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
                   <Field label="Jabatan" required>
                     <SelectInput
                       placeholder="Pilih jabatan"
-                      defaultValue={isEdit ? "takmir" : ""}
+                      value={jabatan}
+                      onChange={(e) => setJabatan(e.target.value as JabatanOption)}
                       options={[
                         { value: "takmir", label: "Takmir" },
                         { value: "imam", label: "Imam Masjid" },
@@ -359,12 +778,6 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
                         { value: "program", label: "Program Development" },
                       ]}
                     />
-                  </Field>
-                  <Field label="Jam Masuk" hint="Kosongkan = pakai default 08:00">
-                    <TextInput icon={CalendarDays} type="time" defaultValue={isEdit ? "08:00" : ""} />
-                  </Field>
-                  <Field label="Jam Pulang" hint="Kosongkan = pakai default 17:00">
-                    <TextInput icon={CalendarDays} type="time" defaultValue={isEdit ? "17:00" : ""} />
                   </Field>
                 </div>
               </div>
@@ -377,24 +790,57 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
                 </h4>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Email" required hint="Unik, format valid">
-                    <TextInput icon={Mail} type="email" defaultValue={isEdit ? "arif.fatoni@almaghfirah.or.id" : ""} placeholder="nama@almaghfirah.or.id" required />
+                    <TextInput 
+                      icon={Mail} 
+                      type="email" 
+                      value={email} 
+                      onChange={(e) => setEmail(e.target.value)} 
+                      placeholder="nama@almaghfirah.or.id" 
+                      required 
+                    />
                   </Field>
                   <Field label="No. Telepon" required>
-                    <TextInput icon={Phone} defaultValue={isEdit ? "0812 3456 7890" : ""} placeholder="08xx xxxx xxxx" required />
+                    <TextInput 
+                      icon={Phone} 
+                      value={telepon} 
+                      onChange={(e) => setTelepon(e.target.value)} 
+                      placeholder="08xx xxxx xxxx" 
+                      required 
+                    />
                   </Field>
                   {!isEdit && (
                     <>
                       <Field label="Password" required hint="Default = NIP karyawan">
-                        <TextInput icon={Lock} type="password" placeholder="Password default" required />
+                        <TextInput 
+                          icon={Lock} 
+                          type="password" 
+                          value={password} 
+                          onChange={(e) => setPassword(e.target.value)} 
+                          placeholder="Password default" 
+                          required 
+                        />
                       </Field>
                       <Field label="Konfirmasi Password" required>
-                        <TextInput icon={Lock} type="password" placeholder="Ulangi password" required />
+                        <TextInput 
+                          icon={Lock} 
+                          type="password" 
+                          value={confirmPassword} 
+                          onChange={(e) => setConfirmPassword(e.target.value)} 
+                          placeholder="Ulangi password" 
+                          required 
+                        />
                       </Field>
                     </>
                   )}
                   <div className="sm:col-span-2">
                     <Field label="Alamat" required>
-                      <TextInput icon={MapPin} defaultValue={isEdit ? "Jl. Melati No. 10, Senen, Jakarta Pusat" : ""} placeholder="Alamat lengkap" required />
+                      <TextInput 
+                        icon={MapPin} 
+                        value={alamat} 
+                        onChange={(e) => setAlamat(e.target.value)} 
+                        placeholder="Alamat lengkap" 
+                        required 
+                      />
                     </Field>
                   </div>
                 </div>
@@ -403,11 +849,17 @@ export function DataKaryawanForm({ mode }: { mode: "tambah" | "edit" }) {
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                  disabled={loading}
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
+                <PrimaryButton 
+                  icon={CheckCircle2} 
+                  type="submit" 
+                  className="sm:w-auto"
+                  disabled={loading}
+                >
                   {isEdit ? "Simpan Perubahan" : "Simpan Data Karyawan"}
                 </PrimaryButton>
               </div>

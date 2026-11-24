@@ -15,12 +15,61 @@ import type { Role } from "./navigation";
 import { cn } from "@/lib/utils";
 
 interface LoginScreenProps {
-  onLogin: (role: Role) => void;
+  onLogin: (role: Role, user?: { id: string; name: string; email: string; role: Role }) => void;
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
   const [role, setRole] = React.useState<Role>("admin");
   const [showPassword, setShowPassword] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+
+    const formData = new FormData(e.currentTarget);
+    const identifier = formData.get("username") as string;
+    const password = formData.get("password") as string;
+    const rememberMe = formData.get("remember") === "on";
+    const selectedRole = role;
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          identifier,
+          password,
+          rememberMe,
+          expectedRole: selectedRole,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || "Login gagal");
+        setIsLoading(false);
+        return;
+      }
+
+      // Role is determined by server, not trusted from frontend
+      const userRole = data.user.role as Role;
+      onLogin(userRole, {
+        id: data.user.id,
+        name: data.user.name,
+        email: data.user.email,
+        role: userRole,
+      });
+    } catch (error) {
+      setError("Terjadi kesalahan jaringan");
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-x-hidden bg-slate-100 p-4 text-slate-800 sm:p-6 lg:p-10">
@@ -181,14 +230,15 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </div>
               </div>
 
+              {/* Error message */}
+              {error && (
+                <div className="mb-4 rounded-lg bg-rose-50 border border-rose-200 p-3 text-sm text-rose-700">
+                  {error}
+                </div>
+              )}
+
               {/* Form */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  onLogin(role);
-                }}
-                className="space-y-5"
-              >
+              <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-1.5">
                   <label className="block text-sm font-bold text-slate-800" htmlFor="username">
                     Username atau Email <span className="text-rose-500">*</span>
@@ -201,14 +251,11 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       className="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 pl-11 text-sm transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                       id="username"
                       name="username"
-                      placeholder={
-                        role === "admin"
-                          ? "Masukkan username admin"
-                          : "Masukkan NIP atau email"
-                      }
+                      placeholder="Masukan Email"
                       required
                       type="text"
-                      defaultValue={role === "admin" ? "admin" : "YAM-0001"}
+                      defaultValue=""
+                      disabled={isLoading}
                     />
                   </div>
                 </div>
@@ -225,16 +272,18 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       className="block w-full rounded-xl border border-slate-300 bg-white px-4 py-3.5 pl-11 pr-12 text-sm transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500"
                       id="password"
                       name="password"
-                      placeholder="Masukkan password"
+                      placeholder="Masukan Password"
                       required
                       type={showPassword ? "text" : "password"}
-                      defaultValue="password"
+                      defaultValue=""
+                      disabled={isLoading}
                     />
                     <button
                       aria-label="Tampilkan atau sembunyikan password"
                       className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition-colors hover:text-slate-600 focus:outline-none"
                       onClick={() => setShowPassword((s) => !s)}
                       type="button"
+                      disabled={isLoading}
                     >
                       {showPassword ? (
                         <Eye className="h-5 w-5" />
@@ -252,6 +301,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                       id="remember"
                       name="remember"
                       type="checkbox"
+                      disabled={isLoading}
                     />
                     <span className="text-sm font-semibold text-slate-700">Ingat Saya</span>
                   </label>
@@ -265,10 +315,21 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
 
                 <div className="pt-2">
                   <button
-                    className="w-full flex items-center justify-center space-x-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-glow transition-all duration-200 hover:from-emerald-700 hover:to-green-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 active:scale-[0.99]"
+                    className="w-full flex items-center justify-center space-x-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-glow transition-all duration-200 hover:from-emerald-700 hover:to-green-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
                     type="submit"
+                    disabled={isLoading}
                   >
-                    <span>Login</span>
+                    {isLoading ? (
+                      <span className="flex items-center space-x-2">
+                        <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Masuk...</span>
+                      </span>
+                    ) : (
+                      <span>Login</span>
+                    )}
                   </button>
                 </div>
               </form>

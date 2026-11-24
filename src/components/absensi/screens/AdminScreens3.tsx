@@ -28,6 +28,7 @@ import {
   Briefcase,
   CalendarCheck,
   ClipboardList,
+  Loader2,
 } from "lucide-react";
 import {
   Card,
@@ -43,19 +44,22 @@ import {
 import { Field, TextInput, TextArea, SelectInput, MapPlaceholder } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
 import {
-  HARI_LIBUR_LIST,
   LAPORAN_LIST,
   GPS_POINTS,
-  JADWAL_KERJA,
   DETAIL_LAPORAN_LIST,
 } from "../shared/data";
+import { holidayApi, scheduleApi, employeeApi } from "../shared/api";
 import type { ScreenId } from "../navigation";
 import { cn } from "@/lib/utils";
 
 /* =============== Manajemen Hari Libur - List =============== */
 
-export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
+export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extras?: { holidayId?: string }) => void }) {
   const [showDelete, setShowDelete] = React.useState<number | null>(null);
+  const [holidays, setHolidays] = React.useState<any[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [jenisFilter, setJenisFilter] = React.useState<'rutin' | 'nasional' | 'khusus' | undefined>(undefined);
 
   const jenisColor = (j: string) =>
     j === "rutin"
@@ -63,6 +67,42 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId) => vo
       : j === "nasional"
         ? "bg-blue-100 text-blue-700"
         : "bg-teal-100 text-teal-700";
+
+  const fetchHolidays = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await holidayApi.getAll(jenisFilter);
+      setHolidays(result.data);
+    } catch (err: any) {
+      setError(err.message || 'Gagal memuat data hari libur');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    try {
+      await holidayApi.delete(id.toString());
+      await fetchHolidays();
+    } catch (err: any) {
+      // error handling
+    }
+  };
+
+  const stats = React.useMemo(() => {
+    const stats = { nasional: 0, khusus: 0, rutin: 0 };
+    holidays.forEach(h => {
+      if (h.jenis === 'nasional') stats.nasional++;
+      if (h.jenis === 'khusus') stats.khusus++;
+      if (h.jenis === 'rutin') stats.rutin++;
+    });
+    return stats;
+  }, [holidays]);
+
+  React.useEffect(() => {
+    fetchHolidays();
+  }, [jenisFilter]);
 
   return (
     <div className="space-y-6">
@@ -86,7 +126,10 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId) => vo
                 Batal
               </button>
               <button
-                onClick={() => setShowDelete(null)}
+                onClick={() => {
+                  handleDelete(showDelete);
+                  setShowDelete(null);
+                }}
                 className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
               >
                 Ya, Hapus
@@ -96,108 +139,218 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId) => vo
         </Modal>
       )}
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        <KpiCard label="Libur Nasional" value={5} icon={CalendarRange} tone="blue" />
-        <KpiCard label="Libur Khusus" value={1} icon={CalendarRange} tone="teal" />
-        <KpiCard label="Libur Rutin" value={1} icon={CalendarRange} tone="slate" />
-      </div>
+      {loading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        </div>
+      )}
 
-      <Card>
-        <CardHeader
-          title="Daftar Hari Libur"
-          icon={CalendarRange}
-          iconColor="blue"
-          action={
-            <div className="flex items-center gap-2">
-              <SelectInput
-                className="w-40"
-                placeholder="Semua Jenis"
-                options={[
-                  { value: "rutin", label: "Rutin" },
-                  { value: "nasional", label: "Nasional" },
-                  { value: "khusus", label: "Khusus" },
-                ]}
-              />
-              <button
-                onClick={() => onNavigate?.("tambah-hari-libur")}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-              >
-                <Plus className="h-4 w-4" />
-                Tambah Libur
-              </button>
-            </div>
-          }
-        />
-        <CardBody className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
-                  <th className="px-3 py-2.5">No</th>
-                  <th className="px-3 py-2.5">Nama Hari Libur</th>
-                  <th className="px-3 py-2.5">Tanggal</th>
-                  <th className="px-3 py-2.5">Jenis</th>
-                  <th className="px-3 py-2.5">Keterangan</th>
-                  <th className="px-3 py-2.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {HARI_LIBUR_LIST.map((h, i) => (
-                  <tr key={h.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                    <td className="px-3 py-3 font-bold text-slate-900">{h.nama}</td>
-                    <td className="px-3 py-3 text-slate-600">{h.tanggal}</td>
-                    <td className="px-3 py-3">
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold capitalize",
-                          jenisColor(h.jenis),
-                        )}
-                      >
-                        {h.jenis}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-slate-600">{h.keterangan}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        <OutlineActionButton
-                          icon={PencilLine}
-                          tone="green"
-                          onClick={() => onNavigate?.("edit-hari-libur")}
-                        >
-                          Edit
-                        </OutlineActionButton>
-                        <OutlineActionButton
-                          icon={Trash2}
-                          tone="red"
-                          onClick={() => setShowDelete(h.id)}
-                        >
-                          Hapus
-                        </OutlineActionButton>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && (
+        <>
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-3">
+            <KpiCard label="Libur Nasional" value={stats.nasional} icon={CalendarRange} tone="blue" />
+            <KpiCard label="Libur Khusus" value={stats.khusus} icon={CalendarRange} tone="teal" />
+            <KpiCard label="Libur Rutin" value={stats.rutin} icon={CalendarRange} tone="slate" />
           </div>
-        </CardBody>
-      </Card>
+
+          <Card>
+            <CardHeader
+              title="Daftar Hari Libur"
+              icon={CalendarRange}
+              iconColor="blue"
+              action={
+                <div className="flex items-center gap-2">
+                  <SelectInput
+                    className="w-40"
+                    value={jenisFilter}
+                    onChange={(val) => setJenisFilter(val as any)}
+                    placeholder="Semua Jenis"
+                    options={[
+                      { value: "", label: "Semua" },
+                      { value: "rutin", label: "Rutin" },
+                      { value: "nasional", label: "Nasional" },
+                      { value: "khusus", label: "Khusus" },
+                    ]}
+                  />
+                  <button
+                    onClick={() => onNavigate?.("tambah-hari-libur")}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Tambah Libur
+                  </button>
+                </div>
+              }
+            />
+            <CardBody className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                      <th className="px-3 py-2.5">No</th>
+                      <th className="px-3 py-2.5">Nama Hari Libur</th>
+                      <th className="px-3 py-2.5">Tanggal</th>
+                      <th className="px-3 py-2.5">Jenis</th>
+                      <th className="px-3 py-2.5">Keterangan</th>
+                      <th className="px-3 py-2.5 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {holidays.map((h, i) => (
+                      <tr key={h.id} className="hover:bg-slate-50">
+                        <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
+                        <td className="px-3 py-3 font-bold text-slate-900">{h.nama}</td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {typeof h.tanggalMulai === 'string' 
+                            ? new Date(h.tanggalMulai).toLocaleDateString('id-ID') 
+                            : new Date(h.tanggalMulai).toLocaleDateString('id-ID')}
+                        </td>
+                        <td className="px-3 py-3">
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold capitalize",
+                              jenisColor(h.jenis),
+                            )}
+                          >
+                            {h.jenis}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-slate-600">{h.keterangan || '-'}</td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            <OutlineActionButton
+                              icon={PencilLine}
+                              tone="green"
+                              onClick={() => onNavigate?.("edit-hari-libur", { holidayId: h.id })}
+                            >
+                              Edit
+                            </OutlineActionButton>
+                            <OutlineActionButton
+                              icon={Trash2}
+                              tone="red"
+                              onClick={() => setShowDelete(h.id)}
+                            >
+                              Hapus
+                            </OutlineActionButton>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {holidays.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-3 text-center text-slate-500">
+                          Tidak ada data hari libur
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </CardBody>
+          </Card>
+        </>
+      )}
     </div>
   );
 }
 
 /* =============== Tambah/Edit Hari Libur =============== */
 
-export function HariLiburForm({ mode }: { mode: "tambah" | "edit" }) {
+export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" | "edit"; onNavigate?: (s: ScreenId, extras?: { holidayId?: string }) => void; holidayId?: string }) {
   const [showSuccess, setShowSuccess] = React.useState(false);
-  const isEdit = mode === "edit";
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const isEdit = mode === "edit" && holidayId;
+
+  // Form state
+  const [nama, setNama] = React.useState('');
+  const [jenis, setJenis] = React.useState<'rutin' | 'nasional' | 'khusus'>('nasional');
+  const [tanggalMulai, setTanggalMulai] = React.useState('');
+  const [tanggalSelesai, setTanggalSelesai] = React.useState('');
+  const [keterangan, setKeterangan] = React.useState('');
+
+  // Fetch holiday data when editing
+  React.useEffect(() => {
+    if (mode === "edit" && holidayId) {
+      let cancelled = false;
+      setLoading(true);
+      holidayApi
+        .getById(holidayId)
+        .then((holiday) => {
+          if (cancelled || !holiday) return;
+          setNama(holiday.nama || "");
+          setJenis(holiday.jenis || "nasional");
+          setKeterangan(holiday.keterangan || "");
+          if (holiday.tanggalMulai) {
+            const date = new Date(holiday.tanggalMulai);
+            setTanggalMulai(date.toISOString().split("T")[0]);
+          }
+          if (holiday.tanggalSelesai) {
+            const date = new Date(holiday.tanggalSelesai);
+            setTanggalSelesai(date.toISOString().split("T")[0]);
+          }
+        })
+        .catch((err: any) => {
+          console.error("Gagal memuat data hari libur:", err);
+          if (!cancelled) {
+            setError(err?.message || "Gagal memuat data hari libur.");
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [mode, holidayId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      if (isEdit) {
+        // Update existing holiday
+        await holidayApi.update(holidayId!, {
+          nama,
+          jenis,
+          tanggalMulai: new Date(tanggalMulai),
+          tanggalSelesai: new Date(tanggalSelesai),
+          keterangan,
+        });
+      } else {
+        await holidayApi.create({
+          nama,
+          jenis,
+          tanggalMulai: new Date(tanggalMulai),
+          tanggalSelesai: new Date(tanggalSelesai),
+          keterangan,
+        });
+      }
+      setShowSuccess(true);
+    } catch (err: any) {
+      setError(err.message || 'Gagal menyimpan hari libur');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
       {showSuccess && (
-        <Modal onClose={() => setShowSuccess(false)}>
+        <Modal onClose={() => {
+          setShowSuccess(false);
+          onNavigate?.("manajemen-hari-libur");
+        }}>
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-9 w-9 text-emerald-600" />
@@ -206,13 +359,22 @@ export function HariLiburForm({ mode }: { mode: "tambah" | "edit" }) {
               {isEdit ? "Hari Libur Diperbarui!" : "Hari Libur Ditambahkan!"}
             </h3>
             <button
-              onClick={() => setShowSuccess(false)}
+              onClick={() => {
+                setShowSuccess(false);
+                onNavigate?.("manajemen-hari-libur");
+              }}
               className="mt-5 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
             >
               Selesai
             </button>
           </div>
         </Modal>
+      )}
+
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
       )}
 
       <div className="mx-auto max-w-2xl">
@@ -223,17 +385,12 @@ export function HariLiburForm({ mode }: { mode: "tambah" | "edit" }) {
             iconColor="blue"
           />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-5"
-            >
+            <form onSubmit={handleSubmit} className="space-y-5">
               <Field label="Nama Hari Libur" required>
                 <TextInput
                   icon={CalendarRange}
-                  defaultValue={isEdit ? "Hari Raya Idul Fitri 1447 H" : ""}
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
                   placeholder="Contoh: Hari Raya Idul Fitri"
                   required
                 />
@@ -242,8 +399,8 @@ export function HariLiburForm({ mode }: { mode: "tambah" | "edit" }) {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Jenis Libur" required>
                   <SelectInput
-                    placeholder="Pilih jenis"
-                    defaultValue={isEdit ? "nasional" : ""}
+                    value={jenis}
+                    onChange={(e) => setJenis(e.target.value as any)}
                     options={[
                       { value: "rutin", label: "Rutin (Setiap pekan)" },
                       { value: "nasional", label: "Nasional" },
@@ -251,15 +408,20 @@ export function HariLiburForm({ mode }: { mode: "tambah" | "edit" }) {
                     ]}
                   />
                 </Field>
-                <Field label="Tanggal" required hint="Untuk rutin: pilih hari dalam minggu">
-                  <TextInput icon={CalendarDays} type="date" defaultValue={isEdit ? "2026-03-20" : ""} required />
+                <Field label="Tanggal Mulai" required>
+                  <TextInput icon={CalendarDays} type="date" value={tanggalMulai} onChange={(e) => setTanggalMulai(e.target.value)} required />
                 </Field>
               </div>
+
+              <Field label="Tanggal Selesai" required hint="Untuk rutin: pilih hari dalam minggu">
+                <TextInput icon={CalendarDays} type="date" value={tanggalSelesai} onChange={(e) => setTanggalSelesai(e.target.value)} required />
+              </Field>
 
               <Field label="Keterangan" hint="Opsional">
                 <TextArea
                   rows={3}
-                  defaultValue={isEdit ? "Libur nasional" : ""}
+                  value={keterangan}
+                  onChange={(e) => setKeterangan(e.target.value)}
                   placeholder="Tambahkan keterangan hari libur..."
                 />
               </Field>
@@ -268,11 +430,12 @@ export function HariLiburForm({ mode }: { mode: "tambah" | "edit" }) {
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  onClick={() => onNavigate?.("manajemen-hari-libur")}
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
-                  {isEdit ? "Simpan Perubahan" : "Tambah Hari Libur"}
+                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto" disabled={loading}>
+                  {loading ? "Menyimpan..." : (isEdit ? "Simpan Perubahan" : "Tambah Hari Libur")}
                 </PrimaryButton>
               </div>
             </form>
@@ -754,84 +917,347 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
 
 /* =============== Daftar Jadwal Kerja =============== */
 
-export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
+export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, extras?: { scheduleId?: string }) => void }) {
+  const [schedules, setSchedules] = React.useState<any[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [employeeList, setEmployeeList] = React.useState<any[]>([]);
+  const [showDeleteModal, setShowDeleteModal] = React.useState<string | null>(null);
+
+  const fetchSchedules = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await scheduleApi.getAll();
+      setSchedules(result.data || []);
+    } catch (err: any) {
+      setError(err.message || 'Gagal memuat data jadwal kerja');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchEmployees = async () => {
+    try {
+      const result = await employeeApi.getAll();
+      setEmployeeList(result.data || []);
+    } catch (err: any) {
+      // fallback to empty list
+    }
+  };
+
+  const getEmployeeInfo = (schedule: any) => {
+    // First check if schedule has employee data included (from API with include)
+    if (schedule.employee) {
+      return {
+        nama: schedule.employee.name || '-',
+        nip: schedule.employee.nip || '-',
+        jabatan: schedule.employee.jabatan || '-',
+      };
+    }
+    // Otherwise lookup from employee list
+    if (schedule.employeeId) {
+      const emp = employeeList.find(e => e.id === schedule.employeeId);
+      return emp || { nama: schedule.namaJadwal || 'Unknown', nip: '-', jabatan: '-' };
+    }
+    return { nama: schedule.namaJadwal || 'Default Schedule', nip: '-', jabatan: 'Default' };
+  };
+
+  const handleDelete = async (scheduleId: string) => {
+    try {
+      await scheduleApi.delete(scheduleId);
+      fetchSchedules();
+      setShowDeleteModal(null);
+    } catch (err: any) {
+      setError(err.message || 'Gagal menghapus jadwal kerja');
+    }
+  };
+
+  React.useEffect(() => {
+    fetchSchedules();
+    fetchEmployees();
+  }, []);
+
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader
-          title="Daftar Jadwal Kerja Karyawan"
-          icon={Clock}
-          iconColor="blue"
-          action={
-            <button
-              onClick={() => onNavigate?.("tambah-jadwal-kerja")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Jadwal
-            </button>
-          }
-        />
-        <CardBody className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
-                  <th className="px-3 py-2.5">No</th>
-                  <th className="px-3 py-2.5">Nama</th>
-                  <th className="px-3 py-2.5">NIP</th>
-                  <th className="px-3 py-2.5">Jabatan</th>
-                  <th className="px-3 py-2.5">Jam Masuk</th>
-                  <th className="px-3 py-2.5">Jam Pulang</th>
-                  <th className="px-3 py-2.5">Hari Kerja</th>
-                  <th className="px-3 py-2.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {JADWAL_KERJA.map((j, i) => (
-                  <tr key={j.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                    <td className="px-3 py-3 font-bold text-slate-900">{j.nama}</td>
-                    <td className="px-3 py-3 text-slate-600">{j.nip}</td>
-                    <td className="px-3 py-3 text-slate-600">{j.jabatan}</td>
-                    <td className="px-3 py-3 font-medium text-slate-700">{j.jamMasuk}</td>
-                    <td className="px-3 py-3 font-medium text-slate-700">{j.jamPulang}</td>
-                    <td className="px-3 py-3 text-slate-600">{j.hariKerja}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        <OutlineActionButton icon={PencilLine} tone="green">
-                          Edit
-                        </OutlineActionButton>
-                      </div>
-                    </td>
+      {loading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && (
+        <Card>
+          <CardHeader
+            title="Daftar Jadwal Kerja Karyawan"
+            icon={Clock}
+            iconColor="blue"
+            action={
+              <button
+                onClick={() => onNavigate?.("tambah-jadwal-kerja")}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                Tambah Jadwal
+              </button>
+            }
+          />
+          <CardBody className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                    <th className="px-3 py-2.5">No</th>
+                    <th className="px-3 py-2.5">Nama</th>
+                    <th className="px-3 py-2.5">NIP</th>
+                    <th className="px-3 py-2.5">Jabatan</th>
+                    <th className="px-3 py-2.5">Jam Masuk</th>
+                    <th className="px-3 py-2.5">Jam Pulang</th>
+                    <th className="px-3 py-2.5">Hari Kerja</th>
+                    <th className="px-3 py-2.5 text-right">Aksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {schedules.map((j, i) => {
+                    // Get employee data from single employee relation
+                    const emp = j.employee || { name: '-', nip: '-', jabatan: '-' };
+                    
+                    return (
+                      <tr key={j.id} className="hover:bg-slate-50">
+                        <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
+                        <td className="px-3 py-3 font-bold text-slate-900">{emp.name || '-'}</td>
+                        <td className="px-3 py-3 text-slate-600">{emp.nip || '-'}</td>
+                        <td className="px-3 py-3 text-slate-600">{emp.jabatan || '-'}</td>
+                        <td className="px-3 py-3 font-medium text-slate-700">{j.jamMasuk}</td>
+                        <td className="px-3 py-3 font-medium text-slate-700">{j.jamPulang}</td>
+                        <td className="px-3 py-3 text-slate-600">{j.hariKerja || '-'}</td>
+                        <td className="px-3 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            <OutlineActionButton icon={PencilLine} tone="green" onClick={() => onNavigate?.("edit-jadwal-kerja", { scheduleId: j.id })}>
+                              Edit
+                            </OutlineActionButton>
+                            <OutlineActionButton
+                              icon={Trash2}
+                              tone="red"
+                              onClick={() => setShowDeleteModal(j.id)}
+                              className="ml-2"
+                            >
+                              Hapus
+                            </OutlineActionButton>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {schedules.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="px-3 py-3 text-center text-slate-500">
+                        Tidak ada data jadwal kerja
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardBody>
+        </Card>
+      )}
+      {showDeleteModal && (
+        <Modal onClose={() => setShowDeleteModal(null)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <Trash2 className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Yakin hapus jadwal kerja ini?
+            </h3>
+            <p className="mt-2 text-sm text-slate-500">
+              Aksi ini tidak dapat dibatalkan.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+              <button
+                onClick={() => setShowDeleteModal(null)}
+                className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                onClick={async () => {
+                  const schedule = schedules.find(s => s.id === showDeleteModal);
+                  if (schedule) {
+                    try {
+                      await scheduleApi.delete(schedule.id);
+                      fetchSchedules();
+                    } catch (err: any) {
+                      setError(err.message || 'Gagal menghapus jadwal kerja');
+                    }
+                  }
+                  setShowDeleteModal(null);
+                }}
+                className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+              >
+                Hapus
+              </button>
+            </div>
           </div>
-        </CardBody>
-      </Card>
+        </Modal>
+      )}
     </div>
   );
 }
 
-export function JadwalKerjaForm({ mode }: { mode: "tambah" | "default" }) {
+export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tambah" | "default" | "edit"; onNavigate?: (s: ScreenId) => void; scheduleId?: string }) {
   const [showSuccess, setShowSuccess] = React.useState(false);
+  const [submitLoading, setSubmitLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [isEdit, setIsEdit] = React.useState(mode === "edit" || !!scheduleId);
   const isDefault = mode === "default";
+
+  // Form state
+  const [employees, setEmployees] = React.useState<{ id: string; nama: string; nip: string }[]>([]);
+  const [selectedEmployee, setSelectedEmployee] = React.useState<string>('');
+  const [namaJadwal, setNamaJadwal] = React.useState('');
+  const [jamMasuk, setJamMasuk] = React.useState('08:00');
+  const [jamPulang, setJamPulang] = React.useState('17:00');
+  const [hariKerja, setHariKerja] = React.useState('Senin - Jumat');
+  const [toleransiTerlambat, setToleransiTerlambat] = React.useState(15);
+  const [checkedHari, setCheckedHari] = React.useState<{ [key: number]: boolean }>({
+    1: true, 2: true, 3: true, 4: true, 5: true, 6: false, 7: false,
+  });
+
+  // Fetch employees from API
+  React.useEffect(() => {
+    const fetchEmployees = async () => {
+      try {
+        const result = await employeeApi.getAll();
+        setEmployees(result.data?.map((e: any) => ({
+          id: e.id,
+          nama: e.name || e.nama || '-',
+          nip: e.nip || '-',
+        })) || []);
+      } catch (err: any) {
+        setError(err.message || 'Gagal memuat data karyawan');
+      }
+    };
+    if (!isDefault) {
+      fetchEmployees();
+    }
+  }, [isDefault]);
+
+  // Fetch schedule for editing (with loading state)
+  React.useEffect(() => {
+    if (isEdit && scheduleId) {
+      scheduleApi.getById(scheduleId).then((schedule: any) => {
+        if (schedule) {
+          setNamaJadwal(schedule.namaJadwal || '');
+          setJamMasuk(schedule.jamMasuk || '08:00');
+          setJamPulang(schedule.jamPulang || '17:00');
+          setHariKerja(schedule.hariKerja || 'Senin - Jumat');
+          setToleransiTerlambat(schedule.toleransiTerlambat || 15);
+          // Get employee ID from schedule.employee
+          setSelectedEmployee(schedule.employee?.id || schedule.employeeId || '');
+          // Set checked hari based on hariKerja
+          const hariParts = schedule.hariKerja?.split(' - ') || ['Senin', 'Jumat'];
+          const hariMap: { [key: string]: number } = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6, 'Minggu': 7 };
+          const newChecked = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false };
+          hariParts.forEach((hari: string) => {
+            const dayIndex = hariMap[hari];
+            if (dayIndex) newChecked[dayIndex] = true;
+          });
+          setCheckedHari(newChecked);
+        }
+      }).catch((err: any) => {
+        setError(err.message || 'Gagal memuat data jadwal kerja');
+      });
+    }
+  }, [isEdit, scheduleId]);
+
+  // Sync hariKerja display with checkedHari
+  React.useEffect(() => {
+    const hariNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const activeDays = Object.entries(checkedHari)
+      .filter(([_, v]) => v)
+      .map(([k]) => hariNames[parseInt(k) - 1]);
+    setHariKerja(activeDays.join(' - ') || 'Senin - Jumat');
+  }, [checkedHari]);
+
+  const handleHariChange = (dayIndex: number) => {
+    setCheckedHari((prev) => ({
+      ...prev,
+      [dayIndex]: !prev[dayIndex],
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitLoading(true);
+    setError(null);
+
+    try {
+      if (isDefault) {
+        // Set default schedule (using hardcoded ID for now, would need to fetch)
+        await scheduleApi.setDefault('default-schedule-id', true);
+      } else if (isEdit && scheduleId) {
+        // Edit existing schedule
+        await scheduleApi.update(scheduleId, {
+          namaJadwal,
+          jamMasuk,
+          jamPulang,
+          hariKerja,
+          toleransiTerlambat,
+          employeeId: selectedEmployee || undefined,
+        });
+      } else {
+        if (!selectedEmployee || !namaJadwal.trim()) {
+          throw new Error('Nama jadwal dan karyawan harus diisi');
+        }
+
+        await scheduleApi.create({
+          employeeId: selectedEmployee,
+          namaJadwal,
+          jamMasuk,
+          jamPulang,
+          hariKerja,
+          toleransiTerlambat,
+        });
+      }
+      setShowSuccess(true);
+    } catch (err: any) {
+      setError(err.message || 'Gagal menyimpan jadwal kerja');
+    } finally {
+      setSubmitLoading(false);
+    }
+  };
+
+  const handleHariClick = (hariIndex: number) => {
+    handleHariChange(hariIndex);
+  };
 
   return (
     <div className="space-y-6">
       {showSuccess && (
-        <Modal onClose={() => setShowSuccess(false)}>
+        <Modal onClose={() => {
+          setShowSuccess(false);
+          onNavigate?.('daftar-jadwal-kerja');
+        }}>
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-9 w-9 text-emerald-600" />
             </div>
             <h3 className="mt-4 text-xl font-extrabold text-slate-900">
-              {isDefault ? "Jadwal Default Disimpan!" : "Jadwal Kerja Disimpan!"}
+              {isDefault ? "Jadwal Default Disimpan!" : (isEdit ? "Jadwal Kerja Diperbarui!" : "Jadwal Kerja Disimpan!")}
             </h3>
             <button
-              onClick={() => setShowSuccess(false)}
+              onClick={() => {
+                setShowSuccess(false);
+                onNavigate?.('daftar-jadwal-kerja');
+              }}
               className="mt-5 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
             >
               Selesai
@@ -840,39 +1266,56 @@ export function JadwalKerjaForm({ mode }: { mode: "tambah" | "default" }) {
         </Modal>
       )}
 
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
       <div className="mx-auto max-w-2xl">
         <Card>
           <CardHeader
-            title={isDefault ? "Jadwal Kerja Default Global" : "Tambah Jadwal Kerja"}
+            title={isDefault ? "Set Default Schedule" : (isEdit ? "Edit Jadwal Kerja" : "Tambah Jadwal Kerja")}
             icon={Clock}
             iconColor="blue"
           />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-5"
-            >
+            <form onSubmit={handleSubmit} className="space-y-5">
               {!isDefault && (
-                <Field label="Nama Karyawan" required>
-                  <SelectInput
-                    placeholder="Pilih karyawan"
-                    options={[
-                      { value: "1", label: "Arif Fatoni - YAM-0001" },
-                      { value: "2", label: "Naila Nasywa - YAM-0002" },
-                    ]}
-                  />
-                </Field>
+                <>
+                  <Field label="Nama Jadwal" required>
+                    <TextInput
+                      icon={User}
+                      value={namaJadwal}
+                      onChange={(e) => setNamaJadwal(e.target.value)}
+                      placeholder="Contoh: Jadwal Reguler"
+                      required
+                    />
+                  </Field>
+
+                  <Field label="Karyawan" required>
+                    <SelectInput
+                      value={selectedEmployee}
+                      onChange={(e) => setSelectedEmployee(e.target.value)}
+                      placeholder="Pilih karyawan"
+                      options={
+                        employees.map(emp => ({
+                          value: emp.id,
+                          label: `${emp.nama} - ${emp.nip}`,
+                        }))
+                      }
+                      required
+                    />
+                  </Field>
+                </>
               )}
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Jam Masuk" required>
-                  <TextInput icon={Clock} type="time" defaultValue="08:00" required />
+                  <TextInput icon={Clock} type="time" value={jamMasuk} onChange={(e) => setJamMasuk(e.target.value)} required />
                 </Field>
                 <Field label="Jam Pulang" required>
-                  <TextInput icon={Clock} type="time" defaultValue="17:00" required />
+                  <TextInput icon={Clock} type="time" value={jamPulang} onChange={(e) => setJamPulang(e.target.value)} required />
                 </Field>
               </div>
 
@@ -887,21 +1330,26 @@ export function JadwalKerjaForm({ mode }: { mode: "tambah" | "default" }) {
               ) : (
                 <Field label="Hari Kerja" required>
                   <div className="grid grid-cols-7 gap-1.5">
-                    {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((h, i) => (
+                    {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((h, i) => (
                       <button
                         key={h}
                         type="button"
+                        onClick={() => handleHariClick(i + 1)}
                         className={cn(
-                          "flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition-colors",
-                          i < 5
-                            ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                            : "border-slate-200 bg-white text-slate-500",
+                          'flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition-colors',
+                          checkedHari[i + 1]
+                            ? 'bg-emerald-500 text-white border-emerald-500'
+                            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
                         )}
                       >
                         {h}
                       </button>
                     ))}
                   </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Pilih: {Object.entries(checkedHari).filter(([_, v]) => v).map(([k]) => ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][parseInt(k) - 1]).join(', ') || 'Tidak ada hari'}
+                  </p>
+                  <p className="text-xs text-slate-400">Hari kerja: {hariKerja}</p>
                 </Field>
               )}
 
@@ -909,11 +1357,12 @@ export function JadwalKerjaForm({ mode }: { mode: "tambah" | "default" }) {
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  onClick={() => onNavigate?.('daftar-jadwal-kerja')}
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
-                  Simpan
+                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto" disabled={submitLoading}>
+                  {submitLoading ? 'Menyimpan...' : 'Simpan'}
                 </PrimaryButton>
               </div>
             </form>

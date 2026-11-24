@@ -41,8 +41,6 @@ import { cn } from "@/lib/utils";
 /* =============== Monitoring Absensi =============== */
 
 export function MonitoringAbsensi() {
-  const [filter, setFilter] = React.useState("all");
-
   const stats = [
     { label: "Total Karyawan", value: 72, icon: Users, tone: "blue" as const },
     { label: "Hadir Hari Ini", value: 58, icon: CheckCircle2, tone: "green" as const, pill: "(80%)" },
@@ -90,31 +88,6 @@ export function MonitoringAbsensi() {
               />
             </div>
             <BlueButton icon={Search}>Tampilkan</BlueButton>
-          </div>
-          {/* Quick filters */}
-          <div className="mt-4 flex flex-wrap gap-2">
-            {["all", "sudah-absen", "belum-absen", "terlambat", "sudah-pulang"].map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={cn(
-                  "rounded-full px-3 py-1 text-xs font-bold transition-colors",
-                  filter === f
-                    ? "bg-blue-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200",
-                )}
-              >
-                {f === "all"
-                  ? "Semua"
-                  : f === "sudah-absen"
-                    ? "Sudah Absen Masuk"
-                    : f === "belum-absen"
-                      ? "Belum Absen"
-                      : f === "terlambat"
-                        ? "Terlambat"
-                        : "Sudah Pulang"}
-              </button>
-            ))}
           </div>
         </CardBody>
       </Card>
@@ -431,7 +404,30 @@ export function PersetujuanPengajuan() {
 
 export function KoreksiAbsensi() {
   const [showSuccess, setShowSuccess] = React.useState(false);
-  const [koreksiType, setKoreksiType] = React.useState("lupa-masuk");
+  const [koreksiType, setKoreksiType] = React.useState("koreksi-masuk");
+  const [waktuKoreksi, setWaktuKoreksi] = React.useState({
+    masuk: "08:00",
+    pulang: "17:00",
+    masukLembur: "",
+    pulangLembur: "",
+  });
+
+  // Pemetaan jenis koreksi ke field waktu yang harus ditampilkan.
+  // - Waktu Masuk muncul pada: koreksi-masuk & koreksi-keduanya
+  // - Waktu Pulang muncul pada: koreksi-pulang & koreksi-keduanya
+  // - Waktu Masuk Lembur muncul pada: koreksi-masuk-lembur & koreksi-lembur-keduanya
+  // - Waktu Pulang Lembur muncul pada: koreksi-pulang-lembur & koreksi-lembur-keduanya
+  const tampilkanWaktuMasuk = ["koreksi-masuk", "koreksi-keduanya"].includes(koreksiType);
+  const tampilkanWaktuPulang = ["koreksi-pulang", "koreksi-keduanya"].includes(koreksiType);
+  const tampilkanWaktuMasukLembur = ["koreksi-masuk-lembur", "koreksi-lembur-keduanya"].includes(koreksiType);
+  const tampilkanWaktuPulangLembur = ["koreksi-pulang-lembur", "koreksi-lembur-keduanya"].includes(koreksiType);
+
+  const handleJenisKoreksiChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    setKoreksiType(event.target.value);
+    // Kosongkan nilai waktu sebelumnya agar nilai dari jenis koreksi lama
+    // tidak ikut tersimpan ketika Admin mengganti jenis koreksi.
+    setWaktuKoreksi({ masuk: "", pulang: "", masukLembur: "", pulangLembur: "" });
+  };
 
   return (
     <div className="space-y-6">
@@ -498,35 +494,76 @@ export function KoreksiAbsensi() {
                 </Field>
                 <Field label="Jenis Koreksi" required>
                   <SelectInput
-                    defaultValue="lupa-masuk"
+                    value={koreksiType}
+                    onChange={handleJenisKoreksiChange}
                     options={[
-                      { value: "lupa-masuk", label: "Lupa Absen Masuk" },
-                      { value: "lupa-pulang", label: "Lupa Absen Pulang" },
-                      { value: "lupa-keduanya", label: "Lupa Keduanya" },
-                      { value: "lupa-masuk-lembur", label: "Lupa Absen Masuk Lembur" },
-                      { value: "lupa-pulang-lembur", label: "Lupa Absen Pulang Lembur" },
-                      { value: "penyesuaian-masuk", label: "Penyesuaian Jam Masuk" },
-                      { value: "penyesuaian-pulang", label: "Penyesuaian Jam Pulang" },
-                      { value: "dinas-luar-kota", label: "Dinas di Luar kota" },
+                      { value: "koreksi-masuk", label: "Koreksi Absen Masuk" },
+                      { value: "koreksi-pulang", label: "Koreksi Absen Pulang" },
+                      { value: "koreksi-keduanya", label: "Koreksi Absen Keduanya" },
+                      { value: "koreksi-masuk-lembur", label: "Koreksi Absen Masuk Lembur" },
+                      { value: "koreksi-pulang-lembur", label: "Koreksi Absen Pulang Lembur" },
+                      { value: "koreksi-lembur-keduanya", label: "Koreksi Absen Lembur Keduanya" },
                     ]}
                   />
                 </Field>
               </div>
 
-              {/* Conditional time fields based on type */}
+              {/* Field waktu ditampilkan sesuai Jenis Koreksi yang dipilih. */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {(koreksiType === "lupa-masuk" ||
-                  koreksiType === "lupa-keduanya" ||
-                  koreksiType === "penyesuaian-masuk") && (
+                {tampilkanWaktuMasuk && (
                   <Field label="Waktu Masuk Seharusnya" required>
-                    <TextInput icon={Clock} type="time" defaultValue="08:00" />
+                    <TextInput
+                      icon={Clock}
+                      type="time"
+                      name="waktuMasukSeharusnya"
+                      value={waktuKoreksi.masuk}
+                      onChange={(event) =>
+                        setWaktuKoreksi((prev) => ({ ...prev, masuk: event.target.value }))
+                      }
+                      required
+                    />
                   </Field>
                 )}
-                {(koreksiType === "lupa-pulang" ||
-                  koreksiType === "lupa-keduanya" ||
-                  koreksiType === "penyesuaian-pulang") && (
+                {tampilkanWaktuPulang && (
                   <Field label="Waktu Pulang Seharusnya" required>
-                    <TextInput icon={Clock} type="time" defaultValue="17:00" />
+                    <TextInput
+                      icon={Clock}
+                      type="time"
+                      name="waktuPulangSeharusnya"
+                      value={waktuKoreksi.pulang}
+                      onChange={(event) =>
+                        setWaktuKoreksi((prev) => ({ ...prev, pulang: event.target.value }))
+                      }
+                      required
+                    />
+                  </Field>
+                )}
+                {tampilkanWaktuMasukLembur && (
+                  <Field label="Waktu Masuk Lembur Seharusnya" required>
+                    <TextInput
+                      icon={Clock}
+                      type="time"
+                      name="waktuMasukLemburSeharusnya"
+                      value={waktuKoreksi.masukLembur}
+                      onChange={(event) =>
+                        setWaktuKoreksi((prev) => ({ ...prev, masukLembur: event.target.value }))
+                      }
+                      required
+                    />
+                  </Field>
+                )}
+                {tampilkanWaktuPulangLembur && (
+                  <Field label="Waktu Pulang Lembur Seharusnya" required>
+                    <TextInput
+                      icon={Clock}
+                      type="time"
+                      name="waktuPulangLemburSeharusnya"
+                      value={waktuKoreksi.pulangLembur}
+                      onChange={(event) =>
+                        setWaktuKoreksi((prev) => ({ ...prev, pulangLembur: event.target.value }))
+                      }
+                      required
+                    />
                   </Field>
                 )}
               </div>

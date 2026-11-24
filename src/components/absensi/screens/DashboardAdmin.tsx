@@ -49,11 +49,11 @@ export function DashboardAdmin({
           </div>
           <div>
             <h2 className="text-xl font-extrabold text-slate-900 sm:text-2xl">
-              Selamat Datang, Admin Pusat
+              Selamat Datang, Admin
             </h2>
             <p className="text-sm text-slate-600">
-              Kelola, pantau, dan analisis aktivitas kehadiran seluruh karyawan
-              Yayasan Al-Maghfirah.
+              Kelola, pantau, dan analisis aktivitas kehadiran seluruh karyawan <br />
+              <strong>Yayasan Al-Maghfirah</strong>.
             </p>
           </div>
         </div>
@@ -61,7 +61,7 @@ export function DashboardAdmin({
       </div>
 
       {/* KPI cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         <KpiCard label="Total Karyawan" value={72} icon={Users} tone="blue" />
         <KpiCard label="Hadir Hari Ini" value={58} icon={CheckCircle2} tone="green" highlight />
         <KpiCard label="Terlambat" value={6} icon={Clock} tone="amber" />
@@ -134,8 +134,7 @@ export function DashboardAdmin({
           <CardBody>
             <DonutChart />
             <div className="mt-4 flex items-center justify-between text-xs">
-              <span className="text-slate-500">Total Tercatat: 72 Karyawan</span>
-              <span className="font-bold text-emerald-700">Tingkat Disiplin Tinggi</span>
+              
             </div>
           </CardBody>
         </Card>
@@ -374,7 +373,8 @@ function DonutChart() {
   });
 
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-6">
+    <div className="flex w-full flex-col items-center gap-5">
+
       <div className="relative">
         <svg width="150" height="150" viewBox="0 0 150 150">
           {arcs.map((a, i) => (
@@ -398,15 +398,19 @@ function DonutChart() {
           <span className="text-xs font-bold text-slate-500">Hadir</span>
         </div>
       </div>
-      <ul className="space-y-2 text-sm">
+      <ul className="w-full max-w-[280px] space-y-3 text-sm">
         {segments.map((s) => (
-          <li key={s.label} className="flex items-center gap-2">
+          <li key={s.label} className="flex w-full items-center gap-2">
             <span
-              className="h-2.5 w-2.5 rounded-full"
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: s.color }}
             />
-            <span className="font-semibold text-slate-700">{s.label}</span>
-            <span className="ml-auto font-bold text-slate-900">{s.value}%</span>
+            <span className="min-w-0 flex-1 font-semibold text-slate-700">
+              {s.label}
+            </span>
+            <span className="shrink-0 font-bold tabular-nums text-slate-900">
+              {s.value}%
+            </span>
           </li>
         ))}
       </ul>

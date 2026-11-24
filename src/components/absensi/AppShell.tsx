@@ -12,10 +12,12 @@ interface AppShellProps {
   activeScreen: ScreenId;
   userName: string;
   userRoleLabel: string;
-  onNavigate: (s: ScreenId) => void;
+  onNavigate: (s: ScreenId, extras?: { employeeId?: string; holidayId?: string; scheduleId?: string; locationId?: string }) => void;
   onLogout: () => void;
-  onToggleRole: () => void;
   children: React.ReactNode;
+  editingEmployeeId: string | null;
+  editingScheduleId: string | null;
+  editingHolidayId: string | null;
 }
 
 export function AppShell({
@@ -25,8 +27,10 @@ export function AppShell({
   userRoleLabel,
   onNavigate,
   onLogout,
-  onToggleRole,
   children,
+  editingEmployeeId,
+  editingScheduleId,
+  editingHolidayId,
 }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);
@@ -98,7 +102,6 @@ export function AppShell({
             userName={userName}
             userRole={userRoleLabel}
             onOpenMobileSidebar={() => setMobileOpen(true)}
-            onToggleRole={onToggleRole}
           />
           <main className="flex flex-1 flex-col overflow-y-auto">
             <div className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
