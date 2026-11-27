@@ -4,7 +4,7 @@ import { db } from '@/lib/db';
 export async function GET(request: NextRequest) {
   try {
     // Test database connection
-    const employees = await db.employee.findMany({ take: 5 });
+    const employees = await db.employees.findMany({ take: 5 });
     return NextResponse.json({
       message: 'API test successful',
       employeesCount: employees.length,

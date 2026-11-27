@@ -318,12 +318,22 @@ export function BlueButton({
   children,
   className,
   icon: Icon,
+  variant = "solid",
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: LucideIcon }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon?: LucideIcon;
+  variant?: "solid" | "outline";
+}) {
+  const variantClasses = variant === "outline"
+    ? "border border-blue-200 bg-white text-blue-600 hover:bg-blue-50"
+    : "bg-blue-600 text-white hover:bg-blue-700";
+  
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2",
+        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold shadow-sm transition-all",
+        variant === "solid" ? "focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" : "disabled:opacity-50",
+        variantClasses,
         className,
       )}
       {...props}

@@ -8,20 +8,18 @@ export const createHolidaySchema = z.object({
   nama: z.string()
     .min(1, 'Nama hari libur tidak boleh kosong')
     .max(100, 'Nama hari libur terlalu panjang'),
-  tanggalMulai: z.coerce.date({
-    required_error: 'Tanggal mulai harus diisi',
-    invalid_type_error: 'Tanggal mulai tidak valid',
-  }),
-  tanggalSelesai: z.coerce.date({
-    required_error: 'Tanggal selesai harus diisi',
-    invalid_type_error: 'Tanggal selesai tidak valid',
-  }),
+  tanggalMulai: z.string()
+    .min(1, 'Tanggal mulai harus diisi')
+    .transform((val) => new Date(val)),
+  tanggalSelesai: z.string()
+    .min(1, 'Tanggal selesai harus diisi')
+    .transform((val) => new Date(val)),
   jenis: z.enum(HOLIDAY_JENIS_OPTIONS),
   keterangan: z.string()
     .max(500, 'Keterangan terlalu panjang')
     .optional(),
 }).refine(
-  (data) => data.tanggalMulai <= data.tanggalSelesai,
+  (data) => data.tanggalMulai instanceof Date && data.tanggalSelesai instanceof Date && data.tanggalMulai <= data.tanggalSelesai,
   { message: 'Tanggal mulai tidak boleh lebih dari tanggal selesai' }
 );
 

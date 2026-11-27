@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     if (error.name === 'ZodError') {
       return NextResponse.json(
-        { error: error.errors.map((e: any) => e.message).join(', ') },
+        { error: error.issues.map((e: any) => e.message).join(', ') },
         { status: 400 }
       );
     }

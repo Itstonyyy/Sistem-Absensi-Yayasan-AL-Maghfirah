@@ -8,9 +8,8 @@ import {
   getAllWorkSchedules as getAllSchedulesService,
   createWorkSchedule as createWorkScheduleService,
   getDefaultWorkSchedule as getDefaultScheduleService,
-  getHolidaysStats,
 } from '@/services/schedule.service';
-import { getHolidaysStats as getHolidayStatsService } from '@/services/holiday.service';
+import { getHolidayStats as getHolidayStatsService } from '@/services/holiday.service';
 
 /**
  * GET /api/admin/schedules

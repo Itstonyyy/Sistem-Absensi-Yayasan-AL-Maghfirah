@@ -9,6 +9,8 @@ export interface AuthResult {
     email: string;
     role: 'admin' | 'karyawan';
     name: string;
+    nip?: string;
+    jabatan?: string;
   };
   error?: string;
 }
@@ -62,6 +64,8 @@ export async function authenticate(
       email: user.email,
       role: user.role as 'admin' | 'karyawan',
       name: user.name,
+      nip: user.nip,
+      jabatan: user.jabatan,
     },
   };
 }

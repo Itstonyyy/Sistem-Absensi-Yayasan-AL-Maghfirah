@@ -1,11 +1,24 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { login, getUserById, changePassword, clearLoginAttempts } from './auth.service';
-import { db } from '@/lib/db';
 import * as auth from '@/lib/auth';
+import { db } from '@/lib/db';
 
-// Mock dependencies
-vi.mock('@/lib/db');
-vi.mock('@/lib/auth');
+// Mock dependencies before imports are resolved
+vi.mock('@/lib/db', () => ({
+  db: {
+    employee: {
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+    },
+  },
+}));
+
+vi.mock('@/lib/auth', () => ({
+  verifyPassword: vi.fn(),
+  generateToken: vi.fn(),
+  hashPassword: vi.fn(),
+}));
 
 describe('Auth Service', () => {
   beforeEach(() => {
@@ -31,9 +44,9 @@ describe('Auth Service', () => {
         jabatan: 'Administrator',
       };
 
-      vi.spyOn(db.employee, 'findFirst').mockResolvedValue(mockEmployee as any);
-      vi.spyOn(auth, 'verifyPassword').mockResolvedValue(true);
-      vi.spyOn(auth, 'generateToken').mockReturnValue('mock-token');
+      (db.employees.findFirst as any).mockResolvedValue(mockEmployee as any);
+      (auth.verifyPassword as any).mockResolvedValue(true);
+      (auth.generateToken as any).mockReturnValue('mock-token');
 
       const result = await login({
         identifier: 'admin@example.com',
@@ -58,8 +71,8 @@ describe('Auth Service', () => {
         jabatan: 'Staf Program',
       };
 
-      vi.spyOn(db.employee, 'findFirst').mockResolvedValue(mockEmployee as any);
-      vi.spyOn(auth, 'verifyPassword').mockResolvedValue(false);
+      (db.employees.findFirst as any).mockResolvedValue(mockEmployee as any);
+      (auth.verifyPassword as any).mockResolvedValue(false);
 
       await expect(login({
         identifier: 'user@example.com',
@@ -80,7 +93,7 @@ describe('Auth Service', () => {
         jabatan: 'Staf Program',
       };
 
-      vi.spyOn(db.employee, 'findFirst').mockResolvedValue(mockEmployee as any);
+      (db.employees.findFirst as any).mockResolvedValue(mockEmployee as any);
 
       await expect(login({
         identifier: 'inactive@example.com',
@@ -90,7 +103,7 @@ describe('Auth Service', () => {
     });
 
     it('should reject login when user not found', async () => {
-      vi.spyOn(db.employee, 'findFirst').mockResolvedValue(null);
+      (db.employees.findFirst as any).mockResolvedValue(null);
 
       await expect(login({
         identifier: 'nonexistent@example.com',
@@ -101,6 +114,18 @@ describe('Auth Service', () => {
 
     it('should lock account after 5 failed attempts', async () => {
       // First, make 5 failed attempts
+      (db.employees.findFirst as any).mockResolvedValue({
+        id: 'emp-1',
+        email: 'test@example.com',
+        name: 'Test User',
+        role: 'karyawan',
+        passwordHash: 'hashedPassword',
+        isActive: true,
+        nip: 'YAM-003',
+        jabatan: 'Staf Program',
+      });
+      (auth.verifyPassword as any).mockResolvedValue(false);
+
       for (let i = 0; i < 5; i++) {
         try {
           await login({
@@ -114,19 +139,7 @@ describe('Auth Service', () => {
       }
 
       // Now try with correct password (but account should be locked)
-      const mockEmployee = {
-        id: 'emp-1',
-        email: 'test@example.com',
-        name: 'Test User',
-        role: 'karyawan',
-        passwordHash: 'hashedPassword',
-        isActive: true,
-        nip: 'YAM-003',
-        jabatan: 'Staf Program',
-      };
-
-      vi.spyOn(db.employee, 'findFirst').mockResolvedValue(mockEmployee as any);
-      vi.spyOn(auth, 'verifyPassword').mockResolvedValue(true);
+      (auth.verifyPassword as any).mockResolvedValue(true);
 
       await expect(login({
         identifier: 'test@example.com',
@@ -147,9 +160,9 @@ describe('Auth Service', () => {
         jabatan: 'Staf Program',
       };
 
-      vi.spyOn(db.employee, 'findFirst').mockResolvedValue(mockEmployee as any);
-      vi.spyOn(auth, 'verifyPassword').mockResolvedValue(true);
-      vi.spyOn(auth, 'generateToken').mockReturnValue('mock-token');
+      (db.employees.findFirst as any).mockResolvedValue(mockEmployee as any);
+      (auth.verifyPassword as any).mockResolvedValue(true);
+      (auth.generateToken as any).mockReturnValue('mock-token');
 
       const result = await login({
         identifier: 'YAM-001',
@@ -171,7 +184,7 @@ describe('Auth Service', () => {
         isActive: true,
       };
 
-      vi.spyOn(db.employee, 'findUnique').mockResolvedValue(mockEmployee as any);
+      (db.employees.findUnique as any).mockResolvedValue(mockEmployee as any);
 
       const result = await getUserById('emp-1');
 
@@ -179,7 +192,7 @@ describe('Auth Service', () => {
     });
 
     it('should return null if user not found', async () => {
-      vi.spyOn(db.employee, 'findUnique').mockResolvedValue(null);
+      (db.employees.findUnique as any).mockResolvedValue(null);
 
       const result = await getUserById('nonexistent');
 
@@ -194,14 +207,14 @@ describe('Auth Service', () => {
         passwordHash: 'oldHash',
       };
 
-      vi.spyOn(db.employee, 'findUnique').mockResolvedValue(mockEmployee as any);
-      vi.spyOn(auth, 'verifyPassword').mockResolvedValue(true);
-      vi.spyOn(auth, 'hashPassword').mockResolvedValue('newHash');
-      vi.spyOn(db.employee, 'update').mockResolvedValue({} as any);
+      (db.employees.findUnique as any).mockResolvedValue(mockEmployee as any);
+      (auth.verifyPassword as any).mockResolvedValue(true);
+      (auth.hashPassword as any).mockResolvedValue('newHash');
+      (db.employees.update as any).mockResolvedValue({} as any);
 
       await changePassword('emp-1', 'oldpassword', 'newpassword');
 
-      expect(db.employee.update).toHaveBeenCalledWith({
+      expect(db.employees.update).toHaveBeenCalledWith({
         where: { id: 'emp-1' },
         data: { passwordHash: 'newHash' },
       });
@@ -213,8 +226,8 @@ describe('Auth Service', () => {
         passwordHash: 'oldHash',
       };
 
-      vi.spyOn(db.employee, 'findUnique').mockResolvedValue(mockEmployee as any);
-      vi.spyOn(auth, 'verifyPassword').mockResolvedValue(false);
+      (db.employees.findUnique as any).mockResolvedValue(mockEmployee as any);
+      (auth.verifyPassword as any).mockResolvedValue(false);
 
       await expect(changePassword('emp-1', 'wrongpassword', 'newpassword')).rejects.toThrow('Password lama tidak valid');
     });

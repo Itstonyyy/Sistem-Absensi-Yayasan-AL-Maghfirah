@@ -275,7 +275,7 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId, ex
               <SelectInput
                 placeholder="Semua Jabatan"
                 value={selectedJabatan}
-                onChange={(e) => { setSelectedJabatan(e.target.value as JabatanOption); setCurrentPage(1); }}
+                onChange={(e) => { setSelectedJabatan(e as JabatanOption); setCurrentPage(1); }}
                 options={[
                   { value: "", label: "Semua Jabatan" },
                   { value: "takmir", label: "Takmir" },
@@ -395,8 +395,8 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId, ex
                     { value: "20", label: "20" },
                   ]}
                   defaultValue={pageSize.toString()}
-                  onChange={(e) => {
-                    const newSize = parseInt(e.target.value);
+                  onChange={(value) => {
+                    const newSize = parseInt(value);
                     setPageSize(newSize);
                     setCurrentPage(1);
                   }}
@@ -532,7 +532,7 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
           setEmployee(emp);
           setNama(emp.name);
           setNip(emp.nip);
-          setJabatan(emp.jabatan as JabatanOption);
+          setJabatan(emp.jabatan && (['takmir', 'imam', 'ga', 'finance', 'program'] as string[]).includes(emp.jabatan) ? emp.jabatan as JabatanOption : 'program');
           setEmail(emp.email);
           setTelepon(emp.telepon || '');
           setJenisKelamin(emp.jenisKelamin || '');
@@ -585,8 +585,14 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Gagal menyimpan data karyawan');
+        let errorMessage = 'Gagal menyimpan data karyawan';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          errorMessage = `Server error (${response.status}): ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
       }
 
       setShowSuccess(true);
@@ -715,7 +721,7 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
                     <SelectInput
                       placeholder="Pilih jenis kelamin"
                       value={jenisKelamin}
-                      onChange={(e) => setJenisKelamin(e.target.value)}
+                      onChange={(e) => setJenisKelamin(e as string)}
                       options={[
                         { value: "Laki-laki", label: "Laki-laki" },
                         { value: "Perempuan", label: "Perempuan" },
@@ -726,7 +732,7 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
                     <SelectInput
                       placeholder="Pilih agama"
                       value={agama}
-                      onChange={(e) => setAgama(e.target.value)}
+                      onChange={(e) => setAgama(e as string)}
                       options={[
                         { value: "Islam", label: "Islam" },
                         { value: "Kristen", label: "Kristen" },
@@ -769,7 +775,7 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
                     <SelectInput
                       placeholder="Pilih jabatan"
                       value={jabatan}
-                      onChange={(e) => setJabatan(e.target.value as JabatanOption)}
+                      onChange={(e) => setJabatan(e as JabatanOption)}
                       options={[
                         { value: "takmir", label: "Takmir" },
                         { value: "imam", label: "Imam Masjid" },

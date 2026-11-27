@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { authenticate } from '@/lib/auth-middleware';
+import { db } from '@/lib/db';
+
+/**
+ * GET /api/quizzes
+ * Get all active quizzes
+ * Admin only
+ */
+export async function GET(request: NextRequest) {
+  const authResult = await authenticate(request, ['admin']);
+
+  if (!authResult.isAuthenticated) {
+    return NextResponse.json(
+      { error: authResult.error || 'Tidak terautentikasi' },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const quizzes = await db.quizzes.findMany({
+      where: {
+        deletedAt: null,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return NextResponse.json({
+      data: quizzes,
+      total: quizzes.length,
+    });
+  } catch (error) {
+    console.error('Error fetching quizzes:', error);
+    return NextResponse.json(
+      { error: 'Gagal mengambil data kuis' },
+      { status: 500 }
+    );
+  }
+}

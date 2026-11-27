@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     // Update password
     const newPasswordHash = await hashPassword(validated.data.password);
 
-    await db.employee.update({
+    await db.employees.update({
       where: { id: payload.id },
       data: { passwordHash: newPasswordHash },
     });

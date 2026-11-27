@@ -27,29 +27,196 @@ import {
   PrimaryButton,
   InfoRow,
 } from "../shared/ui";
-import { DateChip, Dash } from "../shared/form";
-import {
-  RIWAYAT_KEHADIRAN,
-  PENGAJUAN_LIST,
-  type PengajuanRow,
-} from "../shared/data";
+import { Dash } from "../shared/form";
+import { attendanceApi, gpsApi } from "../shared/api";
+import { formatTimeInJakarta } from "@/lib/utils";
 import type { ScreenId } from "../navigation";
+import type { StatusType } from "../shared/ui";
+
+interface AttendanceRecord {
+  id: string;
+  tanggal: string;
+  jamMasuk: string;
+  jamPulang: string;
+  jamMasukLembur?: string;
+  jamPulangLembur?: string;
+  status: StatusType;
+  keterangan?: string;
+  latMasuk?: number;
+  longMasuk?: number;
+  gps_locations?: {
+    id: string;
+    nama: string;
+  } | null;
+}
+
+interface PengajuanRow {
+  id: string;
+  jenis: "izin" | "sakit" | "cuti";
+  periode: string;
+  tanggalPengajuan: string;
+  status: "pending" | "approved" | "rejected";
+}
 
 export function DashboardKaryawan({
   onNavigate,
 }: {
   onNavigate: (s: ScreenId) => void;
 }) {
+  const [todayAttendance, setTodayAttendance] = React.useState<{
+    data?: AttendanceRecord | null;
+    isLoading: boolean;
+    error: string | null;
+  }>({ isLoading: true, error: null });
+
+  const [activeLocations, setActiveLocations] = React.useState<{
+    data: any[];
+    isLoading: boolean;
+  }>({ data: [], isLoading: true });
+
+  const [history, setHistory] = React.useState<{
+    data: AttendanceRecord[];
+    isLoading: boolean;
+    error: string | null;
+  }>({ data: [], isLoading: true, error: null });
+
+  // Fetch today's attendance
+  React.useEffect(() => {
+    const fetchToday = async () => {
+      try {
+        const data = await attendanceApi.getToday();
+        setTodayAttendance({ data: data.data, isLoading: false, error: null });
+      } catch (error) {
+        setTodayAttendance({ isLoading: false, error: "Gagal mengambil data absensi", data: null });
+      }
+    };
+    fetchToday();
+  }, []);
+
+  // Fetch active GPS locations
+  React.useEffect(() => {
+    const fetchGps = async () => {
+      try {
+        const data = await gpsApi.getActive();
+        setActiveLocations({ data: data.data, isLoading: false });
+      } catch (error) {
+        setActiveLocations({ data: [], isLoading: false });
+      }
+    };
+    fetchGps();
+  }, []);
+
+  // Fetch attendance history
+  React.useEffect(() => {
+    const fetchHistory = async () => {
+      try {
+        const data = await attendanceApi.getHistory({
+          page: 1,
+          limit: 10,
+        });
+        setHistory({ data: data.data, isLoading: false, error: null });
+      } catch (error) {
+        setHistory({ data: [], isLoading: false, error: "Gagal mengambil riwayat" });
+      }
+    };
+    fetchHistory();
+  }, []);
+
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "";
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString("id-ID", {
+        weekday: "long",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return dateString;
+    }
+  };
+
+  const formatDateTime = () => {
+    const now = new Date();
+    return now.toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  // Count status from history
+  const countStatus = (status: string) =>
+    history.data.filter((h) => h.status === status).length;
+
+  // Hadir includes both "hadir" and "terlambat" since late arrivals still count as present
+  const hadirCount = countStatus("hadir") + countStatus("terlambat");
+
+  const checkInRecord = todayAttendance.data;
+  const hasCheckedIn = !!checkInRecord?.jamMasuk;
+  const hasCheckedOut = !!checkInRecord?.jamPulang;
+  const hasLemburCheckedOut = !!checkInRecord?.jamPulangLembur;
+  // Sediakan "sudah absen pulang" jika sudah checkout normal atau lembur
+  const anyCheckedOut = hasCheckedOut || hasLemburCheckedOut;
+  const checkInTime = checkInRecord?.jamMasuk ? (formatTimeInJakarta(checkInRecord.jamMasuk) as string).replace(":", ".") : "--:--";
+  const checkOutTime = checkInRecord?.jamPulang ? (formatTimeInJakarta(checkInRecord.jamPulang) as string).replace(":", ".") : "--:--";
+  const lemburCheckInTime = checkInRecord?.jamMasukLembur ? (formatTimeInJakarta(checkInRecord.jamMasukLembur) as string).replace(":", ".") : "--:--";
+  const lemburCheckOutTime = checkInRecord?.jamPulangLembur ? (formatTimeInJakarta(checkInRecord.jamPulangLembur) as string).replace(":", ".") : "--:--";
+  const finalCheckOutTime = hasLemburCheckedOut ? lemburCheckOutTime : checkOutTime;
+  const isLemburCheckout = hasLemburCheckedOut && !hasCheckedOut;
+  const attendanceStatus = checkInRecord?.status || "hadir";
+
+  const locationName = checkInRecord?.gps_locations?.nama || activeLocations.data[0]?.nama || "Kantor Pusat";
+  const locationRadius = activeLocations.data[0]?.radius ?? 100;
+
   return (
     <div className="space-y-6">
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <KpiCard label="Hadir" value={18} unit="Hari" icon={CheckCircle2} tone="green" />
-        <KpiCard label="Terlambat" value={2} unit="Hari" icon={Clock} tone="amber" />
-        <KpiCard label="Izin" value={1} unit="Hari" icon={CalendarDays} tone="blue" />
-        <KpiCard label="Sakit" value={0} unit="Hari" icon={Cross} tone="blue" />
-        <KpiCard label="Cuti" value={0} unit="Hari" icon={Umbrella} tone="teal" />
-        <KpiCard label="Tidak Hadir" value={1} unit="Hari" icon={XCircle} tone="red" />
+        <KpiCard
+          label="Hadir"
+          value={hadirCount}
+          unit="Hari"
+          icon={CheckCircle2}
+          tone="green"
+        />
+        <KpiCard
+          label="Terlambat"
+          value={countStatus("terlambat")}
+          unit="Hari"
+          icon={Clock}
+          tone="amber"
+        />
+        <KpiCard
+          label="Izin"
+          value={countStatus("izin")}
+          unit="Hari"
+          icon={CalendarDays}
+          tone="blue"
+        />
+        <KpiCard
+          label="Sakit"
+          value={countStatus("sakit")}
+          unit="Hari"
+          icon={Cross}
+          tone="blue"
+        />
+        <KpiCard
+          label="Cuti"
+          value={countStatus("cuti")}
+          unit="Hari"
+          icon={Umbrella}
+          tone="teal"
+        />
+        <KpiCard
+          label="Tidak Hadir"
+          value={countStatus("tidak-hadir")}
+          unit="Hari"
+          icon={XCircle}
+          tone="red"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -57,68 +224,212 @@ export function DashboardKaryawan({
         <Card className="lg:col-span-3">
           <CardHeader
             title="Absensi Hari Ini"
-            subtitle="Senin, 09 Nov 2026"
+            subtitle={formatDateTime()}
             icon={CalendarCheck}
             iconColor="green"
             action={
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                Hari Kerja
+                {hasCheckedIn
+                  ? anyCheckedOut
+                    ? "Semua Selesai"
+                    : "Hari Kerja"
+                  : "Hari Kerja"}
               </span>
             }
           />
           <CardBody>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {/* Masuk card - completed */}
-              <div className="relative rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4">
-                <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white">
-                  <CheckCircle2 className="h-4 w-4" />
+              {/* Masuk card */}
+              {hasCheckedIn ? (
+                <div className="relative rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4">
+                  <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
+                  <div className="flex items-center gap-2 text-emerald-700">
+                    <LogIn className="h-5 w-5" />
+                    <span className="text-sm font-bold">Masuk</span>
+                  </div>
+                  <p className="mt-2 text-2xl font-extrabold text-emerald-900">
+                    {checkInTime}
+                    <span className="text-sm font-bold text-emerald-600"> WIB</span>
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-emerald-700">
+                    {attendanceStatus === "terlambat"
+                      ? "Terlambat"
+                      : "Tepat waktu"} &middot; {locationName}
+                  </p>
                 </div>
-                <div className="flex items-center gap-2 text-emerald-700">
-                  <LogIn className="h-5 w-5" />
-                  <span className="text-sm font-bold">Masuk</span>
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <LogIn className="h-5 w-5" />
+                    <span className="text-sm font-bold">Masuk</span>
+                  </div>
+                  <p className="mt-2 text-2xl font-extrabold text-slate-400">
+                    Belum Absensi
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-slate-500">
+                    Batas masuk: 08:00 WIB
+                  </p>
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-emerald-900">
-                  08:00 <span className="text-sm font-bold text-emerald-600">WIB</span>
-                </p>
-                <p className="mt-1 text-xs font-medium text-emerald-700">
-                  Tepat waktu &middot; Kantor Pusat
-                </p>
-              </div>
+              )}
 
-              {/* Pulang card - not yet */}
-              <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4">
-                <div className="flex items-center gap-2 text-slate-500">
-                  <LogOut className="h-5 w-5" />
-                  <span className="text-sm font-bold">Pulang</span>
+              {/* Pulang card */}
+              {hasCheckedIn ? (
+                anyCheckedOut ? (
+                  <div className="relative rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4">
+                    <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </div>
+                    <div className="flex items-center gap-2 text-emerald-700">
+                      <LogOut className="h-5 w-5" />
+                      <span className="text-sm font-bold">Pulang</span>
+                    </div>
+                    <p className="mt-2 text-2xl font-extrabold text-emerald-900">
+                      {finalCheckOutTime}
+                      <span className="text-sm font-bold text-emerald-600"> WIB</span>
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-emerald-700">
+                      {isLemburCheckout ? "Lembur" : "Tepat waktu"} &middot; {locationName}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4">
+                    <div className="flex items-center gap-2 text-slate-500">
+                      <LogOut className="h-5 w-5" />
+                      <span className="text-sm font-bold">Pulang</span>
+                    </div>
+                    <p className="mt-2 text-2xl font-extrabold text-slate-400">
+                      Belum Absensi
+                    </p>
+                    <p className="mt-1 text-xs font-medium text-slate-500">
+                      Batas pulang: 17:00 WIB
+                    </p>
+                  </div>
+                )
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-4">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <LogOut className="h-5 w-5" />
+                    <span className="text-sm font-bold">Pulang</span>
+                  </div>
+                  <p className="mt-2 text-2xl font-extrabold text-slate-400">
+                    Absen Masuk Dulu
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-slate-500">
+                    Lakukan absen masuk terlebih dahulu
+                  </p>
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-slate-400">
-                  Belum Absensi
-                </p>
-                <p className="mt-1 text-xs font-medium text-slate-500">
-                  Batas pulang: 17:00 WIB
-                </p>
-              </div>
+              )}
             </div>
 
+            {/* Card Lembur - ditampilkan setelah absen pulang lembur */}
+            {hasLemburCheckedOut && (
+              <div className="relative mt-4 rounded-2xl border-2 border-violet-500 bg-violet-50 p-4">
+                <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-violet-500 text-white">
+                  <CheckCircle2 className="h-4 w-4" />
+                </div>
+                <div className="flex items-center gap-2 text-violet-700">
+                  <Briefcase className="h-5 w-5" />
+                  <span className="text-sm font-bold">Absen Pulang Lembur</span>
+                </div>
+                <p className="mt-2 text-2xl font-extrabold text-violet-900">
+                  {lemburCheckOutTime}
+                  <span className="text-sm font-bold text-violet-600"> WIB</span>
+                </p>
+                <p className="mt-1 text-xs font-medium text-violet-700">
+                  Lembur &middot; {locationName}
+                </p>
+                {checkInRecord?.jamMasukLembur && (
+                  <p className="mt-1 text-xs text-violet-600">
+                    Masuk lembur: {lemburCheckInTime} WIB
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-violet-600">
+                  Pulang lembur: {lemburCheckOutTime} WIB
+                </p>
+              </div>
+            )}
+
             <div className="mt-4">
-              <PrimaryButton icon={Navigation} onClick={() => onNavigate("absensi-pulang")}>
-                Lakukan Absensi
-              </PrimaryButton>
+              {!hasCheckedIn && (
+                <PrimaryButton
+                  icon={Navigation}
+                  onClick={() => onNavigate("absensi-masuk")}
+                >
+                  Lakukan Absensi Masuk
+                </PrimaryButton>
+              )}
+              {hasCheckedIn && !hasCheckedOut && !checkInRecord?.jamMasukLembur && (
+                <PrimaryButton
+                  icon={Navigation}
+                  onClick={() => onNavigate("absensi-pulang")}
+                >
+                  Lakukan Absensi Pulang
+                </PrimaryButton>
+              )}
+              {checkInRecord?.jamMasukLembur && !hasLemburCheckedOut && (
+                <PrimaryButton
+                  icon={Navigation}
+                  onClick={() => onNavigate("absensi-pulang-lembur")}
+                >
+                  Lakukan Absensi Pulang Lembur
+                </PrimaryButton>
+              )}
+              {anyCheckedOut && (
+                <div className="rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4">
+                  <div className="flex items-center gap-2 text-emerald-700">
+                    <CheckCircle2 className="h-5 w-5" />
+                    <span className="text-sm font-bold">Semua Absensi Selesai</span>
+                  </div>
+                  <p className="mt-2 text-lg font-extrabold text-emerald-900">
+                    Kamu sudah melakukan semua Absensi
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-emerald-700">
+                    Terima kasih atas kehadiranmu hari ini
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                onClick={() => onNavigate("absensi-masuk")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
-              >
-                <LogIn className="h-3.5 w-3.5" /> Absen Masuk
-              </button>
-              <button
-                onClick={() => onNavigate("absensi-pulang")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-50"
-              >
-                <LogOut className="h-3.5 w-3.5" /> Absen Pulang
-              </button>
+              {!hasCheckedIn && (
+                <button
+                  onClick={() => onNavigate("absensi-masuk")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                >
+                  <LogIn className="h-3.5 w-3.5" /> Absen Masuk
+                </button>
+              )}
+              {hasCheckedIn && !checkInRecord?.jamPulang && !checkInRecord?.jamMasukLembur && (
+                <button
+                  onClick={() => onNavigate("absensi-pulang")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Absen Pulang
+                </button>
+              )}
+              {hasCheckedIn && !checkInRecord?.jamMasukLembur && (
+                <button
+                  onClick={() => onNavigate("absensi-masuk-lembur")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-bold text-violet-700 hover:bg-violet-50"
+                >
+                  <Briefcase className="h-3.5 w-3.5" /> Absen Masuk Lembur
+                </button>
+              )}
+              {checkInRecord?.jamMasukLembur && !hasLemburCheckedOut && (
+                <button
+                  onClick={() => onNavigate("absensi-pulang-lembur")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-1.5 text-xs font-bold text-violet-700 hover:bg-violet-50"
+                >
+                  <Briefcase className="h-3.5 w-3.5" /> Absen Pulang Lembur
+                </button>
+              )}
+              {hasLemburCheckedOut && (
+                <div className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Sudah Absen Pulang Lembur
+                </div>
+              )}
               <button
                 onClick={() => onNavigate("pengajuan-izin")}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-amber-700 hover:bg-amber-50"
@@ -146,9 +457,13 @@ export function DashboardKaryawan({
           <CardHeader title="Informasi Hari Ini" icon={Briefcase} iconColor="blue" />
           <CardBody className="divide-y divide-slate-100">
             <InfoRow label="Jadwal Kerja" value="08:00 - 17:00 WIB" icon={Clock} />
-            <InfoRow label="Lokasi Absensi" value="Kantor Pusat" icon={MapPin} />
-            <InfoRow label="Radius Lokasi" value="100 meter" icon={Navigation} />
-            <InfoRow label="Status Hari" value="Hari Kerja" icon={CalendarCheck} />
+            <InfoRow label="Lokasi Absensi" value={locationName} icon={MapPin} />
+            <InfoRow label="Radius Lokasi" value={`${locationRadius} meter`} icon={Navigation} />
+            <InfoRow
+              label="Status Hari"
+              value={hasCheckedIn ? "Hari Kerja" : "Hari Kerja"}
+              icon={CalendarCheck}
+            />
             <div className="flex items-center justify-between pt-3">
               <span className="text-xs font-medium text-slate-500">
                 Presensi berbasis geolokasi aktif
@@ -180,12 +495,15 @@ export function DashboardKaryawan({
           />
           <CardBody className="p-0">
             <div className="divide-y divide-slate-100">
-              {PENGAJUAN_LIST.slice(0, 4).map((p: PengajuanRow) => (
-                <div key={p.id} className="flex items-center gap-3 px-5 py-3">
+              {history.data.slice(0, 4).map((item: any) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50"
+                >
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    {p.jenis === "izin" ? (
+                    {item.status === "izin" ? (
                       <ClipboardList className="h-4 w-4" />
-                    ) : p.jenis === "sakit" ? (
+                    ) : item.status === "sakit" ? (
                       <Cross className="h-4 w-4" />
                     ) : (
                       <Umbrella className="h-4 w-4" />
@@ -193,13 +511,13 @@ export function DashboardKaryawan({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold capitalize text-slate-900">
-                      Pengajuan {p.jenis}
+                      Pengajuan {item.status}
                     </p>
                     <p className="truncate text-xs text-slate-500">
-                      {p.periode} &middot; {p.tanggalPengajuan}
+                      {item.periode} &middot; {item.tanggalPengajuan}
                     </p>
                   </div>
-                  <StatusBadge status={p.status} />
+                  <StatusBadge status={item.status} />
                 </div>
               ))}
             </div>
@@ -233,16 +551,16 @@ export function DashboardKaryawan({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {RIWAYAT_KEHADIRAN.slice(0, 5).map((r) => (
+                  {history.data.slice(0, 5).map((r, i) => (
                     <tr key={r.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-semibold text-slate-900">
-                        {r.tanggal}
+                        {formatDate(r.tanggal)}
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-700">
-                        {r.jamMasuk ?? <Dash />}
+                        {formatTimeInJakarta(r.jamMasuk) || <Dash />}
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-700">
-                        {r.jamPulang ?? <Dash />}
+                        {formatTimeInJakarta(r.jamPulang) || <Dash />}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <StatusBadge status={r.status} />

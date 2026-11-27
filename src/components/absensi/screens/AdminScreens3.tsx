@@ -41,25 +41,28 @@ import {
   InfoRow,
   StatusBadge,
 } from "../shared/ui";
-import { Field, TextInput, TextArea, SelectInput, MapPlaceholder } from "../shared/form";
+import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
-import {
-  LAPORAN_LIST,
-  GPS_POINTS,
-  DETAIL_LAPORAN_LIST,
-} from "../shared/data";
-import { holidayApi, scheduleApi, employeeApi } from "../shared/api";
+import { LAPORAN_LIST, DETAIL_LAPORAN_LIST } from "../shared/data";
+import { holidayApi, scheduleApi, employeeApi, gpsApi } from "../shared/api";
+import { LeafletMap } from "../shared/LeafletMap";
 import type { ScreenId } from "../navigation";
-import { cn } from "@/lib/utils";
+import { cn, formatTimeInJakarta } from "@/lib/utils";
 
 /* =============== Manajemen Hari Libur - List =============== */
 
-export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extras?: { holidayId?: string }) => void }) {
+export function HariLiburList({
+  onNavigate,
+}: {
+  onNavigate?: (s: ScreenId, extras?: { holidayId?: string }) => void;
+}) {
   const [showDelete, setShowDelete] = React.useState<number | null>(null);
   const [holidays, setHolidays] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [jenisFilter, setJenisFilter] = React.useState<'rutin' | 'nasional' | 'khusus' | undefined>(undefined);
+  const [jenisFilter, setJenisFilter] = React.useState<
+    "rutin" | "nasional" | "khusus" | undefined
+  >(undefined);
 
   const jenisColor = (j: string) =>
     j === "rutin"
@@ -75,7 +78,7 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extra
       const result = await holidayApi.getAll(jenisFilter);
       setHolidays(result.data);
     } catch (err: any) {
-      setError(err.message || 'Gagal memuat data hari libur');
+      setError(err.message || "Gagal memuat data hari libur");
     } finally {
       setLoading(false);
     }
@@ -92,10 +95,10 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extra
 
   const stats = React.useMemo(() => {
     const stats = { nasional: 0, khusus: 0, rutin: 0 };
-    holidays.forEach(h => {
-      if (h.jenis === 'nasional') stats.nasional++;
-      if (h.jenis === 'khusus') stats.khusus++;
-      if (h.jenis === 'rutin') stats.rutin++;
+    holidays.forEach((h) => {
+      if (h.jenis === "nasional") stats.nasional++;
+      if (h.jenis === "khusus") stats.khusus++;
+      if (h.jenis === "rutin") stats.rutin++;
     });
     return stats;
   }, [holidays]);
@@ -155,9 +158,24 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extra
         <>
           {/* Stats */}
           <div className="grid grid-cols-3 gap-3">
-            <KpiCard label="Libur Nasional" value={stats.nasional} icon={CalendarRange} tone="blue" />
-            <KpiCard label="Libur Khusus" value={stats.khusus} icon={CalendarRange} tone="teal" />
-            <KpiCard label="Libur Rutin" value={stats.rutin} icon={CalendarRange} tone="slate" />
+            <KpiCard
+              label="Libur Nasional"
+              value={stats.nasional}
+              icon={CalendarRange}
+              tone="blue"
+            />
+            <KpiCard
+              label="Libur Khusus"
+              value={stats.khusus}
+              icon={CalendarRange}
+              tone="teal"
+            />
+            <KpiCard
+              label="Libur Rutin"
+              value={stats.rutin}
+              icon={CalendarRange}
+              tone="slate"
+            />
           </div>
 
           <Card>
@@ -205,12 +223,20 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extra
                   <tbody className="divide-y divide-slate-100">
                     {holidays.map((h, i) => (
                       <tr key={h.id} className="hover:bg-slate-50">
-                        <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-3 font-bold text-slate-900">{h.nama}</td>
+                        <td className="px-3 py-3 font-medium text-slate-500">
+                          {i + 1}
+                        </td>
+                        <td className="px-3 py-3 font-bold text-slate-900">
+                          {h.nama}
+                        </td>
                         <td className="px-3 py-3 text-slate-600">
-                          {typeof h.tanggalMulai === 'string' 
-                            ? new Date(h.tanggalMulai).toLocaleDateString('id-ID') 
-                            : new Date(h.tanggalMulai).toLocaleDateString('id-ID')}
+                          {typeof h.tanggalMulai === "string"
+                            ? new Date(h.tanggalMulai).toLocaleDateString(
+                                "id-ID",
+                              )
+                            : new Date(h.tanggalMulai).toLocaleDateString(
+                                "id-ID",
+                              )}
                         </td>
                         <td className="px-3 py-3">
                           <span
@@ -222,13 +248,19 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extra
                             {h.jenis}
                           </span>
                         </td>
-                        <td className="px-3 py-3 text-slate-600">{h.keterangan || '-'}</td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {h.keterangan || "-"}
+                        </td>
                         <td className="px-3 py-3">
                           <div className="flex items-center justify-end gap-2">
                             <OutlineActionButton
                               icon={PencilLine}
                               tone="green"
-                              onClick={() => onNavigate?.("edit-hari-libur", { holidayId: h.id })}
+                              onClick={() =>
+                                onNavigate?.("edit-hari-libur", {
+                                  holidayId: h.id,
+                                })
+                              }
                             >
                               Edit
                             </OutlineActionButton>
@@ -245,7 +277,10 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extra
                     ))}
                     {holidays.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="px-3 py-3 text-center text-slate-500">
+                        <td
+                          colSpan={6}
+                          className="px-3 py-3 text-center text-slate-500"
+                        >
                           Tidak ada data hari libur
                         </td>
                       </tr>
@@ -263,18 +298,28 @@ export function HariLiburList({ onNavigate }: { onNavigate?: (s: ScreenId, extra
 
 /* =============== Tambah/Edit Hari Libur =============== */
 
-export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" | "edit"; onNavigate?: (s: ScreenId, extras?: { holidayId?: string }) => void; holidayId?: string }) {
+export function HariLiburForm({
+  mode,
+  onNavigate,
+  holidayId,
+}: {
+  mode: "tambah" | "edit";
+  onNavigate?: (s: ScreenId, extras?: { holidayId?: string }) => void;
+  holidayId?: string;
+}) {
   const [showSuccess, setShowSuccess] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const isEdit = mode === "edit" && holidayId;
 
   // Form state
-  const [nama, setNama] = React.useState('');
-  const [jenis, setJenis] = React.useState<'rutin' | 'nasional' | 'khusus'>('nasional');
-  const [tanggalMulai, setTanggalMulai] = React.useState('');
-  const [tanggalSelesai, setTanggalSelesai] = React.useState('');
-  const [keterangan, setKeterangan] = React.useState('');
+  const [nama, setNama] = React.useState("");
+  const [jenis, setJenis] = React.useState<"rutin" | "nasional" | "khusus">(
+    "nasional",
+  );
+  const [tanggalMulai, setTanggalMulai] = React.useState("");
+  const [tanggalSelesai, setTanggalSelesai] = React.useState("");
+  const [keterangan, setKeterangan] = React.useState("");
 
   // Fetch holiday data when editing
   React.useEffect(() => {
@@ -338,7 +383,7 @@ export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" 
       }
       setShowSuccess(true);
     } catch (err: any) {
-      setError(err.message || 'Gagal menyimpan hari libur');
+      setError(err.message || "Gagal menyimpan hari libur");
     } finally {
       setLoading(false);
     }
@@ -347,10 +392,12 @@ export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" 
   return (
     <div className="space-y-6">
       {showSuccess && (
-        <Modal onClose={() => {
-          setShowSuccess(false);
-          onNavigate?.("manajemen-hari-libur");
-        }}>
+        <Modal
+          onClose={() => {
+            setShowSuccess(false);
+            onNavigate?.("manajemen-hari-libur");
+          }}
+        >
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-9 w-9 text-emerald-600" />
@@ -400,7 +447,7 @@ export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" 
                 <Field label="Jenis Libur" required>
                   <SelectInput
                     value={jenis}
-                    onChange={(e) => setJenis(e.target.value as any)}
+                    onChange={(value) => setJenis(value as any)}
                     options={[
                       { value: "rutin", label: "Rutin (Setiap pekan)" },
                       { value: "nasional", label: "Nasional" },
@@ -409,12 +456,28 @@ export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" 
                   />
                 </Field>
                 <Field label="Tanggal Mulai" required>
-                  <TextInput icon={CalendarDays} type="date" value={tanggalMulai} onChange={(e) => setTanggalMulai(e.target.value)} required />
+                  <TextInput
+                    icon={CalendarDays}
+                    type="date"
+                    value={tanggalMulai}
+                    onChange={(e) => setTanggalMulai(e.target.value)}
+                    required
+                  />
                 </Field>
               </div>
 
-              <Field label="Tanggal Selesai" required hint="Untuk rutin: pilih hari dalam minggu">
-                <TextInput icon={CalendarDays} type="date" value={tanggalSelesai} onChange={(e) => setTanggalSelesai(e.target.value)} required />
+              <Field
+                label="Tanggal Selesai"
+                required
+                hint="Untuk rutin: pilih hari dalam minggu"
+              >
+                <TextInput
+                  icon={CalendarDays}
+                  type="date"
+                  value={tanggalSelesai}
+                  onChange={(e) => setTanggalSelesai(e.target.value)}
+                  required
+                />
               </Field>
 
               <Field label="Keterangan" hint="Opsional">
@@ -434,8 +497,17 @@ export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" 
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto" disabled={loading}>
-                  {loading ? "Menyimpan..." : (isEdit ? "Simpan Perubahan" : "Tambah Hari Libur")}
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                  disabled={loading}
+                >
+                  {loading
+                    ? "Menyimpan..."
+                    : isEdit
+                      ? "Simpan Perubahan"
+                      : "Tambah Hari Libur"}
                 </PrimaryButton>
               </div>
             </form>
@@ -448,7 +520,11 @@ export function HariLiburForm({ mode, onNavigate, holidayId }: { mode: "tambah" 
 
 /* =============== Laporan Rekap Kehadiran Bulanan =============== */
 
-export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
+export function LaporanRekap({
+  onNavigate,
+}: {
+  onNavigate?: (s: ScreenId) => void;
+}) {
   return (
     <div className="space-y-6">
       {/* Report type selector - same as Detail Laporan page */}
@@ -459,7 +535,9 @@ export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => voi
             <div className="lg:w-80 lg:shrink-0 lg:border-r lg:border-slate-200 lg:pr-8">
               <div className="mb-3 flex items-center gap-2">
                 <ClipboardList className="h-4 w-4 text-emerald-600" />
-                <p className="text-sm font-bold text-slate-700">Pilih Jenis Laporan</p>
+                <p className="text-sm font-bold text-slate-700">
+                  Pilih Jenis Laporan
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {/* Kehadiran Bulanan - selected (current page) */}
@@ -490,7 +568,9 @@ export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => voi
             <div className="flex-1">
               <div className="mb-3 flex items-center gap-2">
                 <Filter className="h-4 w-4 text-blue-600" />
-                <p className="text-sm font-bold text-slate-700">Filter Laporan</p>
+                <p className="text-sm font-bold text-slate-700">
+                  Filter Laporan
+                </p>
               </div>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
                 <div className="flex-1">
@@ -592,17 +672,35 @@ export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => voi
               <tbody className="divide-y divide-slate-100">
                 {LAPORAN_LIST.map((l, i) => (
                   <tr key={l.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                    <td className="px-3 py-3 font-bold text-slate-900">{l.nama}</td>
+                    <td className="px-3 py-3 font-medium text-slate-500">
+                      {i + 1}
+                    </td>
+                    <td className="px-3 py-3 font-bold text-slate-900">
+                      {l.nama}
+                    </td>
                     <td className="px-3 py-3 text-slate-600">{l.nip}</td>
                     <td className="px-3 py-3 text-slate-600">{l.jabatan}</td>
-                    <td className="px-3 py-3 text-center font-bold text-emerald-700">{l.hadir}</td>
-                    <td className="px-3 py-3 text-center font-bold text-amber-700">{l.terlambat}</td>
-                    <td className="px-3 py-3 text-center font-bold text-rose-700">{l.tidakHadir}</td>
-                    <td className="px-3 py-3 text-center text-slate-700">{l.izin}</td>
-                    <td className="px-3 py-3 text-center text-slate-700">{l.sakit}</td>
-                    <td className="px-3 py-3 text-center text-slate-700">{l.cuti}</td>
-                    <td className="px-3 py-3 text-center font-bold text-blue-700">{l.lembur}j</td>
+                    <td className="px-3 py-3 text-center font-bold text-emerald-700">
+                      {l.hadir}
+                    </td>
+                    <td className="px-3 py-3 text-center font-bold text-amber-700">
+                      {l.terlambat}
+                    </td>
+                    <td className="px-3 py-3 text-center font-bold text-rose-700">
+                      {l.tidakHadir}
+                    </td>
+                    <td className="px-3 py-3 text-center text-slate-700">
+                      {l.izin}
+                    </td>
+                    <td className="px-3 py-3 text-center text-slate-700">
+                      {l.sakit}
+                    </td>
+                    <td className="px-3 py-3 text-center text-slate-700">
+                      {l.cuti}
+                    </td>
+                    <td className="px-3 py-3 text-center font-bold text-blue-700">
+                      {l.lembur}j
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -635,8 +733,49 @@ export function LaporanRekap({ onNavigate }: { onNavigate?: (s: ScreenId) => voi
 
 /* =============== Pengaturan Lokasi GPS =============== */
 
-export function GpsList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
+export function GpsList({
+  onNavigate,
+}: {
+  onNavigate?: (s: ScreenId, extras?: { locationId?: string }) => void;
+}) {
   const [showDelete, setShowDelete] = React.useState<number | null>(null);
+  const [gpsLocations, setGpsLocations] = React.useState<any[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const fetchLocations = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await gpsApi.getAll();
+      setGpsLocations(result.data || []);
+    } catch (err: any) {
+      setError(err.message || "Gagal memuat data lokasi GPS");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await gpsApi.delete(id.toString());
+      await fetchLocations();
+    } catch (err: any) {
+      setError(err.message || "Gagal menghapus lokasi GPS");
+    }
+  };
+
+  React.useEffect(() => {
+    fetchLocations();
+  }, []);
+
+  const handleEdit = (locationId: string) => {
+    // onNavigate?.("edit-lokasi-gps", { locationId });
+  };
+
+  const handleDeleteClick = (id: number) => {
+    setShowDelete(id);
+  };
 
   return (
     <div className="space-y-6">
@@ -650,8 +789,8 @@ export function GpsList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) 
               Hapus Titik GPS?
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Titik GPS akan dihapus. Data absensi historis tetap menyimpan snapshot
-              koordinat.
+              Titik GPS akan dihapus. Data absensi historis tetap menyimpan
+              snapshot koordinat.
             </p>
             <div className="mt-5 flex gap-2">
               <button
@@ -661,7 +800,10 @@ export function GpsList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) 
                 Batal
               </button>
               <button
-                onClick={() => setShowDelete(null)}
+                onClick={() => {
+                  handleDelete(showDelete.toString());
+                  setShowDelete(null);
+                }}
                 className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
               >
                 Ya, Hapus
@@ -671,81 +813,122 @@ export function GpsList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) 
         </Modal>
       )}
 
-      <Card>
-        <CardHeader
-          title="Daftar Titik Lokasi GPS"
-          icon={MapPin}
-          iconColor="green"
-          action={
-            <button
-              onClick={() => onNavigate?.("tambah-lokasi-gps")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Lokasi
-            </button>
-          }
-        />
-        <CardBody className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
-                  <th className="px-3 py-2.5">No</th>
-                  <th className="px-3 py-2.5">Nama Lokasi</th>
-                  <th className="px-3 py-2.5">Latitude</th>
-                  <th className="px-3 py-2.5">Longitude</th>
-                  <th className="px-3 py-2.5">Radius</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {GPS_POINTS.map((g, i) => (
-                  <tr key={g.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                    <td className="px-3 py-3 font-bold text-slate-900">{g.nama}</td>
-                    <td className="px-3 py-3 text-slate-600">{g.latitude}</td>
-                    <td className="px-3 py-3 text-slate-600">{g.longitude}</td>
-                    <td className="px-3 py-3 text-slate-600">{g.radius} m</td>
-                    <td className="px-3 py-3">
-                      <StatusBadge status={g.status === "aktif" ? "approved" : "rejected"} />
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        <OutlineActionButton
-                          icon={PencilLine}
-                          tone="green"
-                          onClick={() => onNavigate?.("edit-lokasi-gps")}
-                        >
-                          Edit
-                        </OutlineActionButton>
-                        <OutlineActionButton
-                          icon={Trash2}
-                          tone="red"
-                          onClick={() => setShowDelete(g.id)}
-                        >
-                          Hapus
-                        </OutlineActionButton>
-                      </div>
-                    </td>
+      {loading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && (
+        <Card>
+          <CardHeader
+            title="Daftar Titik Lokasi GPS"
+            icon={MapPin}
+            iconColor="green"
+            action={
+              <button
+                onClick={() => onNavigate?.("tambah-lokasi-gps")}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                Tambah Lokasi
+              </button>
+            }
+          />
+          <CardBody className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                    <th className="px-3 py-2.5">No</th>
+                    <th className="px-3 py-2.5">Nama Lokasi</th>
+                    <th className="px-3 py-2.5">Latitude</th>
+                    <th className="px-3 py-2.5">Longitude</th>
+                    <th className="px-3 py-2.5">Radius</th>
+                    <th className="px-3 py-2.5">Status</th>
+                    <th className="px-3 py-2.5 text-right">Aksi</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardBody>
-      </Card>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {gpsLocations.map((g, i) => (
+                    <tr key={g.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 font-medium text-slate-500">
+                        {i + 1}
+                      </td>
+                      <td className="px-3 py-3 font-bold text-slate-900">
+                        {g.nama}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">
+                        {g.latitude.toFixed(6)}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">
+                        {g.longitude.toFixed(6)}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">{g.radius} m</td>
+                      <td className="px-3 py-3">
+                        <StatusBadge
+                          status={g.isActive ? "approved" : "rejected"}
+                        />
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center justify-end gap-2">
+                          <OutlineActionButton
+                            icon={Trash2}
+                            tone="red"
+                            onClick={() => handleDeleteClick(g.id)}
+                          >
+                            Hapus
+                          </OutlineActionButton>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {gpsLocations.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-3 py-3 text-center text-slate-500"
+                      >
+                        Tidak ada data lokasi GPS
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </CardBody>
+        </Card>
+      )}
     </div>
   );
 }
 
-export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
+export function GpsForm({
+  onNavigate,
+}: {
+  onNavigate?: (s: ScreenId) => void;
+}) {
   const [showSuccess, setShowSuccess] = React.useState(false);
-  const isEdit = mode === "edit";
-  const [coords, setCoords] = React.useState<{ lat: string; lng: string } | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [coords, setCoords] = React.useState<{
+    lat: string;
+    lng: string;
+  } | null>(null);
   const [detecting, setDetecting] = React.useState(false);
   const [detectError, setDetectError] = React.useState<string | null>(null);
+
+  // Form state
+  const [nama, setNama] = React.useState("");
+  const [radius, setRadius] = React.useState(100);
+  const [latitude, setLatitude] = React.useState("");
+  const [longitude, setLongitude] = React.useState("");
 
   const detectLocation = () => {
     setDetecting(true);
@@ -757,10 +940,11 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({
-          lat: pos.coords.latitude.toFixed(7),
-          lng: pos.coords.longitude.toFixed(7),
-        });
+        const lat = pos.coords.latitude.toFixed(7);
+        const lng = pos.coords.longitude.toFixed(7);
+        setCoords({ lat, lng });
+        setLatitude(lat);
+        setLongitude(lng);
         setDetecting(false);
       },
       (err) => {
@@ -775,19 +959,59 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
     );
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const data = {
+        nama,
+        latitude: parseFloat(latitude),
+        longitude: parseFloat(longitude),
+        radius,
+        isActive: true,
+      };
+
+      await gpsApi.create(data);
+      setShowSuccess(true);
+    } catch (err: any) {
+      setError(err.message || "Gagal menyimpan lokasi GPS");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleMapClick = (lat: number, lng: number) => {
+    setLatitude(lat.toFixed(7));
+    setLongitude(lng.toFixed(7));
+    setCoords({ lat: lat.toFixed(7), lng: lng.toFixed(7) });
+  };
+
+  const currentLatitude = coords?.lat ?? latitude;
+  const currentLongitude = coords?.lng ?? longitude;
+
   return (
     <div className="space-y-6">
       {showSuccess && (
-        <Modal onClose={() => setShowSuccess(false)}>
+        <Modal
+          onClose={() => {
+            setShowSuccess(false);
+            onNavigate?.("pengaturan-lokasi-gps");
+          }}
+        >
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-9 w-9 text-emerald-600" />
             </div>
             <h3 className="mt-4 text-xl font-extrabold text-slate-900">
-              {isEdit ? "Lokasi Diperbarui!" : "Lokasi Ditambahkan!"}
+              Lokasi Ditambahkan!
             </h3>
             <button
-              onClick={() => setShowSuccess(false)}
+              onClick={() => {
+                setShowSuccess(false);
+                onNavigate?.("pengaturan-lokasi-gps");
+              }}
               className="mt-5 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
             >
               Selesai
@@ -796,115 +1020,142 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
         </Modal>
       )}
 
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
       <div className="mx-auto max-w-4xl">
         <Card>
           <CardHeader
-            title={isEdit ? "Edit Lokasi GPS" : "Tambah Lokasi GPS"}
+            title="Tambah Lokasi GPS"
             icon={MapPin}
             iconColor="green"
           />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-5"
-            >
-              {/* Deteksi Lokasi Terkini - only on tambah mode */}
-              {!isEdit && (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
-                        <Navigation className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-slate-900">
-                          Deteksi Lokasi Terkini
-                        </p>
-                        <p className="text-xs text-slate-600">
-                          Ambil koordinat GPS perangkat secara otomatis tanpa input manual.
-                        </p>
-                      </div>
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Deteksi Lokasi Terkini */}
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
+                      <Navigation className="h-5 w-5" />
                     </div>
-                    <button
-                      type="button"
-                      onClick={detectLocation}
-                      disabled={detecting}
-                      className={cn(
-                        "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-colors",
-                        detecting
-                          ? "cursor-not-allowed bg-slate-300 text-slate-500"
-                          : "bg-emerald-600 text-white hover:bg-emerald-700",
-                      )}
-                    >
-                      <Navigation className="h-4 w-4" />
-                      {detecting ? "Mendeteksi..." : "Deteksi Lokasi"}
-                    </button>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">
+                        Deteksi Lokasi Terkini
+                      </p>
+                      <p className="text-xs text-slate-600">
+                        Ambil koordinat GPS perangkat secara otomatis tanpa
+                        input manual.
+                      </p>
+                    </div>
                   </div>
-                  {detectError && (
-                    <p className="mt-3 rounded-lg bg-rose-100 px-3 py-2 text-xs font-semibold text-rose-700">
-                      {detectError}
-                    </p>
-                  )}
-                  {coords && (
-                    <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-emerald-700">
-                      Lokasi terdeteksi - Latitude: {coords.lat}, Longitude: {coords.lng}
-                    </p>
-                  )}
+                  <button
+                    type="button"
+                    onClick={detectLocation}
+                    disabled={detecting}
+                    className={cn(
+                      "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-colors",
+                      detecting
+                        ? "cursor-not-allowed bg-slate-300 text-slate-500"
+                        : "bg-emerald-600 text-white hover:bg-emerald-700",
+                    )}
+                  >
+                    <Navigation className="h-4 w-4" />
+                    {detecting ? "Mendeteksi..." : "Deteksi Lokasi"}
+                  </button>
                 </div>
-              )}
+                {detectError && (
+                  <p className="mt-3 rounded-lg bg-rose-100 px-3 py-2 text-xs font-semibold text-rose-700">
+                    {detectError}
+                  </p>
+                )}
+                {coords && (
+                  <p className="mt-3 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-emerald-700">
+                    Lokasi terdeteksi - Latitude: {coords.lat}, Longitude:{" "}
+                    {coords.lng}
+                  </p>
+                )}
+              </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Nama Lokasi" required>
                   <TextInput
                     icon={MapPin}
-                    defaultValue={isEdit ? "Kantor Pusat" : ""}
+                    value={nama}
+                    onChange={(e) => setNama(e.target.value)}
                     placeholder="Contoh: Kantor Pusat"
                     required
                   />
                 </Field>
-                <Field label="Radius (meter)" required>
+                <Field
+                  label="Radius (meter)"
+                  required
+                  hint="Default: 100m, Rentang: 10-10000"
+                >
                   <TextInput
                     icon={Navigation}
                     type="number"
-                    defaultValue={isEdit ? "100" : "100"}
+                    value={radius}
+                    onChange={(e) => setRadius(parseInt(e.target.value) || 100)}
                     required
                   />
                 </Field>
                 <Field label="Latitude" required hint="Rentang -90 hingga 90">
                   <TextInput
                     icon={Navigation}
-                    defaultValue={isEdit ? "-6.2087634" : coords?.lat ?? ""}
-                    placeholder="-6.2087634"
+                    value={latitude}
+                    onChange={(e) => setLatitude(e.target.value)}
+                    placeholder="Contoh: -6.2087634"
                     required
                   />
                 </Field>
-                <Field label="Longitude" required hint="Rentang -180 hingga 180">
+                <Field
+                  label="Longitude"
+                  required
+                  hint="Rentang -180 hingga 180"
+                >
                   <TextInput
                     icon={Navigation}
-                    defaultValue={isEdit ? "106.8455984" : coords?.lng ?? ""}
-                    placeholder="106.8455984"
+                    value={longitude}
+                    onChange={(e) => setLongitude(e.target.value)}
+                    placeholder="Contoh: 106.8455984"
                     required
                   />
                 </Field>
               </div>
 
-              {/* Map picker */}
-              <Field label="Pilih di Peta" hint="Klik peta untuk menentukan titik">
-                <MapPlaceholder />
-              </Field>
+              {/* Leaflet Map */}
+              {currentLatitude && currentLongitude && (
+                <Field label="Peta Lokasi">
+                  <LeafletMap
+                    latitude={parseFloat(currentLatitude)}
+                    longitude={parseFloat(currentLongitude)}
+                    radius={radius}
+                    onMapClick={handleMapClick}
+                    readonly={false}
+                    height="280px"
+                  />
+                </Field>
+              )}
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  onClick={() => onNavigate?.("pengaturan-lokasi-gps")}
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
-                  {isEdit ? "Simpan Perubahan" : "Tambah Lokasi"}
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                  disabled={loading}
+                >
+                  {loading ? "Menyimpan..." : "Tambah Lokasi"}
                 </PrimaryButton>
               </div>
             </form>
@@ -917,12 +1168,18 @@ export function GpsForm({ mode }: { mode: "tambah" | "edit" }) {
 
 /* =============== Daftar Jadwal Kerja =============== */
 
-export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, extras?: { scheduleId?: string }) => void }) {
+export function JadwalKerjaList({
+  onNavigate,
+}: {
+  onNavigate?: (s: ScreenId, extras?: { scheduleId?: string }) => void;
+}) {
   const [schedules, setSchedules] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [employeeList, setEmployeeList] = React.useState<any[]>([]);
-  const [showDeleteModal, setShowDeleteModal] = React.useState<string | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = React.useState<string | null>(
+    null,
+  );
 
   const fetchSchedules = async () => {
     setLoading(true);
@@ -931,7 +1188,7 @@ export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, ext
       const result = await scheduleApi.getAll();
       setSchedules(result.data || []);
     } catch (err: any) {
-      setError(err.message || 'Gagal memuat data jadwal kerja');
+      setError(err.message || "Gagal memuat data jadwal kerja");
     } finally {
       setLoading(false);
     }
@@ -948,19 +1205,29 @@ export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, ext
 
   const getEmployeeInfo = (schedule: any) => {
     // First check if schedule has employee data included (from API with include)
-    if (schedule.employee) {
+    if (schedule.employees) {
       return {
-        nama: schedule.employee.name || '-',
-        nip: schedule.employee.nip || '-',
-        jabatan: schedule.employee.jabatan || '-',
+        nama: schedule.employees.name || "-",
+        nip: schedule.employees.nip || "-",
+        jabatan: schedule.employees.jabatan || "-",
       };
     }
     // Otherwise lookup from employee list
     if (schedule.employeeId) {
-      const emp = employeeList.find(e => e.id === schedule.employeeId);
-      return emp || { nama: schedule.namaJadwal || 'Unknown', nip: '-', jabatan: '-' };
+      const emp = employeeList.find((e) => e.id === schedule.employeeId);
+      return (
+        emp || {
+          nama: schedule.namaJadwal || "Unknown",
+          nip: "-",
+          jabatan: "-",
+        }
+      );
     }
-    return { nama: schedule.namaJadwal || 'Default Schedule', nip: '-', jabatan: 'Default' };
+    return {
+      nama: schedule.namaJadwal || "Default Schedule",
+      nip: "-",
+      jabatan: "Default",
+    };
   };
 
   const handleDelete = async (scheduleId: string) => {
@@ -969,7 +1236,7 @@ export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, ext
       fetchSchedules();
       setShowDeleteModal(null);
     } catch (err: any) {
-      setError(err.message || 'Gagal menghapus jadwal kerja');
+      setError(err.message || "Gagal menghapus jadwal kerja");
     }
   };
 
@@ -1025,21 +1292,47 @@ export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, ext
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {schedules.map((j, i) => {
-                    // Get employee data from single employee relation
-                    const emp = j.employee || { name: '-', nip: '-', jabatan: '-' };
-                    
+                    // Get employee data - relation is 'employees' in schema
+                    const emp = j.employees || {
+                      name: "-",
+                      nip: "-",
+                      jabatan: "-",
+                    };
+
                     return (
                       <tr key={j.id} className="hover:bg-slate-50">
-                        <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-3 font-bold text-slate-900">{emp.name || '-'}</td>
-                        <td className="px-3 py-3 text-slate-600">{emp.nip || '-'}</td>
-                        <td className="px-3 py-3 text-slate-600">{emp.jabatan || '-'}</td>
-                        <td className="px-3 py-3 font-medium text-slate-700">{j.jamMasuk}</td>
-                        <td className="px-3 py-3 font-medium text-slate-700">{j.jamPulang}</td>
-                        <td className="px-3 py-3 text-slate-600">{j.hariKerja || '-'}</td>
+                        <td className="px-3 py-3 font-medium text-slate-500">
+                          {i + 1}
+                        </td>
+                        <td className="px-3 py-3 font-bold text-slate-900">
+                          {emp.name || "-"}
+                        </td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {emp.nip || "-"}
+                        </td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {emp.jabatan || "-"}
+                        </td>
+                        <td className="px-3 py-3 font-medium text-slate-700">
+                          {j.jamMasuk}
+                        </td>
+                        <td className="px-3 py-3 font-medium text-slate-700">
+                          {j.jamPulang}
+                        </td>
+                        <td className="px-3 py-3 text-slate-600">
+                          {j.hariKerja || "-"}
+                        </td>
                         <td className="px-3 py-3">
                           <div className="flex items-center justify-end gap-2">
-                            <OutlineActionButton icon={PencilLine} tone="green" onClick={() => onNavigate?.("edit-jadwal-kerja", { scheduleId: j.id })}>
+                            <OutlineActionButton
+                              icon={PencilLine}
+                              tone="green"
+                              onClick={() =>
+                                onNavigate?.("edit-jadwal-kerja", {
+                                  scheduleId: j.id,
+                                })
+                              }
+                            >
                               Edit
                             </OutlineActionButton>
                             <OutlineActionButton
@@ -1057,7 +1350,10 @@ export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, ext
                   })}
                   {schedules.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-3 py-3 text-center text-slate-500">
+                      <td
+                        colSpan={8}
+                        className="px-3 py-3 text-center text-slate-500"
+                      >
                         Tidak ada data jadwal kerja
                       </td>
                     </tr>
@@ -1089,13 +1385,15 @@ export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, ext
               </button>
               <button
                 onClick={async () => {
-                  const schedule = schedules.find(s => s.id === showDeleteModal);
+                  const schedule = schedules.find(
+                    (s) => s.id === showDeleteModal,
+                  );
                   if (schedule) {
                     try {
                       await scheduleApi.delete(schedule.id);
                       fetchSchedules();
                     } catch (err: any) {
-                      setError(err.message || 'Gagal menghapus jadwal kerja');
+                      setError(err.message || "Gagal menghapus jadwal kerja");
                     }
                   }
                   setShowDeleteModal(null);
@@ -1112,7 +1410,15 @@ export function JadwalKerjaList({ onNavigate }: { onNavigate?: (s: ScreenId, ext
   );
 }
 
-export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tambah" | "default" | "edit"; onNavigate?: (s: ScreenId) => void; scheduleId?: string }) {
+export function JadwalKerjaForm({
+  mode,
+  onNavigate,
+  scheduleId,
+}: {
+  mode: "tambah" | "default" | "edit";
+  onNavigate?: (s: ScreenId) => void;
+  scheduleId?: string;
+}) {
   const [showSuccess, setShowSuccess] = React.useState(false);
   const [submitLoading, setSubmitLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -1120,15 +1426,25 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
   const isDefault = mode === "default";
 
   // Form state
-  const [employees, setEmployees] = React.useState<{ id: string; nama: string; nip: string }[]>([]);
-  const [selectedEmployee, setSelectedEmployee] = React.useState<string>('');
-  const [namaJadwal, setNamaJadwal] = React.useState('');
-  const [jamMasuk, setJamMasuk] = React.useState('08:00');
-  const [jamPulang, setJamPulang] = React.useState('17:00');
-  const [hariKerja, setHariKerja] = React.useState('Senin - Jumat');
+  const [employees, setEmployees] = React.useState<
+    { id: string; nama: string; nip: string }[]
+  >([]);
+  const [selectedEmployee, setSelectedEmployee] = React.useState<string>("");
+  const [namaJadwal, setNamaJadwal] = React.useState("");
+  const [jamMasuk, setJamMasuk] = React.useState("08:00");
+  const [jamPulang, setJamPulang] = React.useState("17:00");
+  const [hariKerja, setHariKerja] = React.useState("Senin - Jumat");
   const [toleransiTerlambat, setToleransiTerlambat] = React.useState(15);
-  const [checkedHari, setCheckedHari] = React.useState<{ [key: number]: boolean }>({
-    1: true, 2: true, 3: true, 4: true, 5: true, 6: false, 7: false,
+  const [checkedHari, setCheckedHari] = React.useState<{
+    [key: number]: boolean;
+  }>({
+    1: true,
+    2: true,
+    3: true,
+    4: true,
+    5: true,
+    6: false,
+    7: false,
   });
 
   // Fetch employees from API
@@ -1136,13 +1452,15 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
     const fetchEmployees = async () => {
       try {
         const result = await employeeApi.getAll();
-        setEmployees(result.data?.map((e: any) => ({
-          id: e.id,
-          nama: e.name || e.nama || '-',
-          nip: e.nip || '-',
-        })) || []);
+        setEmployees(
+          result.data?.map((e: any) => ({
+            id: e.id,
+            nama: e.name || e.nama || "-",
+            nip: e.nip || "-",
+          })) || [],
+        );
       } catch (err: any) {
-        setError(err.message || 'Gagal memuat data karyawan');
+        setError(err.message || "Gagal memuat data karyawan");
       }
     };
     if (!isDefault) {
@@ -1153,38 +1471,70 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
   // Fetch schedule for editing (with loading state)
   React.useEffect(() => {
     if (isEdit && scheduleId) {
-      scheduleApi.getById(scheduleId).then((schedule: any) => {
-        if (schedule) {
-          setNamaJadwal(schedule.namaJadwal || '');
-          setJamMasuk(schedule.jamMasuk || '08:00');
-          setJamPulang(schedule.jamPulang || '17:00');
-          setHariKerja(schedule.hariKerja || 'Senin - Jumat');
-          setToleransiTerlambat(schedule.toleransiTerlambat || 15);
-          // Get employee ID from schedule.employee
-          setSelectedEmployee(schedule.employee?.id || schedule.employeeId || '');
-          // Set checked hari based on hariKerja
-          const hariParts = schedule.hariKerja?.split(' - ') || ['Senin', 'Jumat'];
-          const hariMap: { [key: string]: number } = { 'Senin': 1, 'Selasa': 2, 'Rabu': 3, 'Kamis': 4, 'Jumat': 5, 'Sabtu': 6, 'Minggu': 7 };
-          const newChecked = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false };
-          hariParts.forEach((hari: string) => {
-            const dayIndex = hariMap[hari];
-            if (dayIndex) newChecked[dayIndex] = true;
-          });
-          setCheckedHari(newChecked);
-        }
-      }).catch((err: any) => {
-        setError(err.message || 'Gagal memuat data jadwal kerja');
-      });
+      scheduleApi
+        .getById(scheduleId)
+        .then((schedule: any) => {
+          if (schedule) {
+            setNamaJadwal(schedule.namaJadwal || "");
+            setJamMasuk(schedule.jamMasuk || "08:00");
+            setJamPulang(schedule.jamPulang || "17:00");
+            setHariKerja(schedule.hariKerja || "Senin - Jumat");
+            setToleransiTerlambat(schedule.toleransiTerlambat || 15);
+            // Get employee ID from schedule
+            setSelectedEmployee(
+              schedule.employees?.id || schedule.employeeId || "",
+            );
+            // Set checked hari based on hariKerja
+            const hariParts = schedule.hariKerja?.split(" - ") || [
+              "Senin",
+              "Jumat",
+            ];
+            const hariMap: { [key: string]: number } = {
+              Senin: 1,
+              Selasa: 2,
+              Rabu: 3,
+              Kamis: 4,
+              Jumat: 5,
+              Sabtu: 6,
+              Minggu: 7,
+            };
+            const newChecked = {
+              1: false,
+              2: false,
+              3: false,
+              4: false,
+              5: false,
+              6: false,
+              7: false,
+            };
+            hariParts.forEach((hari: string) => {
+              const dayIndex = hariMap[hari];
+              if (dayIndex) newChecked[dayIndex] = true;
+            });
+            setCheckedHari(newChecked);
+          }
+        })
+        .catch((err: any) => {
+          setError(err.message || "Gagal memuat data jadwal kerja");
+        });
     }
   }, [isEdit, scheduleId]);
 
   // Sync hariKerja display with checkedHari
   React.useEffect(() => {
-    const hariNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const hariNames = [
+      "Senin",
+      "Selasa",
+      "Rabu",
+      "Kamis",
+      "Jumat",
+      "Sabtu",
+      "Minggu",
+    ];
     const activeDays = Object.entries(checkedHari)
       .filter(([_, v]) => v)
       .map(([k]) => hariNames[parseInt(k) - 1]);
-    setHariKerja(activeDays.join(' - ') || 'Senin - Jumat');
+    setHariKerja(activeDays.join(" - ") || "Senin - Jumat");
   }, [checkedHari]);
 
   const handleHariChange = (dayIndex: number) => {
@@ -1202,7 +1552,7 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
     try {
       if (isDefault) {
         // Set default schedule (using hardcoded ID for now, would need to fetch)
-        await scheduleApi.setDefault('default-schedule-id', true);
+        await scheduleApi.setDefault("default-schedule-id", true);
       } else if (isEdit && scheduleId) {
         // Edit existing schedule
         await scheduleApi.update(scheduleId, {
@@ -1215,7 +1565,7 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
         });
       } else {
         if (!selectedEmployee || !namaJadwal.trim()) {
-          throw new Error('Nama jadwal dan karyawan harus diisi');
+          throw new Error("Nama jadwal dan karyawan harus diisi");
         }
 
         await scheduleApi.create({
@@ -1229,7 +1579,7 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
       }
       setShowSuccess(true);
     } catch (err: any) {
-      setError(err.message || 'Gagal menyimpan jadwal kerja');
+      setError(err.message || "Gagal menyimpan jadwal kerja");
     } finally {
       setSubmitLoading(false);
     }
@@ -1242,21 +1592,27 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
   return (
     <div className="space-y-6">
       {showSuccess && (
-        <Modal onClose={() => {
-          setShowSuccess(false);
-          onNavigate?.('daftar-jadwal-kerja');
-        }}>
+        <Modal
+          onClose={() => {
+            setShowSuccess(false);
+            onNavigate?.("daftar-jadwal-kerja");
+          }}
+        >
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-9 w-9 text-emerald-600" />
             </div>
             <h3 className="mt-4 text-xl font-extrabold text-slate-900">
-              {isDefault ? "Jadwal Default Disimpan!" : (isEdit ? "Jadwal Kerja Diperbarui!" : "Jadwal Kerja Disimpan!")}
+              {isDefault
+                ? "Jadwal Default Disimpan!"
+                : isEdit
+                  ? "Jadwal Kerja Diperbarui!"
+                  : "Jadwal Kerja Disimpan!"}
             </h3>
             <button
               onClick={() => {
                 setShowSuccess(false);
-                onNavigate?.('daftar-jadwal-kerja');
+                onNavigate?.("daftar-jadwal-kerja");
               }}
               className="mt-5 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
             >
@@ -1275,7 +1631,13 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
       <div className="mx-auto max-w-2xl">
         <Card>
           <CardHeader
-            title={isDefault ? "Set Default Schedule" : (isEdit ? "Edit Jadwal Kerja" : "Tambah Jadwal Kerja")}
+            title={
+              isDefault
+                ? "Set Default Schedule"
+                : isEdit
+                  ? "Edit Jadwal Kerja"
+                  : "Tambah Jadwal Kerja"
+            }
             icon={Clock}
             iconColor="blue"
           />
@@ -1296,14 +1658,12 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
                   <Field label="Karyawan" required>
                     <SelectInput
                       value={selectedEmployee}
-                      onChange={(e) => setSelectedEmployee(e.target.value)}
+                      onChange={(value) => setSelectedEmployee(value)}
                       placeholder="Pilih karyawan"
-                      options={
-                        employees.map(emp => ({
-                          value: emp.id,
-                          label: `${emp.nama} - ${emp.nip}`,
-                        }))
-                      }
+                      options={employees.map((emp) => ({
+                        value: emp.id,
+                        label: `${emp.nama} - ${emp.nip}`,
+                      }))}
                       required
                     />
                   </Field>
@@ -1312,10 +1672,22 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Jam Masuk" required>
-                  <TextInput icon={Clock} type="time" value={jamMasuk} onChange={(e) => setJamMasuk(e.target.value)} required />
+                  <TextInput
+                    icon={Clock}
+                    type="time"
+                    value={jamMasuk}
+                    onChange={(e) => setJamMasuk(e.target.value)}
+                    required
+                  />
                 </Field>
                 <Field label="Jam Pulang" required>
-                  <TextInput icon={Clock} type="time" value={jamPulang} onChange={(e) => setJamPulang(e.target.value)} required />
+                  <TextInput
+                    icon={Clock}
+                    type="time"
+                    value={jamPulang}
+                    onChange={(e) => setJamPulang(e.target.value)}
+                    required
+                  />
                 </Field>
               </div>
 
@@ -1323,33 +1695,46 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
                 <div className="rounded-xl bg-blue-50 p-3 text-sm">
                   <p className="font-bold text-blue-800">Hari Kerja Default</p>
                   <p className="mt-1 text-xs text-blue-700">
-                    Senin, Selasa, Rabu, Kamis, Jumat (dapat diubah Admin). Sabtu &amp;
-                    Minggu = Hari Libur Rutin.
+                    Senin, Selasa, Rabu, Kamis, Jumat (dapat diubah Admin).
+                    Sabtu &amp; Minggu = Hari Libur Rutin.
                   </p>
                 </div>
               ) : (
                 <Field label="Hari Kerja" required>
                   <div className="grid grid-cols-7 gap-1.5">
-                    {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((h, i) => (
-                      <button
-                        key={h}
-                        type="button"
-                        onClick={() => handleHariClick(i + 1)}
-                        className={cn(
-                          'flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition-colors',
-                          checkedHari[i + 1]
-                            ? 'bg-emerald-500 text-white border-emerald-500'
-                            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
-                        )}
-                      >
-                        {h}
-                      </button>
-                    ))}
+                    {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(
+                      (h, i) => (
+                        <button
+                          key={h}
+                          type="button"
+                          onClick={() => handleHariClick(i + 1)}
+                          className={cn(
+                            "flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition-colors",
+                            checkedHari[i + 1]
+                              ? "bg-emerald-500 text-white border-emerald-500"
+                              : "border-slate-200 bg-white text-slate-500 hover:bg-slate-100",
+                          )}
+                        >
+                          {h}
+                        </button>
+                      ),
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    Pilih: {Object.entries(checkedHari).filter(([_, v]) => v).map(([k]) => ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][parseInt(k) - 1]).join(', ') || 'Tidak ada hari'}
+                    Pilih:{" "}
+                    {Object.entries(checkedHari)
+                      .filter(([_, v]) => v)
+                      .map(
+                        ([k]) =>
+                          ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"][
+                            parseInt(k) - 1
+                          ],
+                      )
+                      .join(", ") || "Tidak ada hari"}
                   </p>
-                  <p className="text-xs text-slate-400">Hari kerja: {hariKerja}</p>
+                  <p className="text-xs text-slate-400">
+                    Hari kerja: {hariKerja}
+                  </p>
                 </Field>
               )}
 
@@ -1357,12 +1742,17 @@ export function JadwalKerjaForm({ mode, onNavigate, scheduleId }: { mode: "tamba
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
-                  onClick={() => onNavigate?.('daftar-jadwal-kerja')}
+                  onClick={() => onNavigate?.("daftar-jadwal-kerja")}
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto" disabled={submitLoading}>
-                  {submitLoading ? 'Menyimpan...' : 'Simpan'}
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                  disabled={submitLoading}
+                >
+                  {submitLoading ? "Menyimpan..." : "Simpan"}
                 </PrimaryButton>
               </div>
             </form>
@@ -1401,7 +1791,11 @@ export function PengaturanAkunAdmin() {
 
       <div className="mx-auto max-w-3xl">
         <Card>
-          <CardHeader title="Pengaturan Akun Admin" icon={Settings} iconColor="blue" />
+          <CardHeader
+            title="Pengaturan Akun Admin"
+            icon={Settings}
+            iconColor="blue"
+          />
           <CardBody>
             <form
               onSubmit={(e) => {
@@ -1415,7 +1809,9 @@ export function PengaturanAkunAdmin() {
                   <User className="h-7 w-7" />
                 </div>
                 <div>
-                  <p className="text-lg font-extrabold text-slate-900">Admin Pusat</p>
+                  <p className="text-lg font-extrabold text-slate-900">
+                    Admin Pusat
+                  </p>
                   <p className="text-sm text-slate-500">Administrator</p>
                 </div>
               </div>
@@ -1425,7 +1821,12 @@ export function PengaturanAkunAdmin() {
                   <TextInput icon={User} defaultValue="Admin Pusat" required />
                 </Field>
                 <Field label="Email" required hint="Unik, format valid">
-                  <TextInput icon={Mail} type="email" defaultValue="admin@almaghfirah.or.id" required />
+                  <TextInput
+                    icon={Mail}
+                    type="email"
+                    defaultValue="admin@almaghfirah.or.id"
+                    required
+                  />
                 </Field>
                 <Field label="No. Telepon">
                   <TextInput icon={Phone} defaultValue="0811 0000 0000" />
@@ -1439,7 +1840,11 @@ export function PengaturanAkunAdmin() {
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                >
                   Simpan Perubahan
                 </PrimaryButton>
               </div>
@@ -1482,7 +1887,9 @@ export function UbahPasswordAdmin() {
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <ShieldCheck className="h-5 w-5 shrink-0 text-amber-600" />
           <div className="text-sm">
-            <p className="font-bold text-amber-900">Tips Keamanan Password Admin</p>
+            <p className="font-bold text-amber-900">
+              Tips Keamanan Password Admin
+            </p>
             <ul className="mt-1 space-y-0.5 text-xs text-amber-800">
               <li>&bull; Minimal 8 karakter, kombinasi huruf dan angka</li>
               <li>&bull; Admin wajib ganti password secara berkala</li>
@@ -1492,7 +1899,11 @@ export function UbahPasswordAdmin() {
         </div>
 
         <Card>
-          <CardHeader title="Ubah Password Admin" icon={Lock} iconColor="blue" />
+          <CardHeader
+            title="Ubah Password Admin"
+            icon={Lock}
+            iconColor="blue"
+          />
           <CardBody>
             <form
               onSubmit={(e) => {
@@ -1503,36 +1914,86 @@ export function UbahPasswordAdmin() {
             >
               <Field label="Password Lama" required>
                 <div className="relative">
-                  <TextInput icon={Lock} type={showOld ? "text" : "password"} placeholder="Masukkan password lama" required />
-                  <button type="button" onClick={() => setShowOld((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                    {showOld ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  <TextInput
+                    icon={Lock}
+                    type={showOld ? "text" : "password"}
+                    placeholder="Masukkan password lama"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowOld((s) => !s)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showOld ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
                   </button>
                 </div>
               </Field>
 
-              <Field label="Password Baru" required hint="Min. 8 karakter, kombinasi huruf & angka">
+              <Field
+                label="Password Baru"
+                required
+                hint="Min. 8 karakter, kombinasi huruf & angka"
+              >
                 <div className="relative">
-                  <TextInput icon={Lock} type={showNew ? "text" : "password"} placeholder="Masukkan password baru" required />
-                  <button type="button" onClick={() => setShowNew((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                    {showNew ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  <TextInput
+                    icon={Lock}
+                    type={showNew ? "text" : "password"}
+                    placeholder="Masukkan password baru"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNew((s) => !s)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showNew ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
                   </button>
                 </div>
               </Field>
 
               <Field label="Konfirmasi Password Baru" required>
                 <div className="relative">
-                  <TextInput icon={Lock} type={showConfirm ? "text" : "password"} placeholder="Ulangi password baru" required />
-                  <button type="button" onClick={() => setShowConfirm((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                    {showConfirm ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  <TextInput
+                    icon={Lock}
+                    type={showConfirm ? "text" : "password"}
+                    placeholder="Ulangi password baru"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirm((s) => !s)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showConfirm ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
                   </button>
                 </div>
               </Field>
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-end">
-                <button type="button" className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50">
+                <button
+                  type="button"
+                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                >
                   Simpan Password Baru
                 </PrimaryButton>
               </div>
@@ -1561,7 +2022,9 @@ export function DetailLaporanPerkaryawan({
             <div className="lg:w-80 lg:shrink-0 lg:border-r lg:border-slate-200 lg:pr-8">
               <div className="mb-3 flex items-center gap-2">
                 <ClipboardList className="h-4 w-4 text-emerald-600" />
-                <p className="text-sm font-bold text-slate-700">Pilih Jenis Laporan</p>
+                <p className="text-sm font-bold text-slate-700">
+                  Pilih Jenis Laporan
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {/* Kehadiran Bulanan - click to navigate */}
@@ -1592,7 +2055,9 @@ export function DetailLaporanPerkaryawan({
             <div className="flex-1">
               <div className="mb-3 flex items-center gap-2">
                 <Filter className="h-4 w-4 text-blue-600" />
-                <p className="text-sm font-bold text-slate-700">Filter Laporan</p>
+                <p className="text-sm font-bold text-slate-700">
+                  Filter Laporan
+                </p>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field label="Karyawan">
@@ -1688,25 +2153,35 @@ export function DetailLaporanPerkaryawan({
                       r.status === "libur" && "bg-emerald-50/40",
                     )}
                   >
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                    <td className="px-3 py-3 font-bold text-slate-900">{r.nama}</td>
+                    <td className="px-3 py-3 font-medium text-slate-500">
+                      {i + 1}
+                    </td>
+                    <td className="px-3 py-3 font-bold text-slate-900">
+                      {r.nama}
+                    </td>
                     <td className="px-3 py-3">
-                      <div className="font-semibold text-slate-900">{r.hari}</div>
+                      <div className="font-semibold text-slate-900">
+                        {r.hari}
+                      </div>
                       <div className="text-xs text-slate-500">{r.tanggal}</div>
                     </td>
                     <td className="px-3 py-3 font-medium text-slate-700">
-                      {r.jamMasuk ?? <span className="text-slate-300">&ndash;</span>}
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {r.jamPulang ?? <span className="text-slate-300">&ndash;</span>}
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {r.jamMasukLembur ?? (
+                      {formatTimeInJakarta(r.jamMasuk) ?? (
                         <span className="text-slate-300">&ndash;</span>
                       )}
                     </td>
                     <td className="px-3 py-3 font-medium text-slate-700">
-                      {r.jamPulangLembur ?? (
+                      {formatTimeInJakarta(r.jamPulang) ?? (
+                        <span className="text-slate-300">&ndash;</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 font-medium text-slate-700">
+                      {formatTimeInJakarta(r.jamMasukLembur) ?? (
+                        <span className="text-slate-300">&ndash;</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3 font-medium text-slate-700">
+                      {formatTimeInJakarta(r.jamPulangLembur) ?? (
                         <span className="text-slate-300">&ndash;</span>
                       )}
                     </td>

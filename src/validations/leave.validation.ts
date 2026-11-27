@@ -1,0 +1,142 @@
+import { z } from 'zod';
+
+// Valid jenis pengajuan
+export const LEAVE_JENIS_OPTIONS = ['izin', 'sakit', 'cuti'] as const;
+
+// Valid status pengajuan
+export const LEAVE_STATUS_OPTIONS = ['pending', 'approved', 'rejected'] as const;
+
+// Schema untuk membuat leave request (dari karyawan)
+export const createLeaveRequestSchema = z.object({
+  jenis: z.enum(LEAVE_JENIS_OPTIONS),
+  tanggalMulai: z.string()
+    .min(1, 'Tanggal mulai harus diisi')
+    .transform((val) => new Date(val)),
+  tanggalSelesai: z.string()
+    .min(1, 'Tanggal selesai harus diisi')
+    .transform((val) => new Date(val)),
+  alasan: z.string()
+    .min(1, 'Alasan tidak boleh kosong')
+    .max(500, 'Alasan terlalu panjang (maksimal 500 karakter)'),
+  lampiranUrl: z.string().url('URL lampiran tidak valid').optional(),
+}).refine(
+  (data) => data.tanggalMulai instanceof Date && data.tanggalSelesai instanceof Date && data.tanggalMulai <= data.tanggalSelesai,
+  { message: 'Tanggal mulai tidak boleh lebih dari tanggal selesai' }
+);
+
+// Schema untuk update status (dari admin)
+export const updateLeaveRequestSchema = z.object({
+  status: z.enum(LEAVE_STATUS_OPTIONS),
+  catatanAdmin: z.string()
+    .max(500, 'Catatan admin terlalu panjang')
+    .optional(),
+  alasanPenolakan: z.string()
+    .max(500, 'Alasan penolakan terlalu panjang')
+    .optional(),
+});
+
+// Schema untuk pencarian/filter leave request
+export const leaveRequestSearchParamsSchema = z.object({
+  jenis: z.enum(LEAVE_JENIS_OPTIONS).optional(),
+  status: z.enum(LEAVE_STATUS_OPTIONS).optional(),
+  employeeId: z.string().optional(),
+  page: z.number().min(1).default(1),
+  limit: z.number().min(1).max(100).default(10),
+  // Date filters
+  month: z.number().min(1).max(12).optional(),
+  year: z.number().min(1900).max(2100).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+});
+
+// Types
+export type CreateLeaveRequestInput = z.infer<typeof createLeaveRequestSchema>;
+export type UpdateLeaveRequestInput = z.infer<typeof updateLeaveRequestSchema>;
+export type LeaveRequestSearchParams = z.infer<typeof leaveRequestSearchParamsSchema>;
+export type LeaveJenis = typeof LEAVE_JENIS_OPTIONS[number];
+export type LeaveStatus = typeof LEAVE_STATUS_OPTIONS[number];
+
+// Response type
+export interface LeaveRequest {
+  id: string;
+  employeeId: string;
+  employee?: {
+    id: string;
+    name: string;
+    nip: string;
+    jabatan: string;
+  };
+  approvedById?: string | null;
+  approvedBy?: {
+    id: string;
+    name: string;
+  } | null;
+  jenis: string; // "izin" | "sakit" | "cuti"
+  tanggalMulai: Date;
+  tanggalSelesai: Date;
+  durasiHari: number;
+  alasan: string;
+  lampiranUrl?: string | null;
+  status: string; // "pending" | "approved" | "rejected"
+  catatanAdmin?: string | null;
+  alasanPenolakan?: string | null; // Alasan khusus penolakan
+  approvedAt?: Date | null;
+  deletedAt?: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface LeaveRequestListItem {
+  id: string;
+  employeeId: string;
+  employee?: {
+    id: string;
+    name: string;
+    nip: string;
+    jabatan: string;
+  };
+  jenis: string; // "izin" | "sakit" | "cuti"
+  tanggalMulai: Date;
+  tanggalSelesai: Date;
+  durasiHari: number;
+  alasan: string;
+  lampiranUrl?: string | null;
+  status: string; // "pending" | "approved" | "rejected"
+  catatanAdmin?: string | null;
+  alasanPenolakan?: string | null; // Alasan khusus penolakan
+  approvedAt?: Date | null;
+  approvedById?: string | null;
+  approvedBy?: {
+    id: string;
+    name: string;
+  } | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Response type for AdminActivityLog
+export interface AdminActivityLogResponse {
+  id: string;
+  adminId: string;
+  admin: {
+    id: string;
+    name: string;
+    nip: string;
+  };
+  actionType: string;
+  entityId: string;
+  entityType: string;
+  action: string;
+  reason?: string | null;
+  notes?: string | null;
+  metadata?: any;
+  createdAt: Date;
+}
+
+export interface LeaveRequestResponse {
+  data: LeaveRequestListItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}

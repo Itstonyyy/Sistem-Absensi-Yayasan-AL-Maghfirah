@@ -11,17 +11,18 @@ export async function getAllWorkSchedules(page: number = 1, limit: number = 10) 
   const skip = (page - 1) * limit;
   
   const [schedules, total] = await Promise.all([
-    db.workSchedule.findMany({
+    db.work_schedules.findMany({
       skip,
       take: limit,
       where: {
         deletedAt: null,
+        isDefault: false,
       },
       orderBy: {
         createdAt: 'desc',
       },
       include: {
-        employee: {
+        employees: {
           select: {
             id: true,
             name: true,
@@ -31,9 +32,10 @@ export async function getAllWorkSchedules(page: number = 1, limit: number = 10) 
         },
       },
     }),
-    db.workSchedule.count({
+    db.work_schedules.count({
       where: {
         deletedAt: null,
+        isDefault: false,
       },
     }),
   ]);
@@ -50,10 +52,10 @@ export async function getAllWorkSchedules(page: number = 1, limit: number = 10) 
  * Get work schedule by ID
  */
 export async function getWorkScheduleById(id: string) {
-  return await db.workSchedule.findUnique({
+  return await db.work_schedules.findUnique({
     where: { id },
     include: {
-      employee: {
+      employees: {
         select: {
           id: true,
           name: true,
@@ -69,13 +71,13 @@ export async function getWorkScheduleById(id: string) {
  * Get default work schedule
  */
 export async function getDefaultWorkSchedule() {
-  return await db.workSchedule.findFirst({
+  return await db.work_schedules.findFirst({
     where: {
       isDefault: true,
       deletedAt: null,
     },
     include: {
-      employee: {
+      employees: {
         select: {
           id: true,
           name: true,
@@ -92,7 +94,7 @@ export async function getDefaultWorkSchedule() {
  */
 export async function createWorkSchedule(input: CreateWorkScheduleInput) {
   // Check for duplicate namaJadwal
-  const existingName = await db.workSchedule.findUnique({
+  const existingName = await db.work_schedules.findUnique({
     where: { namaJadwal: input.namaJadwal },
   });
 
@@ -101,7 +103,7 @@ export async function createWorkSchedule(input: CreateWorkScheduleInput) {
   }
 
   // Check if employee already has a special schedule
-  const existingSpecial = await db.workSchedule.findFirst({
+  const existingSpecial = await db.work_schedules.findFirst({
     where: {
       employeeId: input.employeeId,
       isDefault: false,
@@ -113,7 +115,7 @@ export async function createWorkSchedule(input: CreateWorkScheduleInput) {
     throw new Error('Karyawan sudah memiliki jadwal kerja khusus. Hapus jadwal lama terlebih dahulu.');
   }
 
-  return await db.workSchedule.create({
+  return await db.work_schedules.create({
     data: {
       namaJadwal: input.namaJadwal,
       jamMasuk: input.jamMasuk,
@@ -121,12 +123,12 @@ export async function createWorkSchedule(input: CreateWorkScheduleInput) {
       toleransiTerlambat: input.toleransiTerlambat,
       hariKerja: input.hariKerja,
       isDefault: input.isDefault,
-      employee: {
+      employees: {
         connect: { id: input.employeeId },
       },
     },
     include: {
-      employee: {
+      employees: {
         select: {
           id: true,
           name: true,
@@ -142,10 +144,10 @@ export async function createWorkSchedule(input: CreateWorkScheduleInput) {
  * Update work schedule
  */
 export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleInput) {
-  const existing = await db.workSchedule.findUnique({ 
+  const existing = await db.work_schedules.findUnique({ 
     where: { id },
     include: {
-      employee: true
+      employees: true
     }
   });
   
@@ -157,7 +159,7 @@ export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleIn
   const updateData: any = {};
   if (input.namaJadwal) {
     if (input.namaJadwal !== existing.namaJadwal) {
-      const duplicate = await db.workSchedule.findUnique({
+      const duplicate = await db.work_schedules.findUnique({
         where: { namaJadwal: input.namaJadwal },
       });
       if (duplicate) {
@@ -175,7 +177,7 @@ export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleIn
   // Handle employeeId update
   if (input.employeeId) {
     // Check if employee already has a special schedule (excluding current one)
-    const existingSpecial = await db.workSchedule.findFirst({
+    const existingSpecial = await db.work_schedules.findFirst({
       where: {
         id: { not: id },
         employeeId: input.employeeId,
@@ -196,11 +198,11 @@ export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleIn
     return existing;
   }
 
-  return await db.workSchedule.update({
+  return await db.work_schedules.update({
     where: { id },
     data: updateData,
     include: {
-      employee: {
+      employees: {
         select: {
           id: true,
           name: true,
@@ -216,7 +218,7 @@ export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleIn
  * Delete (hard delete) work schedule
  */
 export async function deleteWorkSchedule(id: string) {
-  const existing = await db.workSchedule.findUnique({ where: { id } });
+  const existing = await db.work_schedules.findUnique({ where: { id } });
   
   if (!existing) {
     throw new Error('Jadwal kerja tidak ditemukan');
@@ -228,7 +230,7 @@ export async function deleteWorkSchedule(id: string) {
   }
 
   // Hard delete - permanent removal
-  return await db.workSchedule.delete({
+  return await db.work_schedules.delete({
     where: { id },
   });
 }
@@ -238,7 +240,7 @@ export async function deleteWorkSchedule(id: string) {
  * If isDefault is true, sets the specified schedule as default and removes default from others
  */
 export async function setDefaultSchedule(id: string, isDefault: boolean = true) {
-  const schedule = await db.workSchedule.findUnique({ where: { id } });
+  const schedule = await db.work_schedules.findUnique({ where: { id } });
   
   if (!schedule) {
     throw new Error('Jadwal kerja tidak ditemukan');
@@ -246,7 +248,7 @@ export async function setDefaultSchedule(id: string, isDefault: boolean = true) 
 
   if (isDefault) {
     // Remove default from all other schedules
-    await db.workSchedule.updateMany({
+    await db.work_schedules.updateMany({
       where: {
         isDefault: true,
         id: { not: id },
@@ -254,12 +256,12 @@ export async function setDefaultSchedule(id: string, isDefault: boolean = true) 
       data: { isDefault: false },
     });
 
-    return await db.workSchedule.update({
+    return await db.work_schedules.update({
       where: { id },
       data: { isDefault: true },
     });
   } else {
-    return await db.workSchedule.update({
+    return await db.work_schedules.update({
       where: { id },
       data: { isDefault: false },
     });
@@ -271,14 +273,14 @@ export async function setDefaultSchedule(id: string, isDefault: boolean = true) 
  */
 export async function getWorkScheduleByEmployeeId(employeeId: string) {
   // First try to get special schedule for this employee
-  const specialSchedule = await db.workSchedule.findFirst({
+  const specialSchedule = await db.work_schedules.findFirst({
     where: {
       employeeId,
       deletedAt: null,
     },
     orderBy: { isDefault: 'desc' },
     include: {
-      employee: {
+      employees: {
         select: {
           id: true,
           name: true,
@@ -304,7 +306,7 @@ export async function getWorkScheduleByEmployeeId(employeeId: string) {
 export async function isHoliday(date: Date): Promise<boolean> {
   const dateStr = date.toISOString().split('T')[0];
   
-  const holiday = await db.holiday.findFirst({
+  const holiday = await db.holidays.findFirst({
     where: {
       tanggalMulai: {
         lte: date,
@@ -331,7 +333,7 @@ export function isWeekend(date: Date): boolean {
  * Get all holidays within a date range
  */
 export async function getHolidaysInRange(startDate: Date, endDate: Date) {
-  return await db.holiday.findMany({
+  return await db.holidays.findMany({
     where: {
       deletedAt: null,
       OR: [
@@ -359,7 +361,7 @@ export async function getHolidaysStats() {
   const start = new Date(now.getFullYear(), 0, 1);
   const end = new Date(now.getFullYear(), 11, 31);
 
-  const holidays = await db.holiday.findMany({
+  const holidays = await db.holidays.findMany({
     where: {
       deletedAt: null,
       OR: [

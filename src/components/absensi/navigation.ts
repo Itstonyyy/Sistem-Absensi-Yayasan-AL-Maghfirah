@@ -68,7 +68,6 @@ export type ScreenId =
   | "jadwal-kerja-default"
   | "pengaturan-lokasi-gps"
   | "tambah-lokasi-gps"
-  | "edit-lokasi-gps"
   | "pengaturan-akun-admin"
   | "ubah-password-admin";
 
@@ -111,7 +110,6 @@ const ADMIN_SCREEN_IDS = new Set<ScreenId>([
   "jadwal-kerja-default",
   "pengaturan-lokasi-gps",
   "tambah-lokasi-gps",
-  "edit-lokasi-gps",
   "pengaturan-akun-admin",
   "ubah-password-admin",
 ]);
@@ -229,7 +227,6 @@ export const ADMIN_NAV: NavItem[] = [
       { id: "jadwal-kerja-default", label: "Jadwal Kerja Default", icon: ChevronRight },
       { id: "pengaturan-lokasi-gps", label: "Pengaturan Lokasi GPS", icon: ChevronRight },
       { id: "tambah-lokasi-gps", label: "Tambah Lokasi GPS", icon: ChevronRight },
-      { id: "edit-lokasi-gps", label: "Edit Lokasi GPS", icon: ChevronRight },
       { id: "pengaturan-akun-admin", label: "Pengaturan Akun Admin", icon: ChevronRight },
       { id: "ubah-password-admin", label: "Ubah Password Admin", icon: ChevronRight },
     ],
@@ -367,7 +364,6 @@ export function getBreadcrumb(
       subtitle: "Kelola titik lokasi absensi GPS.",
     },
     "tambah-lokasi-gps": { title: "Tambah Lokasi GPS", subtitle: "Daftarkan titik lokasi baru." },
-    "edit-lokasi-gps": { title: "Edit Lokasi GPS", subtitle: "Perbarui titik lokasi absensi." },
     "pengaturan-akun-admin": {
       title: "Pengaturan Akun Admin",
       subtitle: "Kelola profil akun administrator.",

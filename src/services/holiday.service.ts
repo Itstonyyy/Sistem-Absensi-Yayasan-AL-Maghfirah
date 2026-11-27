@@ -27,7 +27,7 @@ export async function getAllHolidays(
   const whereClause = jenis || year ? where : { deletedAt: null };
 
   const [holidays, total] = await Promise.all([
-    db.holiday.findMany({
+    db.holidays.findMany({
       skip: jenis || year ? undefined : skip,
       take: jenis || year ? 50 : limit,
       where,
@@ -35,7 +35,7 @@ export async function getAllHolidays(
         tanggalMulai: 'asc',
       },
     }),
-    db.holiday.count({
+    db.holidays.count({
       where,
     }),
   ]);
@@ -49,14 +49,36 @@ export async function getAllHolidays(
 }
 
 /**
+ * Check if a date is a holiday
+ */
+export async function isHoliday(date: Date): Promise<{ isHoliday: boolean; holiday?: any }> {
+  const holiday = await db.holidays.findFirst({
+    where: {
+      deletedAt: null,
+      OR: [
+        {
+          tanggalMulai: { lte: date },
+          tanggalSelesai: { gte: date },
+        },
+      ],
+    },
+  });
+
+  return {
+    isHoliday: !!holiday,
+    holiday,
+  };
+}
+
+/**
  * Get holiday statistics
  */
 export async function getHolidayStats() {
   const [total, nasional, khusus, rutin] = await Promise.all([
-    db.holiday.count({ where: { deletedAt: null } }),
-    db.holiday.count({ where: { jenis: 'nasional', deletedAt: null } }),
-    db.holiday.count({ where: { jenis: 'khusus', deletedAt: null } }),
-    db.holiday.count({ where: { jenis: 'rutin', deletedAt: null } }),
+    db.holidays.count({ where: { deletedAt: null } }),
+    db.holidays.count({ where: { jenis: 'nasional', deletedAt: null } }),
+    db.holidays.count({ where: { jenis: 'khusus', deletedAt: null } }),
+    db.holidays.count({ where: { jenis: 'rutin', deletedAt: null } }),
   ]);
 
   return {
@@ -71,7 +93,7 @@ export async function getHolidayStats() {
  * Get holiday by ID
  */
 export async function getHolidayById(id: string) {
-  return await db.holiday.findUnique({
+  return await db.holidays.findUnique({
     where: { id },
   });
 }
@@ -89,7 +111,7 @@ export async function checkHolidayOverlap(
   tanggalSelesai: Date,
   excludeId?: string
 ) {
-  const overlapping = await db.holiday.findMany({
+  const overlapping = await db.holidays.findMany({
     where: {
       deletedAt: null,
       jenis: { not: 'rutin' },
@@ -126,7 +148,7 @@ export async function createHoliday(input: CreateHolidayInput) {
   }
 
   // Check for duplicate nama
-  const existingName = await db.holiday.findFirst({
+  const existingName = await db.holidays.findFirst({
     where: {
       nama: input.nama,
       deletedAt: null,
@@ -137,7 +159,7 @@ export async function createHoliday(input: CreateHolidayInput) {
     throw new Error('Nama hari libur sudah ada');
   }
 
-  return await db.holiday.create({
+  return await db.holidays.create({
     data: input,
   });
 }
@@ -146,7 +168,7 @@ export async function createHoliday(input: CreateHolidayInput) {
  * Update holiday
  */
 export async function updateHoliday(id: string, input: UpdateHolidayInput) {
-  const existing = await db.holiday.findUnique({ where: { id } });
+  const existing = await db.holidays.findUnique({ where: { id } });
   
   if (!existing) {
     throw new Error('Hari libur tidak ditemukan');
@@ -165,7 +187,7 @@ export async function updateHoliday(id: string, input: UpdateHolidayInput) {
     }
   }
 
-  return await db.holiday.update({
+  return await db.holidays.update({
     where: { id },
     data: input,
   });
@@ -175,13 +197,13 @@ export async function updateHoliday(id: string, input: UpdateHolidayInput) {
  * Delete holiday permanently (hard delete)
  */
 export async function deleteHoliday(id: string) {
-  const existing = await db.holiday.findUnique({ where: { id } });
+  const existing = await db.holidays.findUnique({ where: { id } });
 
   if (!existing) {
     throw new Error('Hari libur tidak ditemukan');
   }
 
-  return await db.holiday.delete({
+  return await db.holidays.delete({
     where: { id },
   });
 }
@@ -190,7 +212,7 @@ export async function deleteHoliday(id: string) {
  * Get holidays by type
  */
 export async function getHolidaysByType(jenis: HolidayJenis) {
-  return await db.holiday.findMany({
+  return await db.holidays.findMany({
     where: {
       jenis,
       deletedAt: null,
@@ -208,7 +230,7 @@ export async function getHolidaysByYear(year: string) {
   const startDate = new Date(`${year}-01-01`);
   const endDate = new Date(`${year}-12-31T23:59:59.999Z`);
 
-  return await db.holiday.findMany({
+  return await db.holidays.findMany({
     where: {
       deletedAt: null,
       OR: [

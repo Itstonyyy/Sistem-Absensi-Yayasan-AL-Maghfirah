@@ -1,0 +1,715 @@
+import { db } from '@/lib/db';
+import { 
+  CheckInInput, 
+  CheckOutInput,
+  AttendanceHistoryQuery 
+} from '@/validations/attendance.validation';
+import { validatePositionAgainstAnyLocation } from '@/services/gps.service';
+import { isHoliday } from '@/services/holiday.service';
+import { getWorkScheduleByEmployeeId, isWeekend } from '@/services/schedule.service';
+import {
+  getCurrentTimeInJakarta,
+  isTimeAfterOrEqualInJakarta,
+  isTimeBeforeInJakarta,
+  isTimeAfterInJakarta,
+  getCurrentJakartaDateTime,
+  getTodayStartInJakarta,
+  getTomorrowEndInJakarta,
+  isTimeInRangeInJakarta,
+} from '@/lib/utils';
+
+export type AttendanceStatus = 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'cuti' | 'tidak-hadir' | 'lembur' | 'libur';
+
+/**
+ * Get today's attendance for an employee
+ * Uses Jakarta timezone to determine "today"
+ */
+export async function getTodayAttendance(employeeId: string) {
+  // Get today's start in Jakarta timezone (as UTC Date)
+  const today = getTodayStartInJakarta();
+  const tomorrow = getTomorrowEndInJakarta();
+
+  return await db.attendances.findFirst({
+    where: {
+      employeeId,
+      tanggal: {
+        gte: today,
+        lt: tomorrow,
+      },
+    },
+    include: {
+      gps_locations: true,
+    },
+  });
+}
+
+/**
+ * Process check-in attendance
+ * - Can check-in anytime before or at 08:00 WIB: status HADIR
+ * - Can check-in after 08:00 WIB: status TERLAMBAT
+ * - Check-in time validation uses Asia/Jakarta timezone
+ */
+export async function processCheckIn(
+  employeeId: string,
+  input: CheckInInput
+) {
+  // Get today's date in Jakarta timezone
+  const today = getTodayStartInJakarta();
+  const tomorrow = getTomorrowEndInJakarta();
+
+  // Check if already checked out today (no more check-ins allowed after check-out)
+  const existingAttendance = await db.attendances.findFirst({
+    where: {
+      employeeId,
+      tanggal: {
+        gte: today,
+        lt: tomorrow,
+      },
+      jamPulang: { not: null },
+    },
+  });
+
+  if (existingAttendance) {
+    throw new Error('Anda sudah melakukan check-out hari ini. Tidak bisa absen lagi.');
+  }
+
+  // Check if today is Saturday or Sunday (weekend)
+  if (isWeekend(today)) {
+    throw new Error('Hari libur akhir pekan. Tidak bisa absen');
+  }
+
+  // Check if today is a holiday
+  const holidayResult = await isHoliday(today);
+  if (holidayResult.isHoliday) {
+    throw new Error(`Hari libur: ${holidayResult.holiday?.nama}. Tidak bisa absen`);
+  }
+
+  // Validate GPS position - get first active location and validate
+  const gpsValidation = await validatePositionAgainstAnyLocation({
+    latitude: input.latitude,
+    longitude: input.longitude,
+    accuracy: input.accuracy,
+  });
+
+  if (!gpsValidation) {
+    throw new Error('Tidak ada lokasi GPS aktif yang tersedia');
+  }
+
+  if (!gpsValidation.isValid) {
+    throw new Error('Lokasi Anda tidak valid. Anda berada di luar radius yang diizinkan');
+  }
+
+  // Get work schedule (default 08:00-17:00 or ustadz 11:00-20:00)
+  const schedule = await getWorkScheduleByEmployeeId(employeeId);
+  const jamMasuk = schedule?.jamMasuk || '08:00';
+
+  // Get current server time in Jakarta timezone
+  const currentTime = getCurrentTimeInJakarta(); // HH:MM:SS in Jakarta
+
+  // Parse the scheduled jamMasuk time
+  const [scheduledHour, scheduledMinute] = jamMasuk.split(':').map(Number);
+  
+  // Determine status based on Jakarta time
+  // HADIR: check-in at or before scheduled time
+  // TERLAMBAT: check-in after scheduled time
+  let status: 'hadir' | 'terlambat' = 'hadir';
+
+  // Check if late (using Jakarta time comparison)
+  if (isTimeAfterInJakarta(scheduledHour, scheduledMinute)) {
+    status = 'terlambat';
+  }
+
+  // Get current Jakarta datetime for storage
+  const jakartaDateTime = getCurrentJakartaDateTime();
+
+  // Find existing attendance record
+  const attendance = await db.attendances.findFirst({
+    where: {
+      employeeId,
+      tanggal: {
+        gte: today,
+        lt: tomorrow,
+      },
+    },
+  });
+
+  if (attendance) {
+    if (attendance.jamMasuk) {
+      throw new Error('Anda sudah melakukan check-in hari ini');
+    }
+    if (attendance.jamPulang) {
+      throw new Error('Anda sudah melakukan check-out hari ini. Tidak bisa absen lagi.');
+    }
+    // This is a record without jamMasuk (shouldn't happen) - allow update
+  }
+
+  // Create new attendance record or update existing
+  let newAttendance;
+  
+  if (!attendance) {
+    // Create new attendance record
+    newAttendance = await db.attendances.create({
+      data: {
+        employeeId,
+        tanggal: today,
+        jamMasuk: jakartaDateTime,
+        latMasuk: input.latitude,
+        longMasuk: input.longitude,
+        gpsLocationId: gpsValidation.location?.id,
+        status,
+        keterangan: status === 'terlambat' ? 'Terlambat' : undefined,
+      },
+    });
+  } else {
+    // Update existing record without jamMasuk
+    newAttendance = await db.attendances.update({
+      where: { id: attendance.id },
+      data: {
+        jamMasuk: jakartaDateTime,
+        latMasuk: input.latitude,
+        longMasuk: input.longitude,
+        status,
+        gpsLocationId: gpsValidation.location?.id,
+      },
+    });
+  }
+
+  return {
+    success: true,
+    attendance: newAttendance,
+    message: status === 'hadir' 
+      ? 'Check-in berhasil' 
+      : `Check-in berhasil. Status: Terlambat (${currentTime} > ${jamMasuk})`,
+    status,
+  };
+}
+
+/**
+ * Process check-out attendance (after check-in, before lembur check-out)
+ * - Can only check-out after 17:00 WIB server time
+ * - Uses Asia/Jakarta timezone for time validation
+ */
+export async function processCheckOut(
+  employeeId: string,
+  input: CheckOutInput
+) {
+  // Get today's date in Jakarta timezone
+  const today = getTodayStartInJakarta();
+  const tomorrow = getTomorrowEndInJakarta();
+
+  // Check if already checked out today
+  const checkInRecord = await db.attendances.findFirst({
+    where: {
+      employeeId,
+      tanggal: {
+        gte: today,
+        lt: tomorrow,
+      },
+      jamMasuk: { not: null },
+    },
+  });
+
+  if (!checkInRecord) {
+    throw new Error('Anda belum melakukan check-in. Silakan check-in terlebih dahulu');
+  }
+
+  // Check if already checked out
+  if (checkInRecord.jamPulang) {
+    throw new Error('Anda sudah melakukan check-out hari ini');
+  }
+
+  // Validate that current server time is 17:00 WIB or later
+  if (!isTimeAfterOrEqualInJakarta(17, 0)) {
+    const currentTime = getCurrentTimeInJakarta();
+    throw new Error(`Check-out hanya dapat dilakukan setelah pukul 17.00 WIB. Waktu saat ini: ${currentTime}`);
+  }
+
+  // Validate GPS position
+  const gpsValidation = await validatePositionAgainstAnyLocation({
+    latitude: input.latitude,
+    longitude: input.longitude,
+    accuracy: input.accuracy,
+  });
+
+  if (!gpsValidation) {
+    throw new Error('Tidak ada lokasi GPS aktif yang tersedia');
+  }
+
+  if (!gpsValidation.isValid) {
+    throw new Error('Lokasi Anda tidak valid. Anda berada di luar radius yang diizinkan');
+  }
+
+  // Submit quiz if answer provided
+  let quizSubmission: any = null;
+  let quiz: any = null;
+  if (input.quizAnswer && checkInRecord.id) {
+    let quizToUse: any = null;
+    
+    if (input.quizId) {
+      quizToUse = await db.quizzes.findUnique({
+        where: { id: input.quizId },
+      });
+    }
+    
+    if (!quizToUse) {
+      quizToUse = await db.quizzes.findFirst({
+        where: {
+          status: 'aktif',
+          deletedAt: null,
+        },
+        orderBy: {
+          createdAt: 'asc',
+        },
+      });
+    }
+
+    if (quizToUse) {
+      quiz = quizToUse;
+      quizSubmission = await db.quiz_submissions.create({
+        data: {
+          quizId: quiz.id,
+          employeeId,
+          attendanceId: checkInRecord.id,
+          jawaban: input.quizAnswer,
+          isBenar: input.quizAnswer === quiz.kunci,
+        },
+      });
+    }
+  }
+
+  // Get current Jakarta datetime for storage
+  const jakartaDateTime = getCurrentJakartaDateTime();
+
+  // Update attendance with check-out
+  const updatedAttendance = await db.attendances.update({
+    where: { id: checkInRecord.id },
+    data: {
+      jamPulang: jakartaDateTime,
+      latPulang: input.latitude,
+      longPulang: input.longitude,
+      gpsLocationId: gpsValidation.location?.id,
+    },
+  });
+
+  // Fetch the updated attendance with relations
+  const fullAttendance = await db.attendances.findUnique({
+    where: { id: checkInRecord.id },
+    include: {
+      gps_locations: true,
+      quiz_submissions: true,
+    },
+  });
+
+  return {
+    success: true,
+    attendance: fullAttendance,
+    quizSubmission,
+    quiz,
+    message: 'Check-out berhasil',
+  };
+}
+
+/**
+ * Process check-in lembur (overtime check-in)
+ * - Can only check-in between 19:00 WIB and 21:00 WIB (inclusive)
+ * - Must have already checked in normally
+ * - Uses Asia/Jakarta timezone for time validation
+ */
+export async function processCheckInLembur(
+  employeeId: string,
+  input: CheckInInput
+) {
+  // Get today's date in Jakarta timezone
+  const today = getTodayStartInJakarta();
+  const tomorrow = getTomorrowEndInJakarta();
+
+  // Validate current time is within 19:00-21:00 WIB window
+  if (!isTimeInRangeInJakarta(19, 0, 21, 0)) {
+    const currentTime = getCurrentTimeInJakarta();
+    throw new Error(`Absen masuk lembur hanya dapat dilakukan mulai pukul 19.00 WIB sampai 21.00 WIB. Waktu saat ini: ${currentTime}`);
+  }
+
+  // Must have already checked in normally
+  const attendance = await db.attendances.findFirst({
+    where: {
+      employeeId,
+      tanggal: {
+        gte: today,
+        lt: tomorrow,
+      },
+      jamMasuk: { not: null },
+    },
+  });
+
+  if (!attendance) {
+    throw new Error('Anda belum melakukan absen masuk. Silakan absen masuk terlebih dahulu.');
+  }
+
+  // If already checked out, cannot do lembur
+  if (attendance.jamPulang) {
+    throw new Error('Anda sudah melakukan absen pulang. Tidak bisa absen lembur.');
+  }
+
+  // Validate GPS position
+  const gpsValidation = await validatePositionAgainstAnyLocation({
+    latitude: input.latitude,
+    longitude: input.longitude,
+    accuracy: input.accuracy,
+  });
+
+  if (!gpsValidation) {
+    throw new Error('Tidak ada lokasi GPS aktif yang tersedia');
+  }
+
+  if (!gpsValidation.isValid) {
+    throw new Error('Lokasi Anda tidak valid. Anda berada di luar radius yang diizinkan');
+  }
+
+  // Get current Jakarta datetime for storage
+  const jakartaDateTime = getCurrentJakartaDateTime();
+
+  // Update attendance with lembur check-in time
+  const updatedAttendance = await db.attendances.update({
+    where: { id: attendance.id },
+    data: {
+      jamMasukLembur: jakartaDateTime,
+      status: 'lembur',
+      gpsLocationId: gpsValidation.location?.id,
+    },
+  });
+
+  return {
+    success: true,
+    attendance: updatedAttendance,
+    message: 'Absen masuk lembur berhasil',
+    status: 'lembur',
+  };
+}
+
+/**
+ * Process check-out lembur (overtime check-out)
+ * - Can only check-out after 19:00 WIB
+ * - Check-out time is clamped to 21:00 WIB maximum
+ * - Uses Asia/Jakarta timezone for time validation
+ */
+export async function processCheckOutLembur(
+  employeeId: string,
+  input: CheckOutInput
+) {
+  // Get today's date in Jakarta timezone
+  const today = getTodayStartInJakarta();
+  const tomorrow = getTomorrowEndInJakarta();
+
+  // Validate current time is after 19:00 WIB
+  if (!isTimeAfterOrEqualInJakarta(19, 0)) {
+    const currentTime = getCurrentTimeInJakarta();
+    throw new Error(`Absen pulang lembur hanya dapat dilakukan mulai pukul 19.00 WIB.  Waktu saat ini: ${currentTime}`);
+  }
+
+  // Find today's attendance record
+  const attendance = await db.attendances.findFirst({
+    where: {
+      employeeId,
+      tanggal: {
+        gte: today,
+        lt: tomorrow,
+      },
+    },
+  });
+
+  if (!attendance) {
+    throw new Error('Anda belum melakukan absen hari ini');
+  }
+
+  // Must have lembur check-in first
+  if (!attendance.jamMasukLembur) {
+    throw new Error('Anda belum melakukan absen masuk lembur. Silakan absen masuk lembur terlebih dahulu.');
+  }
+
+  // If already checked out (normal), cannot do lembur checkout
+  if (attendance.jamPulang) {
+    throw new Error('Anda sudah melakukan absen pulang. Tidak bisa absen pulang lembur.');
+  }
+
+  // Validate GPS position
+  const gpsValidation = await validatePositionAgainstAnyLocation({
+    latitude: input.latitude,
+    longitude: input.longitude,
+    accuracy: input.accuracy,
+  });
+
+  if (!gpsValidation) {
+    throw new Error('Tidak ada lokasi GPS aktif yang tersedia');
+  }
+
+  if (!gpsValidation.isValid) {
+    throw new Error('Lokasi Anda tidak valid. Anda berada di luar radius yang diizinkan');
+  }
+
+  // Submit quiz if answer provided (same as normal check-out)
+  let quizSubmission: any = null;
+  let quiz: any = null;
+  if (input.quizAnswer && attendance.id) {
+    let quizToUse: any = null;
+    
+    if (input.quizId) {
+      quizToUse = await db.quizzes.findUnique({
+        where: { id: input.quizId },
+      });
+    }
+    
+    if (!quizToUse) {
+      quizToUse = await db.quizzes.findFirst({
+        where: {
+          status: 'aktif',
+          deletedAt: null,
+        },
+        orderBy: {
+          createdAt: 'asc',
+        },
+      });
+    }
+
+    if (quizToUse) {
+      quiz = quizToUse;
+      quizSubmission = await db.quiz_submissions.create({
+        data: {
+          quizId: quiz.id,
+          employeeId,
+          attendanceId: attendance.id,
+          jawaban: input.quizAnswer,
+          isBenar: input.quizAnswer === quiz.kunci,
+        },
+      });
+    }
+  }
+
+  // Get current Jakarta time in minutes
+  const currentMinutes = getCurrentTimeInJakarta().split(':').map(Number);
+  const currentTimeMinutes = currentMinutes[0] * 60 + currentMinutes[1];
+  const maxTimeMinutes = 21 * 60; // 21:00
+
+  // Determine the time to store:
+  // - Before or at 21:00 WIB: use actual time
+  // - After 21:00 WIB: clamp to 21:00 WIB
+  let jamPulangLembur: Date;
+  const jakartaDateTime = getCurrentJakartaDateTime();
+  
+  if (currentTimeMinutes > maxTimeMinutes) {
+    // Clamp to 21:00 WIB - set hours and minutes to 21:00:00
+    const clampedDate = new Date(jakartaDateTime);
+    clampedDate.setUTCHours(21, 0, 0, 0);
+    jamPulangLembur = clampedDate;
+  } else {
+    jamPulangLembur = jakartaDateTime;
+  }
+
+  // Update attendance with lembur check-out time
+  const updatedAttendance = await db.attendances.update({
+    where: { id: attendance.id },
+    data: {
+      jamPulangLembur,
+      latPulang: input.latitude,
+      longPulang: input.longitude,
+      gpsLocationId: gpsValidation.location?.id,
+    },
+  });
+
+  // Fetch full attendance with relations
+  const fullAttendance = await db.attendances.findUnique({
+    where: { id: attendance.id },
+    include: {
+      gps_locations: true,
+      quiz_submissions: true,
+    },
+  });
+
+  return {
+    success: true,
+    attendance: fullAttendance,
+    quizSubmission,
+    quiz,
+    message: 'Absen pulang lembur berhasil',
+    clampedTime: currentTimeMinutes > maxTimeMinutes,
+    storedTime: jamPulangLembur,
+  };
+}
+
+/**
+ * Get attendance history for an employee
+ */
+export async function getAttendanceHistory(
+  employeeId: string,
+  query: AttendanceHistoryQuery
+) {
+  const { startDate, endDate, status, page = 1, limit = 10 } = query;
+  const skip = (page - 1) * limit;
+
+  const where: any = {
+    employeeId,
+  };
+
+  if (startDate) {
+    where.tanggal = {
+      gte: new Date(startDate),
+    };
+  }
+
+  if (endDate) {
+    if (!where.tanggal) where.tanggal = {};
+    where.tanggal.lt = new Date(endDate);
+    where.tanggal.lt.setHours(23, 59, 59, 999);
+  }
+
+  if (status) {
+    where.status = status;
+  }
+
+  const [attendances, total] = await Promise.all([
+    db.attendances.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: {
+        tanggal: 'desc',
+      },
+      include: {
+        gps_locations: true,
+      },
+    }),
+    db.attendances.count({ where }),
+  ]);
+
+  return {
+    data: attendances,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  };
+}
+
+/**
+ * Get attendance summary statistics for an employee
+ * Returns count of each status type within a date range
+ */
+export async function getAttendanceSummaryStats(
+  employeeId: string,
+  query: { startDate?: string; endDate?: string }
+) {
+  const where: any = {
+    employeeId,
+  };
+
+  if (query.startDate) {
+    where.tanggal = {
+      gte: new Date(query.startDate),
+    };
+  }
+
+  if (query.endDate) {
+    if (!where.tanggal) where.tanggal = {};
+    where.tanggal.lt = new Date(query.endDate);
+    where.tanggal.lt.setHours(23, 59, 59, 999);
+  }
+
+  const [total, hadir, terlambat, izin, sakit, cuti, tidakHadir, lembur, libur] = await Promise.all([
+    db.attendances.count({ where }),
+    db.attendances.count({ where: { ...where, status: 'hadir' } }),
+    db.attendances.count({ where: { ...where, status: 'terlambat' } }),
+    db.attendances.count({ where: { ...where, status: 'izin' } }),
+    db.attendances.count({ where: { ...where, status: 'sakit' } }),
+    db.attendances.count({ where: { ...where, status: 'cuti' } }),
+    db.attendances.count({ where: { ...where, status: 'tidak-hadir' } }),
+    db.attendances.count({ where: { ...where, status: 'lembur' } }),
+    db.attendances.count({ where: { ...where, status: 'libur' } }),
+  ]);
+
+  return {
+    total,
+    hadir,
+    terlambat,
+    izin,
+    sakit,
+    cuti,
+    tidakHadir,
+    lembur,
+    libur,
+  };
+}
+
+/**
+ * Get all attendances (admin only)
+ */
+export async function getAllAttendances(
+  options: {
+    startDate?: string;
+    endDate?: string;
+    status?: AttendanceStatus;
+    employeeId?: string;
+    page?: number;
+    limit?: number;
+  }
+) {
+  const { startDate, endDate, status, employeeId, page = 1, limit = 10 } = options;
+  const skip = (page - 1) * limit;
+
+  const where: any = {
+    deletedAt: null,
+  };
+
+  if (startDate) {
+    where.tanggal = {
+      gte: new Date(startDate),
+    };
+  }
+
+  if (endDate) {
+    if (!where.tanggal) where.tanggal = {};
+    where.tanggal.lt = new Date(endDate);
+    where.tanggal.lt.setHours(23, 59, 59, 999);
+  }
+
+  if (status) {
+    where.status = status;
+  }
+
+  if (employeeId) {
+    where.employeeId = employeeId;
+  }
+
+  const [attendances, total] = await Promise.all([
+    db.attendances.findMany({
+      skip,
+      take: limit,
+      where,
+      orderBy: {
+        tanggal: 'desc',
+      },
+      include: {
+        employee: {
+          select: {
+            id: true,
+            name: true,
+            nip: true,
+            jabatan: true,
+            email: true,
+          },
+        },
+        gps_locations: {
+          select: {
+            id: true,
+            nama: true,
+          },
+        },
+      },
+    }),
+    db.attendances.count({ where }),
+  ]);
+
+  return {
+    data: attendances,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  };
+}

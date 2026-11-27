@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Find user by email
-    const employee = await db.employee.findUnique({
+    const employee = await db.employees.findUnique({
       where: { email: validated.data.email },
     });
 

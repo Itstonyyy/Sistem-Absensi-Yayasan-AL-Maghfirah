@@ -21,6 +21,7 @@ import {
 } from "../shared/ui";
 import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
+import { meApi, leaveRequestApi } from "../shared/api";
 
 type PengajuanJenis = "izin" | "sakit" | "cuti";
 
@@ -37,15 +38,192 @@ const META: Record<
   cuti: { label: "Pengajuan Cuti", icon: Umbrella, tone: "green" },
 };
 
+/** Mapping kode jabatan ke nama lengkap */
+function getJabatanLabel(jabatan: string): string {
+  const labels: Record<string, string> = {
+    takmir: "Takmir",
+    imam: "Imam Masjid",
+    ga: "General Affair",
+    finance: "Finance Controller",
+    program: "Program Development",
+  };
+  return labels[jabatan] || jabatan;
+}
+
+/** Format date to Indonesian locale (e.g., "09 November 2026") */
+function formatDateIndo(date: Date): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+/** Calculate total calendar days between two dates (inclusive) */
+function calcCalendarDays(start: string | null, end: string | null): number {
+  if (!start || !end) return 0;
+  const s = new Date(start);
+  const e = new Date(end);
+  const diff = Math.ceil((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  return Math.max(1, diff);
+}
+
 export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
   const meta = META[jenis];
   const [showSuccess, setShowSuccess] = React.useState(false);
+  const [showError, setShowError] = React.useState<string | null>(null);
   const MetaIcon = meta.icon;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowSuccess(true);
+  // ── User data (name & jabatan) ───────────────────────────────────
+  const [userName, setUserName] = React.useState<string>("");
+  const [userJabatan, setUserJabatan] = React.useState<string>("");
+  const [isLoadingUser, setIsLoadingUser] = React.useState(true);
+
+  // ── Form state ───────────────────────────────────────────────────
+  const [izinTanggal, setIzinTanggal] = React.useState("");
+  const [izinKeperluan, setIzinKeperluan] = React.useState("");
+  const [reason, setReason] = React.useState("");
+  const [lampiranFile, setLampiranFile] = React.useState<File | null>(null);
+  const [lampiranName, setLampiranName] = React.useState("");
+
+  // Sick leave dates
+  const [sakitMulai, setSakitMulai] = React.useState("");
+  const [sakitSelesai, setSakitSelesai] = React.useState("");
+
+  // Cuti state
+  const [jenisCuti, setJenisCuti] = React.useState("tahunan");
+  const [cutiMulai, setCutiMulai] = React.useState("");
+  const [cutiSelesai, setCutiSelesai] = React.useState("");
+  const [sisaCuti, setSisaCuti] = React.useState<number>(0);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const tanggalDibuat = React.useMemo(() => formatDateIndo(new Date()), []);
+
+  React.useEffect(() => {
+    meApi.get()
+      .then((res) => {
+        const rawJabatan = res.data?.jabatan || "";
+        setUserName(res.data?.name || "");
+        setUserJabatan(getJabatanLabel(rawJabatan));
+      })
+      .catch(() => {})
+      .finally(() => setIsLoadingUser(false));
+  }, []);
+
+  // Fetch leave balance when cuti screen is active
+  React.useEffect(() => {
+    if (jenis !== "cuti") return;
+    leaveRequestApi.getBalance().then((res) => setSisaCuti(res.data?.sisaCuti ?? 0)).catch(() => setSisaCuti(0));
+  }, [jenis]);
+
+  // Required lampiran: true when sakit > 3 calendar days
+  const requiredLampiran = React.useMemo(() => {
+    if (jenis !== "sakit") return false;
+    return calcCalendarDays(sakitMulai, sakitSelesai) > 3;
+  }, [jenis, sakitMulai, sakitSelesai]);
+
+  // Validation: Check if form is valid and can be submitted
+  const validateForm = (): string | null => {
+    if (jenis === "izin") {
+      if (!izinTanggal) return "Tanggal izin harus diisi";
+      if (!izinKeperluan) return "Keperluan izin harus dipilih";
+      if (!reason.trim()) return "Alasan pengajuan harus diisi";
+    }
+    if (jenis === "sakit") {
+      if (!sakitMulai) return "Tanggal mulai harus diisi";
+      if (!sakitSelesai) return "Tanggal selesai harus diisi";
+      if (calcCalendarDays(sakitMulai, sakitSelesai) < 1) return "Tanggal mulai tidak boleh lebih dari tanggal selesai";
+      if (requiredLampiran && !lampiranFile) return "Lampiran surat dokter wajib diunggah (durasi > 3 hari)";
+      if (!reason.trim()) return "Alasan pengajuan harus diisi";
+    }
+    if (jenis === "cuti") {
+      if (!cutiMulai) return "Tanggal mulai harus diisi";
+      if (!cutiSelesai) return "Tanggal selesai harus diisi";
+      if (calcCalendarDays(cutiMulai, cutiSelesai) < 1) return "Tanggal mulai tidak boleh lebih dari tanggal selesai";
+      if (!jenisCuti) return "Jenis cuti harus dipilih";
+      if (!reason.trim()) return "Alasan pengajuan harus diisi";
+    }
+    return null;
   };
+
+  // Disable submit when cuti balance exhausted or user still loading or form not valid or already submitting
+  const isFormValid = validateForm() === null;
+  const isCutiQuotaExhausted = jenis === "cuti" && sisaCuti <= 0;
+  const isSubmitDisabled = isLoadingUser || isSubmitting || !isFormValid || isCutiQuotaExhausted;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Validate form first
+    const validationError = validateForm();
+    if (validationError) {
+      setShowError(validationError);
+      return;
+    }
+
+    setIsSubmitting(true);
+    setShowError(null);
+    
+    try {
+      const requestData: any = {
+        jenis,
+        alasan: reason,
+      };
+
+      if (jenis === "izin") {
+        requestData.tanggalMulai = new Date(izinTanggal).toISOString();
+        requestData.tanggalSelesai = new Date(izinTanggal).toISOString();
+      }
+
+      if (jenis === "sakit") {
+        requestData.tanggalMulai = new Date(sakitMulai).toISOString();
+        requestData.tanggalSelesai = new Date(sakitSelesai).toISOString();
+        if (lampiranFile) {
+          requestData.lampiranUrl = URL.createObjectURL(lampiranFile);
+        }
+      }
+
+      if (jenis === "cuti") {
+        requestData.tanggalMulai = new Date(cutiMulai).toISOString();
+        requestData.tanggalSelesai = new Date(cutiSelesai).toISOString();
+      }
+
+      const response = await fetch('/api/leave-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(requestData),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Gagal mengirim pengajuan');
+      }
+
+      setShowSuccess(true);
+      // Reset form
+      setReason("");
+      setIzinTanggal("");
+      setIzinKeperluan("");
+      setSakitMulai("");
+      setSakitSelesai("");
+      setLampiranFile(null);
+      setLampiranName("");
+      setCutiMulai("");
+      setCutiSelesai("");
+    } catch (error: any) {
+      setShowError(error.message || 'Terjadi kesalahan saat mengirim pengajuan');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (isLoadingUser) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="text-sm text-slate-500">Memuat data karyawan…</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -72,6 +250,28 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
         </Modal>
       )}
 
+      {showError && (
+        <Modal onClose={() => setShowError(null)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <AlertCircle className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Gagal Mengirim
+            </h3>
+            <p className="mt-2 text-sm text-slate-500">
+              {showError}
+            </p>
+            <button
+              onClick={() => setShowError(null)}
+              className="mt-5 w-full rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
+            >
+              Tutup
+            </button>
+          </div>
+        </Modal>
+      )}
+
       <div className="mx-auto max-w-3xl">
         <Card>
           <CardHeader title={meta.label} icon={MetaIcon} iconColor={meta.tone} />
@@ -80,15 +280,15 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
               {/* Auto-filled info */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Nama">
-                  <TextInput icon={User} defaultValue="Arif Fatoni" readOnly />
+                  <TextInput icon={User} defaultValue={userName} readOnly />
                 </Field>
                 <Field label="Posisi / Jabatan">
-                  <TextInput icon={Briefcase} defaultValue="Staf Program" readOnly />
+                  <TextInput icon={Briefcase} defaultValue={userJabatan} readOnly />
                 </Field>
                 <Field label="Tanggal Dibuat">
                   <TextInput
                     icon={Calendar}
-                    defaultValue="09 November 2026"
+                    defaultValue={tanggalDibuat}
                     readOnly
                   />
                 </Field>
@@ -102,15 +302,22 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                 </Field>
               </div>
 
-              {/* Jenis-specific fields */}
+              {/* ── Izin fields ─────────────────────────────────────── */}
               {jenis === "izin" && (
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Tanggal Izin" required>
-                      <TextInput icon={CalendarDays} type="date" defaultValue="2026-11-12" />
+                      <TextInput
+                        icon={CalendarDays}
+                        type="date"
+                        value={izinTanggal}
+                        onChange={(e) => setIzinTanggal(e.target.value)}
+                      />
                     </Field>
                     <Field label="Keperluan Izin" required>
                       <SelectInput
+                        value={izinKeperluan}
+                        onChange={setIzinKeperluan}
                         placeholder="Pilih keperluan"
                         options={[
                           { value: "keluarga", label: "Keluarga" },
@@ -125,48 +332,124 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                     <TextArea
                       placeholder="Jelaskan alasan pengajuan izin..."
                       rows={4}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
                     />
                   </Field>
                 </>
               )}
 
+              {/* ── Sakit fields ────────────────────────────────────── */}
               {jenis === "sakit" && (
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="Tanggal Mulai" required>
-                      <TextInput icon={CalendarDays} type="date" defaultValue="2026-11-12" />
+                      <TextInput
+                        icon={CalendarDays}
+                        type="date"
+                        value={sakitMulai}
+                        onChange={(e) => setSakitMulai(e.target.value)}
+                      />
                     </Field>
                     <Field label="Tanggal Selesai" required>
-                      <TextInput icon={CalendarDays} type="date" defaultValue="2026-11-12" />
+                      <TextInput
+                        icon={CalendarDays}
+                        type="date"
+                        value={sakitSelesai}
+                        onChange={(e) => setSakitSelesai(e.target.value)}
+                      />
                     </Field>
                   </div>
-                  <Field
-                    label="Upload Lampiran (Surat Dokter)"
-                    hint="PDF/JPG/PNG, maks 5 MB. Wajib bila durasi > 3 hari."
-                  >
-                    <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5 text-center">
-                      <Upload className="mx-auto h-7 w-7 text-slate-400" />
-                      <p className="mt-1 text-sm font-semibold text-slate-600">
-                        Klik untuk upload atau drag &amp; drop
-                      </p>
-                      <p className="text-xs text-slate-400">PDF/JPG/PNG, maks 5 MB</p>
+
+                  {/* Show duration info when both dates selected */}
+                  {calcCalendarDays(sakitMulai, sakitSelesai) > 0 && (
+                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-700">
+                      Durasi:{" "}
+                      <span className="font-bold">
+                        {calcCalendarDays(sakitMulai, sakitSelesai)} hari
+                      </span>
+                      {requiredLampiran && (
+                        <span className="ml-2 font-semibold text-red-600">
+                          • Lampiran surat dokter WAJIB (&gt; 3 hari)
+                        </span>
+                      )}
+                      {!requiredLampiran && (
+                        <span className="ml-2 text-blue-500">
+                          • Lampiran opsional (≤ 3 hari)
+                        </span>
+                      )}
                     </div>
+                  )}
+
+                  <Field
+                    label={`Upload Lampiran (Surat Dokter)`}
+                    hint={`PDF/JPG/PNG, maks 5 MB.${
+                      requiredLampiran
+                        ? " Wajib bila durasi > 3 hari."
+                        : " Opsional bila durasi ≤ 3 hari."
+                    }`}
+                  >
+                    <label className="cursor-pointer">
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] ?? null;
+                          setLampiranFile(file);
+                          setLampiranName(file?.name ?? "");
+                        }}
+                      />
+                      <div
+                        className={`rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
+                          requiredLampiran
+                            ? "border-red-300 bg-red-50 hover:border-red-400"
+                            : "border-slate-300 bg-slate-50 hover:border-emerald-400"
+                        }`}
+                      >
+                        <Upload
+                          className={`mx-auto h-7 w-7 ${
+                            requiredLampiran && !lampiranFile
+                              ? "text-red-400"
+                              : "text-slate-400"
+                          }`}
+                        />
+                        <p className="mt-1 text-sm font-semibold text-slate-600">
+                          {lampiranName
+                            ? lampiranName
+                            : "Klik untuk upload atau drag & drop"}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          PDF/JPG/PNG, maks 5 MB
+                        </p>
+                        {requiredLampiran && !lampiranFile && (
+                          <p className="mt-1 text-xs font-bold text-red-500">
+                            * Surat dokter wajib diunggah
+                          </p>
+                        )}
+                      </div>
+                    </label>
                   </Field>
+
                   <Field label="Alasan" required hint="Maks. 500 karakter">
                     <TextArea
                       placeholder="Jelaskan kondisi sakit..."
                       rows={4}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
                     />
                   </Field>
                 </>
               )}
 
+              {/* ── Cuti fields ─────────────────────────────────────── */}
               {jenis === "cuti" && (
                 <>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <Field label="Jenis Cuti" required>
                       <SelectInput
-                        defaultValue="tahunan"
+                        value={jenisCuti}
+                        onChange={(value) => setJenisCuti(value)}
                         options={[
                           { value: "tahunan", label: "Cuti Tahunan" },
                           { value: "melahirkan", label: "Cuti Melahirkan" },
@@ -175,26 +458,64 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                       />
                     </Field>
                     <Field label="Tanggal Mulai" required>
-                      <TextInput icon={CalendarDays} type="date" defaultValue="2026-11-12" />
+                      <TextInput
+                        icon={CalendarDays}
+                        type="date"
+                        value={cutiMulai}
+                        onChange={(e) => setCutiMulai(e.target.value)}
+                      />
                     </Field>
                     <Field label="Tanggal Selesai" required>
-                      <TextInput icon={CalendarDays} type="date" defaultValue="2026-11-14" />
+                      <TextInput
+                        icon={CalendarDays}
+                        type="date"
+                        value={cutiSelesai}
+                        onChange={(e) => setCutiSelesai(e.target.value)}
+                      />
                     </Field>
                   </div>
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-                      <AlertCircle className="h-4 w-4" />
+
+                  {/* Kuota cuti info */}
+                  <div
+                    className={`rounded-xl border p-4 ${
+                      sisaCuti <= 0
+                        ? "border-red-200 bg-red-50"
+                        : "border-emerald-200 bg-emerald-50"
+                    }`}
+                  >
+                    <div
+                      className={`flex items-center gap-2 text-sm font-bold ${
+                        sisaCuti <= 0 ? "text-red-700" : "text-emerald-800"
+                      }`}
+                    >
+                      {sisaCuti <= 0 ? (
+                        <AlertCircle className="h-4 w-4" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
                       Informasi Kuota Cuti
                     </div>
-                    <p className="mt-1 text-xs text-emerald-700">
-                      Sisa kuota cuti tahunan Anda:{" "}
-                      <span className="font-extrabold">9 hari</span> dari 12 hari/tahun.
-                    </p>
+                    {sisaCuti <= 0 ? (
+                      <p className="mt-1 text-xs text-red-600">
+                        Sisa kuota cuti tahunan Anda:{" "}
+                        <span className="font-extrabold">0 hari</span>. Anda
+                        tidak dapat mengajukan cuti sampai kuota baru tersedia.
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-emerald-700">
+                        Sisa kuota cuti tahunan Anda:{" "}
+                        <span className="font-extrabold">{sisaCuti} hari</span>{" "}
+                        dari 12 hari/tahun.
+                      </p>
+                    )}
                   </div>
+
                   <Field label="Alasan" required hint="Maks. 500 karakter">
                     <TextArea
                       placeholder="Jelaskan alasan pengajuan cuti..."
                       rows={4}
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
                     />
                   </Field>
                 </>
@@ -207,8 +528,15 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
-                  Kirim Pengajuan
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                  disabled={isSubmitDisabled}
+                >
+                  {isCutiQuotaExhausted
+                    ? "Kuota Habis"
+                    : "Kirim Pengajuan"}
                 </PrimaryButton>
               </div>
             </form>

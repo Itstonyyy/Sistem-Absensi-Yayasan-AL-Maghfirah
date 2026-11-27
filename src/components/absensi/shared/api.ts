@@ -6,15 +6,32 @@ const API_BASE = '/api';
  */
 async function fetchAPI<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${endpoint}`, {
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      ...options.headers,
     },
     ...options,
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Unknown error' }));
-    throw new Error(error.error || 'API request failed');
+    const contentType = response.headers.get('content-type');
+    let errorMessage = 'Terjadi kesalahan pada server';
+
+    try {
+      if (contentType?.includes('application/json')) {
+        const errorBody = await response.json();
+        errorMessage = errorBody.error || errorBody.message || errorMessage;
+      } else {
+        // Jika response bukan JSON (misal HTML error page), jangan tampilkan HTML-nya
+        console.error('API non-JSON response:', await response.text());
+        errorMessage = `API Error (${response.status}): ${response.statusText}`;
+      }
+    } catch (e) {
+      errorMessage = 'Gagal memproses respon dari server';
+    }
+
+    throw new Error(errorMessage);
   }
 
   return response.json();
@@ -171,6 +188,370 @@ export const scheduleApi = {
     return fetchAPI<any>(`/admin/schedules/${id}`, {
       method: 'PUT',
       body: JSON.stringify({ isDefault }),
+    });
+  },
+};
+
+/**
+ * GPS Location API helpers
+ */
+export const gpsApi = {
+  /** Get all GPS locations (admin) */
+  getAll: async () => {
+    return fetchAPI<{ data: any[] }>(`/admin/gps`);
+  },
+
+  /** Get active GPS locations for karyawan */
+  getActive: async () => {
+    return fetchAPI<{ data: any[] }>(`/gps/active`);
+  },
+
+  /** Get GPS location by ID */
+  getById: async (id: string) => {
+    return fetchAPI<any>(`/admin/gps/${id}`);
+  },
+
+  /** Create new GPS location */
+  create: async (location: {
+    nama: string;
+    latitude: number;
+    longitude: number;
+    radius?: number;
+    isActive?: boolean;
+  }) => {
+    return fetchAPI<any>(`/admin/gps`, {
+      method: 'POST',
+      body: JSON.stringify(location),
+    });
+  },
+
+  /** Update GPS location */
+  update: async (id: string, data: Partial<{
+    nama: string;
+    latitude: number;
+    longitude: number;
+    radius: number;
+    isActive: boolean;
+  }>) => {
+    return fetchAPI<any>(`/admin/gps/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /** Delete GPS location */
+  delete: async (id: string) => {
+    return fetchAPI<{ message: string }>(`/admin/gps/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /** Validate employee position */
+  validate: async (params: {
+    latitude: number;
+    longitude: number;
+    locationId?: string;
+    accuracy?: number;
+  }) => {
+    const searchParams = new URLSearchParams();
+    searchParams.append('latitude', params.latitude.toString());
+    searchParams.append('longitude', params.longitude.toString());
+    if (params.locationId) searchParams.append('locationId', params.locationId);
+    if (params.accuracy) searchParams.append('accuracy', params.accuracy.toString());
+
+    const url = `/gps/validate?${searchParams.toString()}`;
+    return fetchAPI<{
+      isValid: boolean;
+      distance: number;
+      radius: number;
+      location: { nama: string; latitude: number; longitude: number };
+      accuracy?: number;
+    }>(url);
+  },
+};
+
+/**
+ * User profile API helpers
+ */
+export const meApi = {
+  /** Get current user's profile */
+  get: async () => {
+    return fetchAPI<{ data: { id: string; name: string; email: string; role: string; nip?: string; jabatan?: string } }>('/me');
+  },
+};
+
+/**
+ * Attendance API helpers
+ */
+export const attendanceApi = {
+  /** Get today's attendance for current user */
+  getToday: async () => {
+    return fetchAPI<{ data: any }>('/attendance/today');
+  },
+
+  /** Get check-out info (includes check-in record and quiz) */
+  getCheckOut: async () => {
+    return fetchAPI<{ data: any }>('/attendance/check-out');
+  },
+
+  /** Check in (absen masuk) */
+  checkIn: async (data: {
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+  }) => {
+    return fetchAPI<{ 
+      success: boolean; 
+      message: string; 
+      data: any;
+    }>('/attendance/check-in', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /** Check out (absen pulang) */
+  checkOut: async (data: {
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+    quizId?: string;
+    quizAnswer?: 'A' | 'B' | 'C' | 'D';
+  }) => {
+    return fetchAPI<{ 
+      success: boolean; 
+      message: string; 
+      data: any;
+      attendance?: any;
+      quiz?: any;
+      quizSubmission?: any;
+    }>('/attendance/check-out', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /** Check in lembur (absen masuk lembur) */
+  checkInLembur: async (data: {
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+  }) => {
+    return fetchAPI<{ 
+      success: boolean; 
+      message: string; 
+      data: any;
+      status: string;
+    }>('/attendance/check-in-lembur', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /** Check out lembur (absen pulang lembur) */
+  checkOutLembur: async (data: {
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+    quizId?: string;
+    quizAnswer?: 'A' | 'B' | 'C' | 'D';
+  }) => {
+    return fetchAPI<{ 
+      success: boolean; 
+      message: string; 
+      data: any;
+      attendance?: any;
+      quiz?: any;
+      quizSubmission?: any;
+    }>('/attendance/check-out-lembur', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /** Get attendance history */
+  getHistory: async (params?: {
+    startDate?: string;
+    endDate?: string;
+    status?: 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'cuti' | 'tidak-hadir' | 'lembur' | 'libur';
+    page?: number;
+    limit?: number;
+  }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.startDate) searchParams.append('startDate', params.startDate);
+    if (params?.endDate) searchParams.append('endDate', params.endDate);
+    if (params?.status) searchParams.append('status', params.status);
+    if (params?.page) searchParams.append('page', params.page.toString());
+    if (params?.limit) searchParams.append('limit', params.limit.toString());
+
+    const url = `/attendance/history${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+    return fetchAPI<{ 
+      data: any[]; 
+      total: number; 
+      page: number; 
+      totalPages: number 
+    }>(url);
+  },
+};
+
+/**
+ * Quiz API helpers
+ */
+export const quizApi = {
+  /** Get a random active quiz */
+  getRandom: async () => {
+    return fetchAPI<{ 
+      data: { id: string; pertanyaan: string; opsiA: string; opsiB: string; opsiC: string; opsiD: string };
+    }>('/quizzes/random');
+  },
+
+  /** Get active quizzes (admin) */
+  getActive: async () => {
+    return fetchAPI<{ data: any[] }>('/quizzes');
+  },
+
+  /** Submit quiz answer */
+  submit: async (data: { quizId: string; answer: 'A' | 'B' | 'C' | 'D' }) => {
+    return fetchAPI<{ 
+      success: boolean; 
+      message: string; 
+      data: any;
+    }>(`/quizzes/${data.quizId}/submit`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+};
+
+/**
+ * Leave Request API helpers (for karyawan)
+ */
+export const leaveRequestApi = {
+  /** Get own leave requests with optional filtering */
+  getMyRequests: async (params?: {
+    status?: 'pending' | 'approved' | 'rejected';
+    page?: number;
+    limit?: number;
+    month?: number;
+    year?: number;
+    startDate?: string;
+    endDate?: string;
+  }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.append('status', params.status);
+    if (params?.page) searchParams.append('page', params.page.toString());
+    if (params?.limit) searchParams.append('limit', params.limit.toString());
+    if (params?.month) searchParams.append('month', params.month.toString());
+    if (params?.year) searchParams.append('year', params.year.toString());
+    if (params?.startDate) searchParams.append('startDate', params.startDate);
+    if (params?.endDate) searchParams.append('endDate', params.endDate);
+    
+    const url = `/leave-requests${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+    return fetchAPI<{ 
+      data: any[]; 
+      total: number; 
+      page: number; 
+      limit: number;
+      totalPages: number 
+    }>(url);
+  },
+
+  /** Get own leave request by ID */
+  getById: async (id: string) => {
+    return fetchAPI<{ data: any }>(`/me/leave-requests/${id}`);
+  },
+
+  /** Create new leave request */
+  create: async (data: {
+    jenis: 'izin' | 'sakit' | 'cuti';
+    tanggalMulai: string | Date;
+    tanggalSelesai: string | Date;
+    alasan: string;
+    lampiranUrl?: string;
+  }) => {
+    const normalizedData = {
+      ...data,
+      tanggalMulai: data.tanggalMulai instanceof Date ? data.tanggalMulai.toISOString() : data.tanggalMulai,
+      tanggalSelesai: data.tanggalSelesai instanceof Date ? data.tanggalSelesai.toISOString() : data.tanggalSelesai,
+    };
+    return fetchAPI<{ 
+      message: string; 
+      data: any;
+    }>(`/leave-requests`, {
+      method: 'POST',
+      body: JSON.stringify(normalizedData),
+    });
+  },
+
+  /** Delete own leave request */
+  delete: async (id: string) => {
+    return fetchAPI<{ message: string }>(`/me/leave-requests/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /** Get leave balance */
+  getBalance: async (year?: number) => {
+    const params = new URLSearchParams();
+    if (year) params.append('year', year.toString());
+    return fetchAPI<{ data: { sisaCuti: number; terpakaiCuti: number; totalCuti: number } }>(
+      `/me/leave-balance${params.toString() ? `?${params.toString()}` : ''}`
+    );
+  },
+};
+
+/**
+ * Admin Leave Request API helpers
+ */
+export const adminLeaveRequestApi = {
+  /** Get all leave requests (admin only) with filtering */
+  getAll: async (params?: {
+    jenis?: 'izin' | 'sakit' | 'cuti';
+    status?: 'pending' | 'approved' | 'rejected';
+    employeeId?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.jenis) searchParams.append('jenis', params.jenis);
+    if (params?.status) searchParams.append('status', params.status);
+    if (params?.employeeId) searchParams.append('employeeId', params.employeeId);
+    if (params?.page) searchParams.append('page', params.page.toString());
+    if (params?.limit) searchParams.append('limit', params.limit.toString());
+    
+    const url = `/admin/leave-requests${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+    return fetchAPI<{ 
+      data: any[]; 
+      total: number; 
+      page: number; 
+      limit: number;
+      totalPages: number 
+    }>(url);
+  },
+
+  /** Get leave request by ID (admin) */
+  getById: async (id: string) => {
+    return fetchAPI<{ data: any }>(`/admin/leave-requests/${id}`);
+  },
+
+  /** Approve/reject leave request */
+  updateStatus: async (id: string, data: {
+    status: 'approved' | 'rejected';
+    catatanAdmin?: string;
+  }) => {
+    return fetchAPI<{ 
+      message: string; 
+      data: any;
+    }>(`/admin/leave-requests/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /** Delete leave request (admin) */
+  delete: async (id: string) => {
+    return fetchAPI<{ message: string }>(`/admin/leave-requests/${id}`, {
+      method: 'DELETE',
     });
   },
 };

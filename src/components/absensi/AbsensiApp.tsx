@@ -276,9 +276,7 @@ function ScreenRenderer({
     case "pengaturan-lokasi-gps":
       return <GpsList onNavigate={onNavigate} />;
     case "tambah-lokasi-gps":
-      return <GpsForm mode="tambah" />;
-    case "edit-lokasi-gps":
-      return <GpsForm mode="edit" />;
+      return <GpsForm />;
     case "pengaturan-akun-admin":
       return <PengaturanAkunAdmin />;
     case "ubah-password-admin":

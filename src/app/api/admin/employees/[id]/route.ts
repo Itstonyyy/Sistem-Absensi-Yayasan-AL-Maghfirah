@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth-middleware';
+import { db } from '@/lib/db';
 import {
   updateEmployeeSchema,
   resetPasswordSchema,
@@ -8,6 +9,7 @@ import {
   getEmployeeById,
   updateEmployee as updateEmployeeService,
   deleteEmployee,
+  hardDeleteEmployee,
   resetEmployeePassword,
   checkNipExists,
   checkEmailExists,
@@ -108,7 +110,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   } catch (error: any) {
     if (error.name === 'ZodError') {
       return NextResponse.json(
-        { error: error.errors.map((e: any) => e.message).join(', ') },
+        { error: error.issues.map((e: any) => e.message).join(', ') },
         { status: 400 }
       );
     }
@@ -122,7 +124,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
 /**
  * DELETE /api/admin/employees/[id]
- * Delete employee permanently (hard delete)
+ * Soft delete by default, hard delete with ?hard=true
  */
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   // This endpoint requires admin role only
@@ -137,9 +139,13 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   try {
     const { id } = await params;
+    
+    // Check for hard delete parameter
+    const url = new URL(request.url);
+    const hardDelete = url.searchParams.get('hard') === 'true';
 
-    // Check if employee exists
-    const existingEmployee = await getEmployeeById(id);
+    // Check if employee exists (include soft-deleted for hard delete)
+    const existingEmployee = await db.employees.findUnique({ where: { id } });
     if (!existingEmployee) {
       return NextResponse.json(
         { error: 'Karyawan tidak ditemukan' },
@@ -147,17 +153,32 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       );
     }
 
-    // Delete employee permanently
-    const employee = await deleteEmployee(id);
-
-    return NextResponse.json({
-      message: 'Data karyawan berhasil dihapus permanently',
-      data: employee,
-    });
+    if (hardDelete) {
+      // Hard delete - permanently remove all related data first
+      const deletedEmployee = await hardDeleteEmployee(id);
+      return NextResponse.json({
+        message: 'Data karyawan berhasil dihapus secara permanen',
+        data: deletedEmployee,
+      });
+    } else {
+      // Soft delete - default behavior
+      if (!existingEmployee.isActive) {
+        return NextResponse.json(
+          { error: 'Karyawan sudah tidak aktif' },
+          { status: 400 }
+        );
+      }
+      
+      const deletedEmployee = await deleteEmployee(id);
+      return NextResponse.json({
+        message: 'Data karyawan berhasil dinonaktifkan',
+        data: deletedEmployee,
+      });
+    }
   } catch (error) {
     console.error('Error deleting employee:', error);
     return NextResponse.json(
-      { error: 'Gagal menghapus data karyawan. Pastikan data tidak terikat dengan data lain.' },
+      { error: 'Gagal menghapus data karyawan. ' + (error instanceof Error ? error.message : 'Terjadi kesalahan.') },
       { status: 500 }
     );
   }
@@ -205,7 +226,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   } catch (error: any) {
     if (error.name === 'ZodError') {
       return NextResponse.json(
-        { error: error.errors.map((e: any) => e.message).join(', ') },
+        { error: error.issues.map((e: any) => e.message).join(', ') },
         { status: 400 }
       );
     }

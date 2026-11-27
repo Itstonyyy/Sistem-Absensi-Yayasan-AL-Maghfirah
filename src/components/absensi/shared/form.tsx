@@ -77,10 +77,16 @@ export function SelectInput({
   options: { value: string; label: string }[];
   defaultValue?: string;
   value?: string;
-  onChange?: (event: React.ChangeEvent<HTMLSelectElement>) => void;
+  onChange?: (value: string) => void;
   placeholder?: string;
   required?: boolean;
 }) {
+  const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    if (onChange) {
+      onChange(e.target.value);
+    }
+  };
+  
   return (
     <div className="relative">
       <select
@@ -89,7 +95,7 @@ export function SelectInput({
           className,
         )}
         {...(value !== undefined ? { value } : { defaultValue: defaultValue ?? "" })}
-        onChange={onChange}
+        onChange={handleChange}
         required={required}
       >
         {placeholder && <option key="placeholder" value="">{placeholder}</option>}
@@ -119,13 +125,17 @@ export function TextArea({
   rows?: number;
   onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 }) {
+  // Controlled mode: has value prop or onChange handler
+  const isControlled = value !== undefined || onChange !== undefined;
+
   return (
     <textarea
       className={cn(
         "block w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500",
         className,
       )}
-      value={value !== undefined ? value : defaultValue ?? ""}
+      value={isControlled ? value : undefined}
+      defaultValue={isControlled ? undefined : defaultValue}
       placeholder={placeholder}
       rows={rows}
       onChange={onChange}
