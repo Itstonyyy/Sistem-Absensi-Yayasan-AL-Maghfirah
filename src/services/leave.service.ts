@@ -183,6 +183,15 @@ export async function getLeaveRequestsByEmployee(
       where,
       orderBy: { createdAt: 'desc' },
       include: {
+        employee: {
+          select: {
+            id: true,
+            name: true,
+            nip: true,
+            jabatan: true,
+            sisaCuti: true,
+          },
+        },
         approvedBy: {
           select: {
             id: true,
@@ -255,6 +264,13 @@ export async function getPendingLeaveRequests(
             name: true,
             nip: true,
             jabatan: true,
+            sisaCuti: true,
+          },
+        },
+        approvedBy: {
+          select: {
+            id: true,
+            name: true,
           },
         },
       },
@@ -445,11 +461,9 @@ export async function updateLeaveRequestStatus(
 
   // Store old values for audit log
   const sisaCutiSebelum = leaveRequest.employee?.sisaCuti ?? MAX_LEAVE_DAYS_PER_YEAR;
-  let sisaCutiSetelah = sisaCutiSebelum;
 
   // Deduct leave balance for cuti when approved
   if (input.status === 'approved' && leaveRequest.jenis === 'cuti') {
-    sisaCutiSetelah = sisaCutiSebelum - leaveRequest.durasiHari;
     await db.employees.update({
       where: { id: leaveRequest.employeeId },
       data: {
@@ -460,18 +474,12 @@ export async function updateLeaveRequestStatus(
     });
   }
 
-  // Restore leave balance for cuti when rejected
-  if (input.status === 'rejected' && leaveRequest.jenis === 'cuti') {
-    sisaCutiSetelah = sisaCutiSebelum + leaveRequest.durasiHari;
-    await db.employees.update({
-      where: { id: leaveRequest.employeeId },
-      data: {
-        sisaCuti: {
-          increment: leaveRequest.durasiHari,
-        },
-      },
-    });
+  // Calculate new balance after change
+  let sisaCutiSetelah = sisaCutiSebelum;
+  if (input.status === 'approved' && leaveRequest.jenis === 'cuti') {
+    sisaCutiSetelah = sisaCutiSebelum - leaveRequest.durasiHari;
   }
+  // Note: When rejected, balance stays the same (no adjustment)
 
   // Update leave request
   const updatedRequest = await db.leave_requests.update({

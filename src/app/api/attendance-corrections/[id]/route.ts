@@ -3,7 +3,7 @@ import { getAttendanceCorrectionById } from '@/services/attendance-correction.se
 import { authenticate } from '@/lib/auth-middleware';
 
 // GET /api/attendance-corrections/[id] - Get correction by ID (admin only)
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     // Authenticate user
     const authResult = await authenticate(request, ['admin']);
@@ -11,7 +11,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       return NextResponse.json({ error: authResult.error || 'Tidak terautentikasi' }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await context.params;
 
     // Get correction
     const result = await getAttendanceCorrectionById(id);

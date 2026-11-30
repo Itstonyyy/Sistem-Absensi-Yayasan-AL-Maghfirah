@@ -167,6 +167,7 @@ export async function getCurrentUserProfile(userId: string) {
       agama: true,
       alamat: true,
       avatarColor: true,
+      fotoUrl: true,
       isActive: true,
       createdAt: true,
       updatedAt: true,
@@ -190,6 +191,7 @@ export async function updateCurrentUserProfile(userId: string, input: {
   tempatLahir?: string | null;
   tanggalLahir?: string | null;
   alamat?: string | null;
+  fotoUrl?: string | null;
 }) {
   const updateData: Record<string, unknown> = {};
   if (input.name !== undefined) updateData.name = input.name;
@@ -200,6 +202,7 @@ export async function updateCurrentUserProfile(userId: string, input: {
     updateData.tanggalLahir = input.tanggalLahir ? new Date(input.tanggalLahir) : null;
   }
   if (input.alamat !== undefined) updateData.alamat = input.alamat || null;
+  if (input.fotoUrl !== undefined) updateData.fotoUrl = input.fotoUrl || null;
 
   const employee = await db.employees.update({
     where: { id: userId },
@@ -218,6 +221,7 @@ export async function updateCurrentUserProfile(userId: string, input: {
       agama: true,
       alamat: true,
       avatarColor: true,
+      fotoUrl: true,
       isActive: true,
     },
   });

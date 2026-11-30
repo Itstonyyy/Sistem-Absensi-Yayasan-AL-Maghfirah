@@ -27,7 +27,7 @@ model attendance_corrections {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  attendances        attendances @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  attendances        attendances? @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
   employee           employees?   @relation("employee_corrections", fields: [employeeId], references: [id])
   adminPerson        employees?   @relation("admin_corrections", fields: [adminId], references: [id])
 
@@ -82,6 +82,7 @@ model employees {
   agama                                                 String?                  @default("Islam")
   alamat                                                String?
   avatarColor                                           String?
+  fotoUrl                                               String?    // URL foto profil karyawan
   sisaCuti                                              Int                      @default(12)
   isActive                                              Boolean                  @default(true)
   deletedAt                                             DateTime?
@@ -117,9 +118,11 @@ model holidays {
   tanggalSelesai DateTime
   jenis          String
   keterangan     String?
+  // Untuk hari libur rutin: array nama hari (Minggu, Sabtu, dll) dalam format JSON string
+  namaHari       String?   @default("[]")
   deletedAt      DateTime?
   createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model leave_requests {
@@ -204,6 +207,6 @@ model admin_activity_logs {
   notes        String?
   metadata     String?
   createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
   admin        employees @relation(fields: [adminId], references: [id])
 }

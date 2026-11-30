@@ -62,16 +62,18 @@ export type ScreenId =
   | "manajemen-hari-libur"
   | "tambah-hari-libur"
   | "edit-hari-libur"
-  | "laporan-rekap"
-  | "detail-laporan"
   | "daftar-jadwal-kerja"
   | "tambah-jadwal-kerja"
   | "edit-jadwal-kerja"
   | "jadwal-kerja-default"
+  | "pengaturan-hari-libur-rutin"
   | "pengaturan-lokasi-gps"
   | "tambah-lokasi-gps"
   | "pengaturan-akun-admin"
-  | "ubah-password-admin";
+  | "ubah-password-admin"
+  // Laporan & Rekap
+  | "laporan-rekap"
+  | "detail-laporan";
 
 
 /** Daftar halaman yang boleh diakses oleh setiap role. */
@@ -105,16 +107,17 @@ const ADMIN_SCREEN_IDS = new Set<ScreenId>([
   "manajemen-hari-libur",
   "tambah-hari-libur",
   "edit-hari-libur",
-  "laporan-rekap",
-  "detail-laporan",
   "daftar-jadwal-kerja",
   "tambah-jadwal-kerja",
   "edit-jadwal-kerja",
   "jadwal-kerja-default",
+  "pengaturan-hari-libur-rutin",
   "pengaturan-lokasi-gps",
   "tambah-lokasi-gps",
   "pengaturan-akun-admin",
   "ubah-password-admin",
+  "laporan-rekap",
+  "detail-laporan",
 ]);
 
 export function getDashboardForRole(role: Role): ScreenId {
@@ -209,6 +212,7 @@ export const ADMIN_NAV: NavItem[] = [
       { id: "manajemen-hari-libur", label: "Daftar Hari Libur", icon: ChevronRight },
       { id: "tambah-hari-libur", label: "Tambah Hari Libur", icon: ChevronRight },
       { id: "edit-hari-libur", label: "Edit Hari Libur", icon: ChevronRight },
+      { id: "pengaturan-hari-libur-rutin", label: "Pengaturan Hari Libur Rutin", icon: ChevronRight },
     ],
   },
   {
@@ -255,6 +259,7 @@ export function findNavItem(
 export function getBreadcrumb(
   role: Role,
   screenId: ScreenId,
+  userName?: string,
 ): { crumbs: string[]; pageTitle: string; pageSubtitle?: string; pageIcon: LucideIcon } {
   const nav = role === "admin" ? ADMIN_NAV : KARYAWAN_NAV;
   const found = findNavItem(nav, screenId);
@@ -266,7 +271,7 @@ export function getBreadcrumb(
   const titleMap: Partial<Record<ScreenId, { title: string; subtitle?: string }>> = {
     "dashboard-karyawan": {
       title: "Dashboard Karyawan",
-      subtitle: "Selamat datang, Arif Fatoni - Kelola absensi, pengajuan, dan aktivitas kehadiran Anda di sini.",
+      subtitle: `Selamat datang, ${userName || "Karyawan"} - Kelola absensi, pengajuan, dan aktivitas kehadiran Anda di sini.`,
     },
     "absensi-masuk": {
       title: "Absensi Masuk",
@@ -347,6 +352,10 @@ export function getBreadcrumb(
     },
     "tambah-hari-libur": { title: "Tambah Hari Libur", subtitle: "Tambahkan hari libur baru." },
     "edit-hari-libur": { title: "Edit Hari Libur", subtitle: "Perbarui data hari libur." },
+    "pengaturan-hari-libur-rutin": {
+      title: "Pengaturan Hari Libur Rutin",
+      subtitle: "Atur hari-hari dalam seminggu yang tidak wajib absen (Sabtu/Minggu)."
+    },
     "laporan-rekap": {
       title: "Laporan Rekap Kehadiran Bulanan",
       subtitle: "Hasilkan dan ekspor laporan kehadiran karyawan.",

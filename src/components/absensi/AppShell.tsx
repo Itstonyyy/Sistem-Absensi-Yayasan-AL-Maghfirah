@@ -18,6 +18,7 @@ interface AppShellProps {
   editingEmployeeId: string | null;
   editingScheduleId: string | null;
   editingHolidayId: string | null;
+  editingQuizId: string | null;
 }
 
 export function AppShell({
@@ -31,6 +32,7 @@ export function AppShell({
   editingEmployeeId,
   editingScheduleId,
   editingHolidayId,
+  editingQuizId,
 }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = React.useState(false);

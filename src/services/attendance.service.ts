@@ -1,12 +1,13 @@
 import { db } from '@/lib/db';
-import { 
-  CheckInInput, 
+import {
+  CheckInInput,
   CheckOutInput,
-  AttendanceHistoryQuery 
+  AttendanceHistoryQuery
 } from '@/validations/attendance.validation';
 import { validatePositionAgainstAnyLocation } from '@/services/gps.service';
 import { isHoliday } from '@/services/holiday.service';
-import { getWorkScheduleByEmployeeId, isWeekend } from '@/services/schedule.service';
+import { getWorkScheduleByEmployeeId, isWeekend, isNonWorkingDay } from '@/services/schedule.service';
+import { isRoutineHoliday } from '@/services/routine-holiday.service';
 import {
   getCurrentTimeInJakarta,
   isTimeAfterOrEqualInJakarta,
@@ -18,7 +19,7 @@ import {
   isTimeInRangeInJakarta,
 } from '@/lib/utils';
 
-export type AttendanceStatus = 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'cuti' | 'tidak-hadir' | 'lembur' | 'libur';
+export type AttendanceStatus = 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'cuti' | 'tidak-hadir' | 'lembur' | 'libur' | 'libur-rutin';
 
 /**
  * Get today's attendance for an employee
@@ -73,15 +74,16 @@ export async function processCheckIn(
     throw new Error('Anda sudah melakukan check-out hari ini. Tidak bisa absen lagi.');
   }
 
-  // Check if today is Saturday or Sunday (weekend)
-  if (isWeekend(today)) {
-    throw new Error('Hari libur akhir pekan. Tidak bisa absen');
-  }
-
-  // Check if today is a holiday
-  const holidayResult = await isHoliday(today);
-  if (holidayResult.isHoliday) {
-    throw new Error(`Hari libur: ${holidayResult.holiday?.nama}. Tidak bisa absen`);
+  // Check if today is a non-working day (holiday or routine holiday)
+  const isNonWorking = await isNonWorkingDay(today);
+  if (isNonWorking) {
+    // First check if it's a specific holiday
+    const isHolidayToday = await isHoliday(today);
+    if (isHolidayToday) {
+      throw new Error('Hari libur. Tidak bisa absen');
+    }
+    // Otherwise it's a routine holiday (weekend that is configured as non-working)
+    throw new Error('Hari libur rutin. Tidak bisa absen');
   }
 
   // Validate GPS position - get first active location and validate
@@ -670,7 +672,7 @@ export async function getAttendanceSummaryStats(
     where.tanggal.lt.setHours(23, 59, 59, 999);
   }
 
-  const [total, hadir, terlambat, izin, sakit, cuti, tidakHadir, lembur, libur] = await Promise.all([
+  const [total, hadir, terlambat, izin, sakit, cuti, tidakHadir, lembur, libur, liburRutin] = await Promise.all([
     db.attendances.count({ where }),
     db.attendances.count({ where: { ...where, status: 'hadir' } }),
     db.attendances.count({ where: { ...where, status: 'terlambat' } }),
@@ -680,6 +682,7 @@ export async function getAttendanceSummaryStats(
     db.attendances.count({ where: { ...where, status: 'tidak-hadir' } }),
     db.attendances.count({ where: { ...where, status: 'lembur' } }),
     db.attendances.count({ where: { ...where, status: 'libur' } }),
+    db.attendances.count({ where: { ...where, status: 'libur-rutin' } }),
   ]);
 
   return {
@@ -692,6 +695,7 @@ export async function getAttendanceSummaryStats(
     tidakHadir,
     lembur,
     libur,
+    liburRutin,
   };
 }
 

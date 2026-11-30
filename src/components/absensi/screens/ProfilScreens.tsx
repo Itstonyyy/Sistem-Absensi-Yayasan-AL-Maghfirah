@@ -38,6 +38,7 @@ interface ProfilKaryawan {
   telepon?: string | null;
   alamat?: string | null;
   avatarColor?: string | null;
+  fotoUrl?: string | null;
   tempatLahir?: string | null;
   tanggalLahir?: Date | null;
   jenisKelamin?: string | null;
@@ -205,6 +206,8 @@ export function ProfilSaya() {
   const [profil, setProfil] = React.useState<ProfilKaryawan | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [uploadingFoto, setUploadingFoto] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // Fetch profil karyawan
   React.useEffect(() => {
@@ -226,6 +229,48 @@ export function ProfilSaya() {
     };
     fetchProfil();
   }, []);
+
+  const handleFotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Mohon pilih file gambar yang valid");
+      return;
+    }
+
+    // Convert file to base64 data URL using Promise wrapper
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(new Error("Gagal membaca file"));
+      reader.readAsDataURL(file);
+    });
+
+    setUploadingFoto(true);
+    try {
+      const response = await fetch("/api/auth/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fotoUrl: base64 }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Gagal mengunggah foto");
+      }
+
+      const data = await response.json();
+      setProfil(data.user);
+    } catch (err: any) {
+      alert(err.message || "Gagal mengunggah foto");
+    } finally {
+      setUploadingFoto(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
 
   const handleEditClick = () => {
     setShowEdit("pribadi");
@@ -268,6 +313,9 @@ export function ProfilSaya() {
   };
 
   const avatarColor = profil.avatarColor || "#3B82F6";
+  const fotoUrl = profil.fotoUrl;
+
+  const hasPhoto = !!fotoUrl && fotoUrl.length > 20;
 
   return (
     <div className="space-y-6">
@@ -287,15 +335,38 @@ export function ProfilSaya() {
       <Card>
         <CardBody className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <div className="relative shrink-0">
-            <div
-              className="flex h-24 w-24 items-center justify-center rounded-full text-white shadow-md"
-              style={{ backgroundColor: avatarColor }}
+            {hasPhoto ? (
+              <img
+                src={fotoUrl}
+                alt={`${profil.name} profile`}
+                className="h-24 w-24 rounded-full object-cover text-white shadow-md"
+                style={{ backgroundColor: avatarColor }}
+              />
+            ) : (
+              <div
+                className="flex h-24 w-24 items-center justify-center rounded-full text-white shadow-md"
+                style={{ backgroundColor: avatarColor }}
+              >
+                {profil.name ? profil.name.substring(0, 1).toUpperCase() : ""}
+                <User className="h-10 w-10" />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white shadow-sm hover:bg-emerald-600"
+              title="Ubah Foto Profil"
             >
-              <User className="h-10 w-10" />
-            </div>
-            <button className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white shadow-sm hover:bg-emerald-600">
               <Camera className="h-4 w-4" />
             </button>
+            <input
+              type="file"
+              accept="image/*"
+              ref={fileInputRef}
+              onChange={handleFotoChange}
+              disabled={uploadingFoto}
+              className="hidden"
+            />
           </div>
           <div className="flex-1">
             <h3 className="text-2xl font-extrabold text-slate-900">{profil.name}</h3>

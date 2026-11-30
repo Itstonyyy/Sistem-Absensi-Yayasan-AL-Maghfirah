@@ -188,6 +188,8 @@ export interface LaporanRow {
   sakit: number;
   cuti: number;
   lembur: number;
+  libur?: number;
+  liburRutin?: number;
 }
 
 export const LAPORAN_LIST: LaporanRow[] = [

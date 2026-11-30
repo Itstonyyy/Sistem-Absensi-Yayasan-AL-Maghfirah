@@ -11,6 +11,118 @@ import {
 } from '@/validations/attendance.validation';
 import { getAttendanceById, getAttendanceByEmployeeAndDate, getAllAttendances } from '@/services/attendance.service';
 import { getEmployeeById } from '@/services/employee.service';
+import { getWorkScheduleByEmployeeId } from '@/services/schedule.service';
+
+// Jakarta (WIB) is UTC+7
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/**
+ * Convert the raw "jam" values stored on correction rows (HH:MM wall-clock
+ * times read as UTC on the 1970-01-01 epoch) into real UTC instants that,
+ * when rendered in Asia/Jakarta, show the intended WIB wall-clock time on
+ * the given attendance date.
+ */
+function rawUtcWallClockToWibInstant(baseDate: Date, rawUtcTime: Date): Date {
+  // Determine the Jakarta calendar day of the base instant
+  // (shift +7h, then read the UTC date fields).
+  const jakartaDay = new Date(baseDate.getTime() + WIB_OFFSET_MS);
+  const ms = Date.UTC(
+    jakartaDay.getUTCFullYear(),
+    jakartaDay.getUTCMonth(),
+    jakartaDay.getUTCDate(),
+    rawUtcTime.getUTCHours(),
+    rawUtcTime.getUTCMinutes()
+  );
+  return new Date(ms - WIB_OFFSET_MS);
+}
+
+async function buildAttendanceUpdateForCorrection(
+  attendance: {
+    tanggal: Date;
+    jamMasukLembur: Date | null;
+    jamPulangLembur: Date | null;
+  },
+  correction: {
+    employeeId: string | null;
+    jenisKoreksi: string;
+    jamMasukBaru: Date | null;
+    jamPulangBaru: Date | null;
+    jamMasukLemburBaru: Date | null;
+    jamPulangLemburBaru: Date | null;
+  }
+): Promise<Record<string, any>> {
+  const toWib = (raw: Date | null | undefined): Date | null =>
+    raw ? rawUtcWallClockToWibInstant(attendance.tanggal, raw) : null;
+
+  const update: Record<string, unknown> = { dikoreksi: true };
+
+  const isMasukLembur =
+    correction.jenisKoreksi === 'koreksi_masuk_lembur' ||
+    correction.jenisKoreksi === 'koreksi_lembur_keduanya';
+  const isPulangLembur =
+    correction.jenisKoreksi === 'koreksi_pulang_lembur' ||
+    correction.jenisKoreksi === 'koreksi_lembur_keduanya';
+
+  if (correction.jenisKoreksi === 'koreksi_masuk' || correction.jenisKoreksi === 'koreksi_keduanya') {
+    update.jamMasuk = toWib(correction.jamMasukBaru);
+  }
+  if (correction.jenisKoreksi === 'koreksi_pulang' || correction.jenisKoreksi === 'koreksi_keduanya') {
+    update.jamPulang = toWib(correction.jamPulangBaru);
+  }
+  if (isMasukLembur) {
+    const masukLembur = toWib(correction.jamMasukLemburBaru ?? correction.jamMasukBaru);
+    if (masukLembur) update.jamMasukLembur = masukLembur;
+  }
+  if (isPulangLembur) {
+    const pulangLembur = toWib(correction.jamPulangLemburBaru ?? correction.jamPulangBaru);
+    if (pulangLembur) update.jamPulangLembur = pulangLembur;
+  }
+
+  if (isMasukLembur || isPulangLembur) {
+    // Koreksi lembur: tandai hari tersebut sebagai lembur
+    update.status = 'lembur';
+    update.keterangan = null;
+  } else if (correction.jamMasukBaru && correction.employeeId) {
+    // Hitung ulang hadir/terlambat dari waktu masuk yang dikoreksi
+    // terhadap jadwal kerja karyawan
+    const schedule = await getWorkScheduleByEmployeeId(correction.employeeId);
+    const [scheduledHour, scheduledMinute] = (schedule?.jamMasuk || '08:00').split(':').map(Number);
+    const scheduledMinutes = scheduledHour * 60 + scheduledMinute;
+    const correctedMasuk = toWib(correction.jamMasukBaru)!;
+    const wibMinutes =
+      (correctedMasuk.getUTCHours() + 7) * 60 + correctedMasuk.getUTCMinutes();
+    const terlambat = wibMinutes > scheduledMinutes;
+    const hasLembur = Boolean(attendance.jamMasukLembur || attendance.jamPulangLembur);
+    update.status = hasLembur ? 'lembur' : terlambat ? 'terlambat' : 'hadir';
+    update.keterangan = terlambat && !hasLembur ? 'Terlambat' : null;
+  }
+
+  return update;
+}
+
+/**
+ * Apply the corrected times of a correction to the underlying attendance
+ * record so that Laporan & Rekap (admin) dan Riwayat Kehadiran (karyawan)
+ * menampilkan data yang sudah dikoreksi.
+ */
+async function applyCorrectionTimesToAttendance(correctionId: string) {
+  const correction = await db.attendance_corrections.findUnique({
+    where: { id: correctionId },
+  });
+  if (!correction || !correction.attendanceId) return;
+
+  const attendance = await db.attendances.findUnique({
+    where: { id: correction.attendanceId },
+  });
+  if (!attendance) return;
+
+  const update = await buildAttendanceUpdateForCorrection(attendance, correction);
+
+  await db.attendances.update({
+    where: { id: attendance.id },
+    data: update,
+  });
+}
 
 /**
  * Get all attendance corrections for admin with pagination and filtering
@@ -174,9 +286,9 @@ export async function createAttendanceCorrection(
 export async function createAdminAttendanceCorrection(
   input: z.infer<typeof createAdminAttendanceCorrectionSchema> & { adminId: string }
 ): Promise<any> {
-  // Validate with the schema first
-  // The schema already validates that required times are present based on jenisKoreksi
-  const validatedInput = createAdminAttendanceCorrectionSchema.parse(input);
+  // Input is already validated & parsed by the API route (createAdminAttendanceCorrectionSchema),
+  // so `tanggal` is already a Date object here. Do not re-parse it.
+  const validatedInput = input;
 
   // Verify employee exists
   const employee = await getEmployeeById(validatedInput.employeeId);
@@ -252,7 +364,22 @@ export async function createAdminAttendanceCorrection(
     },
   });
 
-  return correction;
+  // Apply the correction to the attendance record immediately so that
+  // Laporan & Rekap (admin) dan Riwayat Kehadiran (karyawan) menampilkan
+  // data yang sudah dikoreksi.
+  await applyCorrectionTimesToAttendance(correction.id);
+
+  // Koreksi langsung diterapkan oleh admin, tandai statusnya approved
+  const updatedCorrection = await db.attendance_corrections.update({
+    where: { id: correction.id },
+    data: {
+      status: 'approved' as AttendanceCorrectionStatus,
+      approvedAt: new Date(),
+      approvedById: input.adminId,
+    },
+  });
+
+  return { ...correction, ...updatedCorrection };
 }
 
 /**
@@ -320,65 +447,19 @@ export async function updateAttendanceCorrectionStatus(
     throw new Error('Admin tidak ditemukan');
   }
 
-  // If approved, update the attendance record based on jenisKoreksi
-  // Only update if attendanceId exists (for admin-created corrections without existing attendance,
-  // the correction will be stored but attendance won't be updated since no record exists to modify)
+  // If approved, apply the corrected times to the attendance record so
+  // Laporan & Rekap dan Riwayat Kehadiran menampilkan data yang dikoreksi.
   if (input.status === 'approved' && correction.attendanceId) {
-    const attendanceUpdateData: any = {};
-
-    switch (correction.jenisKoreksi) {
-      case 'koreksi_masuk':
-        // Correct check-in time - use jamMasukBaru if provided, otherwise mark as corrected
-        if (correction.jamMasukBaru) {
-          attendanceUpdateData.jamMasuk = correction.jamMasukBaru;
-        }
-        attendanceUpdateData.dikoreksi = true;
-        break;
-      case 'koreksi_pulang':
-        // Correct check-out time
-        if (correction.jamPulangBaru) {
-          attendanceUpdateData.jamPulang = correction.jamPulangBaru;
-        }
-        attendanceUpdateData.dikoreksi = true;
-        break;
-      case 'koreksi_keduanya':
-        // Correct both check-in and check-out
-        if (correction.jamMasukBaru) {
-          attendanceUpdateData.jamMasuk = correction.jamMasukBaru;
-        }
-        if (correction.jamPulangBaru) {
-          attendanceUpdateData.jamPulang = correction.jamPulangBaru;
-        }
-        attendanceUpdateData.dikoreksi = true;
-        break;
-      case 'koreksi_masuk_lembur':
-        // Correct check-in time for overtime
-        if (correction.jamMasukBaru) {
-          attendanceUpdateData.jamMasuk = correction.jamMasukBaru;
-        }
-        attendanceUpdateData.dikoreksi = true;
-        break;
-      case 'koreksi_pulang_lembur':
-        // Correct check-out time for overtime
-        if (correction.jamPulangBaru) {
-          attendanceUpdateData.jamPulang = correction.jamPulangBaru;
-        }
-        attendanceUpdateData.dikoreksi = true;
-        break;
-      case 'koreksi_lembur_keduanya':
-        // Correct both times for overtime scenario
-        if (correction.jamMasukBaru) {
-          attendanceUpdateData.jamMasuk = correction.jamMasukBaru;
-        }
-        if (correction.jamPulangBaru) {
-          attendanceUpdateData.jamPulang = correction.jamPulangBaru;
-        }
-        attendanceUpdateData.dikoreksi = true;
-        break;
-    }
-
-    // Only update if there are changes to apply
-    if (Object.keys(attendanceUpdateData).length > 0) {
+    const attendance = correction.attendances;
+    if (attendance) {
+      const attendanceUpdateData = await buildAttendanceUpdateForCorrection(
+        {
+          tanggal: attendance.tanggal,
+          jamMasukLembur: attendance.jamMasukLembur,
+          jamPulangLembur: attendance.jamPulangLembur,
+        },
+        correction
+      );
       await db.attendances.update({
         where: { id: correction.attendanceId },
         data: attendanceUpdateData,

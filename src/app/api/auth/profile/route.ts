@@ -44,7 +44,7 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { name, email, telepon, tempatLahir, tanggalLahir, alamat } = body;
+    const { name, email, telepon, tempatLahir, tanggalLahir, alamat, fotoUrl } = body;
 
     if (name !== undefined && !name.trim()) {
       return NextResponse.json(
@@ -67,6 +67,7 @@ export async function PUT(request: NextRequest) {
       tempatLahir,
       tanggalLahir,
       alamat,
+      fotoUrl,
     });
 
     return NextResponse.json({ user });

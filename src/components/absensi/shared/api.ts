@@ -264,7 +264,7 @@ export const gpsApi = {
       isValid: boolean;
       distance: number;
       radius: number;
-      location: { nama: string; latitude: number; longitude: number };
+      location: { id: string; nama: string; latitude: number; longitude: number };
       accuracy?: number;
     }>(url);
   },
@@ -646,5 +646,23 @@ export const reportApi = {
     return fetchAPI<{
       data: any[];
     }>('/admin/reports/detail');
+  },
+};
+
+/**
+ * Routine Holiday API helpers (for admin)
+ */
+export const routineHolidayApi = {
+  /** Get routine holiday configuration */
+  getConfig: async () => {
+    return fetchAPI<{ data: any }>(`/admin/routine-holidays`);
+  },
+
+  /** Update routine holiday configuration */
+  updateConfig: async (data: { days: string[] }) => {
+    return fetchAPI<{ message: string; data: any }>(`/admin/routine-holidays`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
   },
 };

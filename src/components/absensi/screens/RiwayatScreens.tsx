@@ -44,7 +44,7 @@ import {
 import type { LeaveRequest, LeaveRequestListItem, LeaveRequestResponse, LeaveStatus } from "@/validations/leave.validation";
 
 // Types
-type AttendanceStatus = 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'cuti' | 'tidak-hadir' | 'lembur' | 'libur';
+type AttendanceStatus = 'hadir' | 'terlambat' | 'izin' | 'sakit' | 'cuti' | 'tidak-hadir' | 'lembur' | 'libur' | 'libur-rutin';
 
 interface AttendanceRecord {
   id: string;
@@ -115,31 +115,6 @@ function getWorkScheduleDisplay(date: Date, schedule?: WorkSchedule): string {
   return "Libur";
 }
 
-// Leave Request Types
-interface LeaveRequest {
-  id: string;
-  jenis: 'izin' | 'sakit' | 'cuti';
-  tanggalMulai: string;
-  tanggalSelesai: string;
-  durasiHari: number;
-  alasan: string;
-  lampiranUrl?: string;
-  izinKeperluan?: string;
-  status: 'pending' | 'approved' | 'rejected';
-  catatanAdmin?: string;
-  approvedAt?: string;
-  approvedBy?: {
-    id: string;
-    name: string;
-  };
-  employee?: {
-    id: string;
-    name: string;
-  };
-  createdAt: string;
-  updatedAt: string;
-}
-
 export function RiwayatKehadiran() {
   const [data, setData] = React.useState<AttendanceHistoryResponse | null>(null);
   const [summaryStats, setSummaryStats] = React.useState<SummaryStats | null>(null);
@@ -208,7 +183,7 @@ export function RiwayatKehadiran() {
         const scheduleData = await scheduleResponse.json();
         setWorkSchedule(scheduleData);
       }
-      
+
     } catch (e: any) {
       setError(e.message || 'Terjadi kesalahan');
     } finally {

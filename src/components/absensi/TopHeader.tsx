@@ -21,7 +21,7 @@ export function TopHeader({
   userRole,
   onOpenMobileSidebar,
 }: TopHeaderProps) {
-  const { crumbs, pageTitle, pageSubtitle, pageIcon } = getBreadcrumb(role, screenId);
+  const { crumbs, pageTitle, pageSubtitle, pageIcon } = getBreadcrumb(role, screenId, userName);
   const PageIcon = pageIcon;
 
   return (

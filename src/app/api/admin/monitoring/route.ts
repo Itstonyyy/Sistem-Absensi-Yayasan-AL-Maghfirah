@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth-middleware';
 import { getAllAttendances } from '@/services/attendance.service';
 import { getCurrentDateInJakarta } from '@/lib/utils';
+import type { AttendanceStatus } from '@/services/attendance.service';
 
 /**
  * GET /api/admin/monitoring
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
     const result = await getAllAttendances({
       startDate: dateStart.toISOString(),
       endDate: dateEnd.toISOString(),
-      status: statusParam || undefined,
+      status: statusParam as AttendanceStatus | undefined,
       page: 1,
       limit: 100, // Get all for monitoring view
     });
@@ -77,6 +78,7 @@ export async function GET(request: NextRequest) {
       cuti: monitoringData.filter(m => m.status === 'cuti').length,
       tidakHadir: monitoringData.filter(m => m.status === 'tidak-hadir').length,
       lembur: monitoringData.filter(m => m.status === 'lembur').length,
+      liburRutin: monitoringData.filter(m => m.status === 'libur-rutin').length,
     };
 
     return NextResponse.json({

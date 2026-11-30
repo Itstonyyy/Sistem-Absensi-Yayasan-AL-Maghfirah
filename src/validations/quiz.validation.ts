@@ -6,16 +6,12 @@ export const createQuizSchema = z.object({
   opsiB: z.string().min(1, 'Opsi B wajib diisi'),
   opsiC: z.string().min(1, 'Opsi C wajib diisi'),
   opsiD: z.string().min(1, 'Opsi D wajib diisi'),
-  kunci: z.enum(['A', 'B', 'C', 'D'], {
-    errorMap: () => ({ message: 'Kunci harus salah satu: A, B, C, atau D' }),
-  }),
+  kunci: z.enum(['A', 'B', 'C', 'D'] as const),
   pembahasan: z.string().optional(),
   status: z.enum(['aktif', 'tidak_aktif']).default('aktif'),
 });
 
-export const updateQuizSchema = createQuizSchema.partial({
-  pertanyaan: z.string().min(1, 'Pertajuan tidak boleh kosong'),
-});
+export const updateQuizSchema = createQuizSchema.partial();
 
 export type CreateQuizInput = z.infer<typeof createQuizSchema>;
 export type UpdateQuizInput = z.infer<typeof updateQuizSchema>;

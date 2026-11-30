@@ -4,7 +4,7 @@ import { updateAttendanceCorrectionSchema } from '@/validations/attendance.valid
 import { authenticate } from '@/lib/auth-middleware';
 
 // PUT /api/attendance-corrections/[id]/status - Update correction status (admin only)
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
     // Authenticate user
     const authResult = await authenticate(request, ['admin']);
@@ -12,7 +12,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       return NextResponse.json({ error: authResult.error || 'Tidak terautentikasi' }, { status: 401 });
     }
 
-    const { id } = params;
+    const { id } = await context.params;
 
     // Parse body
     const body = await request.json();

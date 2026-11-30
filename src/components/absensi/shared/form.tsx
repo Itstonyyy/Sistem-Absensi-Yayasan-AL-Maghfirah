@@ -72,6 +72,7 @@ export function SelectInput({
   onChange,
   placeholder,
   required,
+  disabled,
 }: {
   className?: string;
   options: { value: string; label: string }[];
@@ -80,23 +81,26 @@ export function SelectInput({
   onChange?: (value: string) => void;
   placeholder?: string;
   required?: boolean;
+  disabled?: boolean;
 }) {
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     if (onChange) {
       onChange(e.target.value);
     }
   };
-  
+
   return (
     <div className="relative">
       <select
         className={cn(
           "block w-full appearance-none rounded-xl border border-slate-300 bg-white py-3 pr-10 pl-4 text-sm font-medium text-slate-700 transition-colors focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500",
+          disabled && "cursor-not-allowed opacity-50",
           className,
         )}
         {...(value !== undefined ? { value } : { defaultValue: defaultValue ?? "" })}
         onChange={handleChange}
         required={required}
+        disabled={disabled}
       >
         {placeholder && <option key="placeholder" value="">{placeholder}</option>}
         {options.map((o) => (

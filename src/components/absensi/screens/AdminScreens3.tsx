@@ -44,7 +44,7 @@ import {
 import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
 import type { LaporanRow, DetailLaporanRow } from "../shared/data";
-import { holidayApi, scheduleApi, employeeApi, gpsApi, reportApi } from "../shared/api";
+import { holidayApi, scheduleApi, employeeApi, gpsApi, reportApi, routineHolidayApi } from "../shared/api";
 import { generateLaporanRekapPdf, generateDetailLaporanPdf } from "@/services/pdf-generator.service";
 import { LeafletMap } from "../shared/LeafletMap";
 import type { ScreenId } from "../navigation";
@@ -1845,6 +1845,223 @@ export function JadwalKerjaForm({
                 >
                   {submitLoading ? "Menyimpan..." : "Simpan"}
                 </PrimaryButton>
+              </div>
+            </form>
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* =============== Pengaturan Hari Libur Rutin =============== */
+
+const DAYS_OF_WEEK = [
+  { value: 'Minggu', label: 'Min', shortLabel: 'Min' },
+  { value: 'Senin', label: 'Sen', shortLabel: 'Sen' },
+  { value: 'Selasa', label: 'Sel', shortLabel: 'Sel' },
+  { value: 'Rabu', label: 'Rab', shortLabel: 'Rab' },
+  { value: 'Kamis', label: 'Kam', shortLabel: 'Kam' },
+  { value: 'Jumat', label: 'Jum', shortLabel: 'Jum' },
+  { value: 'Sabtu', label: 'Sab', shortLabel: 'Sab' },
+];
+
+export function PengaturanHariLiburRutin() {
+  const [showSuccess, setShowSuccess] = React.useState(false);
+  const [checkedHari, setCheckedHari] = React.useState<Record<number, boolean>>({
+    0: true,  // Minggu
+    6: true,  // Sabtu
+  });
+  const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  // Day names mapping for converting API response to indices
+  const DAY_TO_INDEX: Record<string, number> = {
+    'Minggu': 0,
+    'Senin': 1,
+    'Selasa': 2,
+    'Rabu': 3,
+    'Kamis': 4,
+    'Jumat': 5,
+    'Sabtu': 6,
+  };
+
+  // Fetch current routine holiday configuration
+  React.useEffect(() => {
+    const fetchConfig = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await routineHolidayApi.getConfig();
+        // namaHari is already an array from the API (parsed by getRoutineHolidayConfig)
+        const hariArray: string[] = result.data.namaHari || [];
+        const hariIndices: number[] = hariArray
+          .map((h: string) => DAY_TO_INDEX[h])
+          .filter((idx): idx is number => idx !== undefined);
+        const newState: Record<number, boolean> = {};
+        hariIndices.forEach((dayIndex: number) => {
+          newState[dayIndex] = true;
+        });
+        setCheckedHari(newState);
+      } catch (err: any) {
+        setError(err.message || "Gagal memuat konfigurasi hari libur rutin");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchConfig();
+  }, []);
+
+  const handleToggle = (dayIndex: number) => {
+    setCheckedHari((prev) => ({
+      ...prev,
+      [dayIndex]: !prev[dayIndex],
+    }));
+  };
+
+  const handleSelectAll = () => {
+    const allSelected = Object.values(checkedHari).every(Boolean);
+    const newState: Record<number, boolean> = {};
+    if (allSelected) {
+      // Uncheck all
+      DAYS_OF_WEEK.forEach((_, i) => {
+        newState[i] = false;
+      });
+    } else {
+      // Select all
+      DAYS_OF_WEEK.forEach((_, i) => {
+        newState[i] = true;
+      });
+    }
+    setCheckedHari(newState);
+  };
+
+  const handleSimpan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+
+    try {
+      const selectedDays = DAYS_OF_WEEK
+        .map((day, index) => (checkedHari[index] ? day.value : null))
+        .filter((d): d is string => d !== null);
+
+      await routineHolidayApi.updateConfig({ days: selectedDays });
+      setShowSuccess(true);
+    } catch (err: any) {
+      setError(err.message || "Gagal menyimpan konfigurasi");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="text-center">
+          <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
+          <p className="text-sm text-slate-500">Memuat konfigurasi hari libur rutin...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const activeCount = Object.values(checkedHari).filter(Boolean).length;
+
+  return (
+    <div className="space-y-6">
+      {showSuccess && (
+        <Modal onClose={() => setShowSuccess(false)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
+              <CheckCircle2 className="h-9 w-9 text-emerald-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Hari Libur Rutin Tersimpan!
+            </h3>
+            <p className="mt-2 text-sm text-slate-600">
+              {activeCount} hari telah diatur sebagai hari libur rutin.
+            </p>
+            <button
+              onClick={() => setShowSuccess(false)}
+              className="mt-5 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
+            >
+              Selesai
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
+      <div className="mx-auto max-w-2xl">
+        <Card>
+          <CardHeader
+            title="Pengaturan Hari Libur Rutin"
+            icon={CalendarRange}
+            iconColor="default"
+          />
+          <CardBody>
+            <form onSubmit={handleSimpan} className="space-y-6">
+              <div>
+                <p className="mb-4 text-sm text-slate-600">
+                  Pilih hari-hari yang tidak wajib absen. Karyawan tidak akan diminta
+                  melakukan absen pada hari-hari yang dipilih.
+                </p>
+
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={activeCount > 0}
+                      onChange={handleSelectAll}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <label className="text-sm font-medium text-slate-700">
+                      Semua hari ({activeCount} pilihan)
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-7 gap-3">
+                  {DAYS_OF_WEEK.map((day, index) => (
+                    <button
+                      key={day.value}
+                      type="button"
+                      onClick={() => handleToggle(index)}
+                      className={`rounded-lg border p-3 text-center transition-all ${
+                        checkedHari[index]
+                          ? 'border-blue-500 bg-blue-50 text-blue-700'
+                          : 'border-slate-200 bg-white text-slate-400 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="text-lg font-bold">{day.shortLabel}</div>
+                      <div className="text-xs">{day.label}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-end gap-3 pt-2 sm:flex-row sm:justify-end">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="relative inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 px-5 py-3 text-sm font-bold text-white shadow-glow transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.02]"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Menyimpan...
+                    </>
+                  ) : (
+                    'Simpan Pengaturan'
+                  )}
+                </button>
               </div>
             </form>
           </CardBody>

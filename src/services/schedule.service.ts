@@ -1,8 +1,9 @@
 import { db } from '@/lib/db';
-import { 
-  CreateWorkScheduleInput, 
-  UpdateWorkScheduleInput 
+import {
+  CreateWorkScheduleInput,
+  UpdateWorkScheduleInput
 } from '@/validations/schedule.validation';
+import { isRoutineHoliday } from './routine-holiday.service';
 
 /**
  * Get all work schedules with pagination
@@ -305,9 +306,13 @@ export async function getWorkScheduleByEmployeeId(employeeId: string) {
  */
 export async function isHoliday(date: Date): Promise<boolean> {
   const dateStr = date.toISOString().split('T')[0];
-  
+
+  // Exclude routine holidays (jenis='rutin'): their stored range
+  // spans 1970-2100, so they would match every date otherwise.
+  // Routine weekday patterns are handled separately by isRoutineHoliday().
   const holiday = await db.holidays.findFirst({
     where: {
+      jenis: { not: 'rutin' },
       tanggalMulai: {
         lte: date,
       },
@@ -323,10 +328,27 @@ export async function isHoliday(date: Date): Promise<boolean> {
 
 /**
  * Check if day is weekend (Sabtu/Minggu)
+ * Note: This checks if the day is Saturday or Sunday based on day number
  */
 export function isWeekend(date: Date): boolean {
   const day = date.getDay(); // 0 = Minggu, 6 = Sabtu
   return day === 0 || day === 6;
+}
+
+/**
+ * Check if a date should be considered a non-working day
+ * (either a fixed holiday date OR a custom routine holiday day)
+ */
+export async function isNonWorkingDay(date: Date): Promise<boolean> {
+  // Check if it's a specific holiday date
+  const isSpecificHoliday = await isHoliday(date);
+  if (isSpecificHoliday) {
+    return true;
+  }
+
+  // Check if it's a routine holiday (based on day of week)
+  const isRoutine = await isRoutineHoliday(date);
+  return isRoutine;
 }
 
 /**

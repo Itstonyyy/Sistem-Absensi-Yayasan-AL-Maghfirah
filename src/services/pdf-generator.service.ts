@@ -41,6 +41,7 @@ function formatStatusCell(status: string, keterangan: string): string {
     cuti: 'Cuti',
     'tidak-hadir': 'Tidak Hadir',
     libur: 'Libur',
+    'libur-rutin': 'Libur Rutin',
   };
 
   const baseLabel = statusMap[status] || status;

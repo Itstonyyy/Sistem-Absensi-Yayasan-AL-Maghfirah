@@ -38,19 +38,25 @@ export const createAttendanceCorrectionSchema = z.object({
 
 // Schema untuk membuat attendance correction oleh admin (attendanceId optional)
 export const createAdminAttendanceCorrectionSchema = z.object({
-  employeeId: z.string().cuid('ID karyawan tidak invalid'),
+  employeeId: z
+    .string()
+    .cuid('ID karyawan tidak valid')
+    .or(z.string().uuid('ID karyawan tidak valid')),
   attendanceId: z.string().cuid('ID kehadiran tidak valid').optional().nullable(),
   tanggal: z.string()
     .min(1, 'Tanggal harus diisi')
     .transform((val) => new Date(val)),
-  jenisKoreksi: z.enum(ATTENDANCE_JENIS_KOREKSI_OPTIONS),
+  jenisKoreksi: z.preprocess(
+    (val) => (typeof val === 'string' ? val.replace(/-/g, '_') : val),
+    z.enum(ATTENDANCE_JENIS_KOREKSI_OPTIONS)
+  ),
   deskripsi: z.string()
     .min(1, 'Deskripsi wajib diisi')
     .max(500, 'Maksimal 500 karakter'),
-  jamMasukBaru: z.string().optional(),
-  jamPulangBaru: z.string().optional(),
-  jamMasukLemburBaru: z.string().optional(),
-  jamPulangLemburBaru: z.string().optional(),
+  jamMasukBaru: z.string().optional().nullable(),
+  jamPulangBaru: z.string().optional().nullable(),
+  jamMasukLemburBaru: z.string().optional().nullable(),
+  jamPulangLemburBaru: z.string().optional().nullable(),
 }).refine(
   (data) => data.tanggal instanceof Date && !isNaN(data.tanggal.getTime()),
   { message: 'Tanggal tidak valid' }
@@ -190,7 +196,7 @@ export interface AttendanceHistoryQuery {
 export interface AttendanceCorrection {
   id: string;
   tanggal: Date;
-  attendanceId: string;
+  attendanceId: string | null;
   jenisKoreksi: string;
   deskripsi?: string | null;
   status: string;
@@ -275,7 +281,7 @@ export const checkOutSchema = z.object({
 export const attendanceHistoryQuerySchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
-  status: z.enum(['hadir', 'terlambat', 'izin', 'sakit', 'cuti', 'tidak-hadir', 'lembur', 'libur']).optional(),
+  status: z.enum(['hadir', 'terlambat', 'izin', 'sakit', 'cuti', 'tidak-hadir', 'lembur', 'libur', 'libur-rutin']).optional(),
   page: z.number().min(1).default(1),
   limit: z.number().min(1).max(100).default(10),
 });

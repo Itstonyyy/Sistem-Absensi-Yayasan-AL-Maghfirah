@@ -32,6 +32,7 @@ import {
   BlueButton,
   PrimaryButton,
   InfoRow,
+  type StatusType,
 } from "../shared/ui";
 import { Field, TextInput, TextArea, SelectInput, Dash } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
@@ -48,7 +49,7 @@ interface MonitoringData {
   jamPulang: string | null;
   jamMasukLembur: string | null;
   jamPulangLembur: string | null;
-  status: string;
+  status: StatusType;
   keterangan: string;
   dikoreksi: boolean;
 }
@@ -947,57 +948,69 @@ export function KoreksiAbsensi() {
               {/* Field waktu ditampilkan sesuai Jenis Koreksi yang dipilih. */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {tampilkanWaktuMasuk && (
-                  <Field label="Waktu Masuk Seharusnya" required>
+                  <Field label="Waktu Masuk Seharusnya" required hint="Format 24 jam (HH:MM)">
                     <TextInput
                       icon={Clock}
-                      type="time"
+                      type="text"
                       name="waktuMasukSeharusnya"
                       value={waktuKoreksi.masuk}
                       onChange={(event) =>
                         setWaktuKoreksi((prev) => ({ ...prev, masuk: event.target.value }))
                       }
+                      placeholder="HH:MM"
+                      maxLength={5}
+                      pattern="^([01]?\d|2[0-3]):[0-5]\d$"
                       required
                     />
                   </Field>
                 )}
                 {tampilkanWaktuPulang && (
-                  <Field label="Waktu Pulang Seharusnya" required>
+                  <Field label="Waktu Pulang Seharusnya" required hint="Format 24 jam (HH:MM)">
                     <TextInput
                       icon={Clock}
-                      type="time"
+                      type="text"
                       name="waktuPulangSeharusnya"
                       value={waktuKoreksi.pulang}
                       onChange={(event) =>
                         setWaktuKoreksi((prev) => ({ ...prev, pulang: event.target.value }))
                       }
+                      placeholder="HH:MM"
+                      maxLength={5}
+                      pattern="^([01]?\d|2[0-3]):[0-5]\d$"
                       required
                     />
                   </Field>
                 )}
                 {tampilkanWaktuMasukLembur && (
-                  <Field label="Waktu Masuk Lembur Seharusnya" required>
+                  <Field label="Waktu Masuk Lembur Seharusnya" required hint="Format 24 jam (HH:MM)">
                     <TextInput
                       icon={Clock}
-                      type="time"
+                      type="text"
                       name="waktuMasukLemburSeharusnya"
                       value={waktuKoreksi.masukLembur}
                       onChange={(event) =>
                         setWaktuKoreksi((prev) => ({ ...prev, masukLembur: event.target.value }))
                       }
+                      placeholder="HH:MM"
+                      maxLength={5}
+                      pattern="^([01]?\d|2[0-3]):[0-5]\d$"
                       required
                     />
                   </Field>
                 )}
                 {tampilkanWaktuPulangLembur && (
-                  <Field label="Waktu Pulang Lembur Seharusnya" required>
+                  <Field label="Waktu Pulang Lembur Seharusnya" required hint="Format 24 jam (HH:MM)">
                     <TextInput
                       icon={Clock}
-                      type="time"
+                      type="text"
                       name="waktuPulangLemburSeharusnya"
                       value={waktuKoreksi.pulangLembur}
                       onChange={(event) =>
                         setWaktuKoreksi((prev) => ({ ...prev, pulangLembur: event.target.value }))
                       }
+                      placeholder="HH:MM"
+                      maxLength={5}
+                      pattern="^([01]?\d|2[0-3]):[0-5]\d$"
                       required
                     />
                   </Field>

@@ -32,6 +32,7 @@ import {
   GpsForm,
   JadwalKerjaList,
   JadwalKerjaForm,
+  PengaturanHariLiburRutin,
   PengaturanAkunAdmin,
   UbahPasswordAdmin,
 } from "./screens/AdminScreens3";
@@ -41,6 +42,20 @@ interface User {
   name: string;
   email: string;
   role: Role;
+  nip?: string;
+  jabatan?: string;
+}
+
+// Mapping kode jabatan ke nama lengkap
+function getJabatanLabel(jabatan: string): string {
+  const labels: Record<string, string> = {
+    takmir: 'Takmir',
+    imam: 'Imam Masjid',
+    ga: 'General Affair',
+    finance: 'Finance Controller',
+    program: 'Program Development',
+  };
+  return labels[jabatan] || jabatan;
 }
 
 async function checkSession(): Promise<{ isLoggedIn: boolean; role?: Role; user?: User }> {
@@ -118,7 +133,7 @@ export default function AbsensiPage() {
     });
   };
 
-  const handleNavigate = (s: ScreenId, extras?: { employeeId?: string; holidayId?: string; scheduleId?: string; locationId?: string }) => {
+  const handleNavigate = (s: ScreenId, extras?: { employeeId?: string; holidayId?: string; scheduleId?: string; locationId?: string; quizId?: string }) => {
     // Tolak navigasi ke halaman milik role lain, termasuk jika dipanggil dari UI.
     if (!canAccessScreen(role, s)) {
       setActiveScreen(getDashboardForRole(role));
@@ -161,7 +176,7 @@ export default function AbsensiPage() {
   }
 
   const userName = role === "admin" ? user?.name || "Admin" : user?.name || "Karyawan";
-  const userRoleLabel = role === "admin" ? "Administrator" : "Staf Program";
+  const userRoleLabel = role === "admin" ? "Administrator" : (user?.jabatan ? getJabatanLabel(user.jabatan) : "Karyawan");
 
   return (
   <AppShell
@@ -283,6 +298,8 @@ function ScreenRenderer({
       return <JadwalKerjaForm mode="edit" scheduleId={editingScheduleId || undefined} />;
     case "jadwal-kerja-default":
       return <JadwalKerjaForm mode="default" />;
+    case "pengaturan-hari-libur-rutin":
+      return <PengaturanHariLiburRutin />;
     case "pengaturan-lokasi-gps":
       return <GpsList onNavigate={onNavigate} />;
     case "tambah-lokasi-gps":

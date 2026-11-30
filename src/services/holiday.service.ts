@@ -55,6 +55,10 @@ export async function isHoliday(date: Date): Promise<{ isHoliday: boolean; holid
   const holiday = await db.holidays.findFirst({
     where: {
       deletedAt: null,
+      // Exclude routine holidays: they are recurring weekday patterns,
+      // not a specific date range (their saved range spans 1970-2100
+      // and would otherwise match every date).
+      jenis: { not: 'rutin' },
       OR: [
         {
           tanggalMulai: { lte: date },
@@ -159,8 +163,14 @@ export async function createHoliday(input: CreateHolidayInput) {
     throw new Error('Nama hari libur sudah ada');
   }
 
+  // Serialize namaHari array back to JSON string for database storage
+  const dataForDb = {
+    ...input,
+    namaHari: input.namaHari ? JSON.stringify(input.namaHari) : undefined,
+  };
+
   return await db.holidays.create({
-    data: input,
+    data: dataForDb,
   });
 }
 
@@ -169,7 +179,7 @@ export async function createHoliday(input: CreateHolidayInput) {
  */
 export async function updateHoliday(id: string, input: UpdateHolidayInput) {
   const existing = await db.holidays.findUnique({ where: { id } });
-  
+
   if (!existing) {
     throw new Error('Hari libur tidak ditemukan');
   }
@@ -178,7 +188,7 @@ export async function updateHoliday(id: string, input: UpdateHolidayInput) {
   // Hari libur rutin tidak dicek bentrok tanggalnya karena merupakan pola berulang
   if ((input.tanggalMulai && input.tanggalSelesai) && input.jenis !== 'rutin') {
     const overlapping = await checkHolidayOverlap(
-      input.tanggalMulai, 
+      input.tanggalMulai,
       input.tanggalSelesai,
       id
     );
@@ -187,9 +197,15 @@ export async function updateHoliday(id: string, input: UpdateHolidayInput) {
     }
   }
 
+  // Serialize namaHari array back to JSON string for database storage
+  const dataForDb = {
+    ...input,
+    namaHari: input.namaHari ? JSON.stringify(input.namaHari) : undefined,
+  };
+
   return await db.holidays.update({
     where: { id },
-    data: input,
+    data: dataForDb,
   });
 }
 

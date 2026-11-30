@@ -208,7 +208,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
     isValid: boolean;
     distance: number;
     radius: number;
-    location: { nama: string; latitude: number; longitude: number };
+    location: { id: string; nama: string; latitude: number; longitude: number };
   } | null>(null);
 
   const handleDeteksiLokasi = () => {
@@ -260,7 +260,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
             isValid: false,
             distance: 9999,
             radius: 100,
-            location: { nama: 'Lokasi tidak valid', latitude: 0, longitude: 0 },
+            location: { id: '', nama: 'Lokasi tidak valid', latitude: 0, longitude: 0 },
           });
         }
         
@@ -290,7 +290,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
             isValid: false,
             distance: 9999,
             radius: 100,
-            location: { nama: 'Lokasi tidak valid', latitude: 0, longitude: 0 },
+            location: { id: '', nama: 'Lokasi tidak valid', latitude: 0, longitude: 0 },
           }));
         
         setDetectStatus("success");
@@ -378,6 +378,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
         const response = await attendanceApi.checkInLembur({
           latitude: currentLocation?.latitude || -6.8925,
           longitude: currentLocation?.longitude || 107.6097,
+          accuracy: currentLocation?.accuracy || 10,
         });
         
         setCheckInOutResult(response);
@@ -448,6 +449,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
             const response = await attendanceApi.checkOutLembur({
               latitude: currentLocation?.latitude || -6.8925,
               longitude: currentLocation?.longitude || 107.6097,
+              accuracy: currentLocation?.accuracy || 10,
             });
             setLoadingQuiz(false);
             if (response.data) {
@@ -511,6 +513,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
             const response = await attendanceApi.checkOut({
               latitude: currentLocation?.latitude || -6.8925,
               longitude: currentLocation?.longitude || 107.6097,
+              accuracy: currentLocation?.accuracy || 10,
             });
             setLoadingQuiz(false);
             if (response.data) {
@@ -551,6 +554,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
       const response = await attendanceApi.checkIn({
         latitude: currentLocation?.latitude || -6.8925,
         longitude: currentLocation?.longitude || 107.6097,
+        accuracy: currentLocation?.accuracy || 10,
       });
       setCheckInOutResult(response);
       
@@ -579,7 +583,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
 
   const submitQuiz = async () => {
     if (!quiz) return;
-    
+
     // Validate GPS position before check-out
     if (currentLocation && gpsValidation && !gpsValidation.isValid) {
       toast({
@@ -589,7 +593,7 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
       });
       return;
     }
-    
+
     try {
       setIsSubmitting(true);
       // Call appropriate API based on overtime check-out flag
@@ -597,12 +601,14 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
         ? await attendanceApi.checkOutLembur({
             latitude: currentLocation?.latitude || -6.8925,
             longitude: currentLocation?.longitude || 107.6097,
+            accuracy: currentLocation?.accuracy || 10,
             quizId: quiz.id,
             quizAnswer: quizAnswer as 'A' | 'B' | 'C' | 'D',
           })
         : await attendanceApi.checkOut({
             latitude: currentLocation?.latitude || -6.8925,
             longitude: currentLocation?.longitude || 107.6097,
+            accuracy: currentLocation?.accuracy || 10,
             quizId: quiz.id,
             quizAnswer: quizAnswer as 'A' | 'B' | 'C' | 'D',
           });

@@ -246,8 +246,9 @@ export async function validateEmployeePosition(
 }
 
 /**
- * Validate position without location ID (gets first active location)
- * Used for checking if employee is at any valid location
+ * Validate position against any active GPS location
+ * Validates employee position against all active locations
+ * Returns the first valid location match (or null if not within any radius)
  */
 export async function validatePositionAgainstAnyLocation(
   input: ValidatePositionInput & { accuracy?: number }
@@ -269,30 +270,72 @@ export async function validatePositionAgainstAnyLocation(
     return null;
   }
 
-  // Use the first active location (typically there's only one)
-  const location = activeLocations[0];
-  
-  const distance = calculateDistance(
-    input.latitude,
-    input.longitude,
-    location.latitude,
-    location.longitude
-  );
+  // Check all active locations and return the first valid match
+  // This allows employees to check in at any valid GPS location
+  for (const location of activeLocations) {
+    const distance = calculateDistance(
+      input.latitude,
+      input.longitude,
+      location.latitude,
+      location.longitude
+    );
 
-  const isValid = distance <= location.radius;
+    if (distance <= location.radius) {
+      return {
+        isValid: true,
+        distance,
+        radius: location.radius,
+        location: {
+          id: location.id,
+          nama: location.nama,
+          latitude: location.latitude,
+          longitude: location.longitude,
+        },
+        accuracy: input.accuracy,
+      };
+    }
+  }
 
-  return {
-    isValid,
-    distance,
-    radius: location.radius,
-    location: {
-      id: location.id,
-      nama: location.nama,
-      latitude: location.latitude,
-      longitude: location.longitude,
-    },
-    accuracy: input.accuracy,
-  };
+  // No valid location found within radius
+  // Return the nearest location with isValid: false for display purposes
+  let nearest: { id: string; nama: string; latitude: number; longitude: number; radius: number; distance: number } | null = null;
+
+  for (const loc of activeLocations) {
+    const distance = calculateDistance(
+      input.latitude,
+      input.longitude,
+      loc.latitude,
+      loc.longitude
+    );
+
+    if (!nearest || distance < nearest.distance) {
+      nearest = {
+        id: loc.id,
+        nama: loc.nama,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        radius: loc.radius,
+        distance,
+      };
+    }
+  }
+
+  if (nearest) {
+    return {
+      isValid: false,
+      distance: nearest.distance,
+      radius: nearest.radius,
+      location: {
+        id: nearest.id,
+        nama: nearest.nama,
+        latitude: nearest.latitude,
+        longitude: nearest.longitude,
+      },
+      accuracy: input.accuracy,
+    };
+  }
+
+  return null;
 }
 
 /**

@@ -197,6 +197,7 @@ export type StatusType =
   | "tidak-hadir"
   | "lembur"
   | "libur"
+  | "libur-rutin"
   | "pending"
   | "approved"
   | "rejected"
@@ -219,6 +220,7 @@ export function StatusBadge({ status }: { status: StatusType }) {
       cls: "bg-white text-emerald-700 border border-emerald-300",
     },
     libur: { label: "Libur", cls: "bg-slate-100 text-slate-600" },
+    "libur-rutin": { label: "Libur Rutin", cls: "bg-amber-100 text-amber-700" },
     pending: { label: "Menunggu", cls: "bg-blue-100 text-blue-700" },
     approved: { label: "Disetujui", cls: "bg-emerald-100 text-emerald-700" },
     rejected: { label: "Ditolak", cls: "bg-rose-100 text-rose-700" },

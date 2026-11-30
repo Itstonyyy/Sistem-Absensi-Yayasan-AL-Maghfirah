@@ -18,8 +18,17 @@ export const createHolidaySchema = z.object({
   keterangan: z.string()
     .max(500, 'Keterangan terlalu panjang')
     .optional(),
+  namaHari: z.string()
+    .optional()
+    .transform((val) => val ? JSON.parse(val) : []),
 }).refine(
-  (data) => data.tanggalMulai instanceof Date && data.tanggalSelesai instanceof Date && data.tanggalMulai <= data.tanggalSelesai,
+  (data) => {
+    // For jenis 'rutin', skip date validation and namaHari is required
+    if (data.jenis === 'rutin') {
+      return true;
+    }
+    return data.tanggalMulai instanceof Date && data.tanggalSelesai instanceof Date && data.tanggalMulai <= data.tanggalSelesai;
+  },
   { message: 'Tanggal mulai tidak boleh lebih dari tanggal selesai' }
 );
 
@@ -35,9 +44,16 @@ export const updateHolidaySchema = z.object({
   keterangan: z.string()
     .max(500, 'Keterangan terlalu panjang')
     .optional(),
+  namaHari: z.string()
+    .optional()
+    .transform((val) => val ? JSON.parse(val) : []),
   deletedAt: z.coerce.date().optional(),
 }).refine(
   (data) => {
+    // For jenis 'rutin', skip date validation and namaHari is required
+    if (data.jenis === 'rutin') {
+      return true;
+    }
     if (data.tanggalMulai && data.tanggalSelesai) {
       return data.tanggalMulai <= data.tanggalSelesai;
     }
