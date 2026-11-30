@@ -160,7 +160,6 @@ export async function POST(request: NextRequest) {
         opsiB: result.quiz.opsiB,
         opsiC: result.quiz.opsiC,
         opsiD: result.quiz.opsiD,
-        kunci: result.quiz.kunci,
         pembahasan: result.quiz.pembahasan,
       } : undefined,
       quizSubmission: result.quizSubmission,

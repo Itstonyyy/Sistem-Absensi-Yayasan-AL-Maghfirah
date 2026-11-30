@@ -8,13 +8,13 @@ import {
   MapPin,
   Phone,
   Mail,
-  PencilLine,
   Lock,
   Eye,
   EyeOff,
   CheckCircle2,
   Camera,
   ShieldCheck,
+  PencilLine,
 } from "lucide-react";
 import {
   Card,
@@ -29,68 +29,268 @@ import {
 import { Field, TextInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
 
+interface ProfilKaryawan {
+  id: string;
+  name: string;
+  email: string;
+  nip: string;
+  jabatan: string;
+  telepon?: string | null;
+  alamat?: string | null;
+  avatarColor?: string | null;
+  tempatLahir?: string | null;
+  tanggalLahir?: Date | null;
+  jenisKelamin?: string | null;
+  agama?: string | null;
+}
+
+/**
+ * Modal edit profil (dipisah menjadi komponen sendiri agar semua hooks
+ * dipanggil di level atas komponen — melanggar Rules of Hooks jika
+ * useState berada di dalam fungsi yang dipanggil kondisional).
+ */
+function EditProfilModal({
+  profil,
+  mode,
+  onClose,
+  onSaved,
+}: {
+  profil: ProfilKaryawan;
+  mode: "pribadi" | "kontak";
+  onClose: () => void;
+  onSaved: (updated: ProfilKaryawan) => void;
+}) {
+  const [editName, setEditName] = React.useState(profil.name);
+  const [editEmail, setEditEmail] = React.useState(profil.email);
+  const [editTelepon, setEditTelepon] = React.useState(profil.telepon || "");
+  const [editTempatLahir, setEditTempatLahir] = React.useState(
+    profil.tempatLahir || ""
+  );
+  const [editTanggalLahir, setEditTanggalLahir] = React.useState(
+    profil.tanggalLahir
+      ? new Date(profil.tanggalLahir).toISOString().split("T")[0]
+      : ""
+  );
+  const [editAlamat, setEditAlamat] = React.useState(profil.alamat || "");
+  const [saving, setSaving] = React.useState(false);
+
+  const handleSimpan = async () => {
+    // Validasi dasar
+    if (!editName.trim()) {
+      alert("Nama tidak boleh kosong");
+      return;
+    }
+    if (!editEmail.trim()) {
+      alert("Email tidak boleh kosong");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload: Record<string, unknown> =
+        mode === "pribadi"
+          ? {
+              name: editName,
+              email: editEmail,
+              tempatLahir: editTempatLahir,
+              tanggalLahir: editTanggalLahir || null,
+            }
+          : {
+              telepon: editTelepon,
+              alamat: editAlamat,
+            };
+
+      const response = await fetch("/api/auth/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Gagal memperbarui profil");
+      }
+
+      const data = await response.json();
+      onSaved(data.user);
+    } catch (err: any) {
+      alert(err.message || "Gagal memperbarui profil");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal onClose={onClose}>
+      <div>
+        <h3 className="mb-4 text-lg font-extrabold text-slate-900">
+          {mode === "pribadi" ? "Edit Data Pribadi" : "Edit Kontak & Alamat"}
+        </h3>
+        <div className="space-y-3">
+          {mode === "pribadi" ? (
+            <>
+              <Field label="Nama Lengkap">
+                <TextInput
+                  icon={User}
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                />
+              </Field>
+              <Field label="Email">
+                <TextInput
+                  icon={Mail}
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                />
+              </Field>
+              <Field label="Tempat Lahir">
+                <TextInput
+                  icon={MapPin}
+                  value={editTempatLahir}
+                  onChange={(e) => setEditTempatLahir(e.target.value)}
+                />
+              </Field>
+              <Field label="Tanggal Lahir">
+                <TextInput
+                  type="date"
+                  value={editTanggalLahir}
+                  onChange={(e) => setEditTanggalLahir(e.target.value)}
+                />
+              </Field>
+            </>
+          ) : (
+            <>
+              <Field label="No. HP / WhatsApp">
+                <TextInput
+                  icon={Phone}
+                  value={editTelepon}
+                  onChange={(e) => setEditTelepon(e.target.value)}
+                />
+              </Field>
+              <Field label="Alamat">
+                <TextInput
+                  icon={MapPin}
+                  value={editAlamat}
+                  onChange={(e) => setEditAlamat(e.target.value)}
+                />
+              </Field>
+            </>
+          )}
+          <div className="flex gap-2 pt-2">
+            <button
+              onClick={onClose}
+              disabled={saving}
+              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 disabled:opacity-50"
+            >
+              Batal
+            </button>
+            <BlueButton
+              onClick={handleSimpan}
+              disabled={saving}
+              icon={CheckCircle2}
+              className="flex-1 disabled:opacity-50"
+            >
+              {saving ? "Menyimpan..." : "Simpan"}
+            </BlueButton>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export function ProfilSaya() {
   const [showEdit, setShowEdit] = React.useState<"pribadi" | "kontak" | null>(null);
+  const [profil, setProfil] = React.useState<ProfilKaryawan | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  // Fetch profil karyawan
+  React.useEffect(() => {
+    const fetchProfil = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch("/api/auth/profile");
+        if (!response.ok) {
+          throw new Error("Gagal memuat profil");
+        }
+        const data = await response.json();
+        setProfil(data.user);
+      } catch (err: any) {
+        setError(err.message || "Gagal memuat profil");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfil();
+  }, []);
+
+  const handleEditClick = () => {
+    setShowEdit("pribadi");
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="text-center">
+          <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
+          <p className="text-sm text-slate-500">Memuat profil...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+        {error}
+      </div>
+    );
+  }
+
+  if (!profil) {
+    return (
+      <div className="rounded-lg bg-slate-100 p-4 text-sm text-slate-600">
+        Tidak ada data profil
+      </div>
+    );
+  }
+
+  const formatTanggalLahir = (date: Date | null | undefined) => {
+    if (!date) return "-";
+    return new Date(date).toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+  };
+
+  const avatarColor = profil.avatarColor || "#3B82F6";
 
   return (
     <div className="space-y-6">
       {showEdit && (
-        <Modal onClose={() => setShowEdit(null)}>
-          <div>
-            <h3 className="mb-4 text-lg font-extrabold text-slate-900">
-              {showEdit === "pribadi" ? "Edit Data Pribadi" : "Edit Kontak & Alamat"}
-            </h3>
-            <div className="space-y-3">
-              {showEdit === "pribadi" ? (
-                <>
-                  <Field label="Nama Lengkap">
-                    <TextInput icon={User} defaultValue="Arif Fatoni" />
-                  </Field>
-                  <Field label="Tempat Lahir">
-                    <TextInput icon={MapPin} defaultValue="Jakarta" />
-                  </Field>
-                  <Field label="Tanggal Lahir">
-                    <TextInput type="date" defaultValue="2000-01-01" />
-                  </Field>
-                </>
-              ) : (
-                <>
-                  <Field label="No. HP / WhatsApp">
-                    <TextInput icon={Phone} defaultValue="0812 3456 7890" />
-                  </Field>
-                  <Field label="Alamat">
-                    <TextInput
-                      icon={MapPin}
-                      defaultValue="Jl. Melati No. 10, Kec. Senen, Jakarta Pusat"
-                    />
-                  </Field>
-                </>
-              )}
-              <div className="flex gap-2 pt-2">
-                <button
-                  onClick={() => setShowEdit(null)}
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-600"
-                >
-                  Batal
-                </button>
-                <BlueButton
-                  onClick={() => setShowEdit(null)}
-                  icon={CheckCircle2}
-                  className="flex-1"
-                >
-                  Simpan
-                </BlueButton>
-              </div>
-            </div>
-          </div>
-        </Modal>
+        <EditProfilModal
+          profil={profil}
+          mode={showEdit}
+          onClose={() => setShowEdit(null)}
+          onSaved={(updated) => {
+            setProfil(updated);
+            setShowEdit(null);
+          }}
+        />
       )}
 
       {/* Profile summary */}
       <Card>
         <CardBody className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <div className="relative shrink-0">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md">
+            <div
+              className="flex h-24 w-24 items-center justify-center rounded-full text-white shadow-md"
+              style={{ backgroundColor: avatarColor }}
+            >
               <User className="h-10 w-10" />
             </div>
             <button className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white shadow-sm hover:bg-emerald-600">
@@ -98,10 +298,10 @@ export function ProfilSaya() {
             </button>
           </div>
           <div className="flex-1">
-            <h3 className="text-2xl font-extrabold text-slate-900">Arif Fatoni</h3>
+            <h3 className="text-2xl font-extrabold text-slate-900">{profil.name}</h3>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-bold text-emerald-700">
-                Staf Program
+                {profil.jabatan}
               </span>
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600">
                 <Briefcase className="h-4 w-4 text-blue-600" />
@@ -129,21 +329,21 @@ export function ProfilSaya() {
             action={
               <OutlineActionButton
                 icon={PencilLine}
-                onClick={() => setShowEdit("pribadi")}
+                onClick={handleEditClick}
               >
                 Edit Data
               </OutlineActionButton>
             }
           />
           <CardBody className="divide-y divide-slate-100">
-            <InfoRow label="Nama Lengkap" value="Arif Fatoni" icon={User} />
+            <InfoRow label="Nama Lengkap" value={profil.name} icon={User} />
             <InfoRow
               label="Tempat, Tanggal Lahir"
-              value="Jakarta, 01 Januari 2000"
+              value={`${(profil as any).tempatLahir || "-"}, ${formatTanggalLahir(profil.tanggalLahir)}`}
               icon={MapPin}
             />
-            <InfoRow label="Jenis Kelamin" value="Laki-laki" icon={User} />
-            <InfoRow label="Agama" value="Islam" icon={ShieldCheck} />
+            <InfoRow label="Jenis Kelamin" value={profil.jenisKelamin || "-"} icon={User} />
+            <InfoRow label="Agama" value={profil.agama || "-"} icon={ShieldCheck} />
           </CardBody>
         </Card>
 
@@ -151,8 +351,8 @@ export function ProfilSaya() {
         <Card className="lg:col-span-1">
           <CardHeader title="Data Kepegawaian" icon={Briefcase} iconColor="blue" />
           <CardBody className="divide-y divide-slate-100">
-            <InfoRow label="NIP / ID Karyawan" value="YAM-0001" icon={IdCard} />
-            <InfoRow label="Jabatan" value="Staf Program" icon={Briefcase} />
+            <InfoRow label="NIP / ID Karyawan" value={profil.nip} icon={IdCard} />
+            <InfoRow label="Jabatan" value={profil.jabatan} icon={Briefcase} />
           </CardBody>
         </Card>
       </div>
@@ -173,11 +373,11 @@ export function ProfilSaya() {
           }
         />
         <CardBody className="divide-y divide-slate-100">
-          <InfoRow label="No. HP / WhatsApp" value="0812 3456 7890" icon={Phone} />
-          <InfoRow label="Email" value="arif.fatoni@almaghfirah.or.id" icon={Mail} />
+          <InfoRow label="No. HP / WhatsApp" value={profil.telepon || "-"} icon={Phone} />
+          <InfoRow label="Email" value={profil.email} icon={Mail} />
           <InfoRow
             label="Alamat"
-            value="Jl. Melati No. 10, Kec. Senen, Kota Jakarta Pusat, DKI Jakarta 10410"
+            value={(profil as any).alamat || "-"}
             icon={MapPin}
           />
         </CardBody>
@@ -191,6 +391,65 @@ export function UbahPassword() {
   const [showNew, setShowNew] = React.useState(false);
   const [showConfirm, setShowConfirm] = React.useState(false);
   const [showSuccess, setShowSuccess] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+
+  const [oldPassword, setOldPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Frontend validation
+    if (!oldPassword.trim()) {
+      setError("Password lama tidak boleh kosong");
+      return;
+    }
+    if (!newPassword.trim()) {
+      setError("Password baru tidak boleh kosong");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("Password baru tidak cocok dengan konfirmasi");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError("Password baru minimal 8 karakter");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/auth/password", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          currentPassword: oldPassword,
+          newPassword: newPassword,
+          confirmPassword: confirmPassword,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Gagal mengubah password");
+      }
+
+      setShowSuccess(true);
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      setError(err.message || "Gagal mengubah password");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -217,6 +476,12 @@ export function UbahPassword() {
         </Modal>
       )}
 
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+
       <div className="mx-auto max-w-2xl">
         {/* Info banner */}
         <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
@@ -234,13 +499,7 @@ export function UbahPassword() {
         <Card>
           <CardHeader title="Ubah Password" icon={Lock} iconColor="blue" />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-5"
-            >
+            <form onSubmit={handleSubmit} className="space-y-5">
               <Field label="Password Lama" required>
                 <div className="relative">
                   <TextInput
@@ -248,6 +507,8 @@ export function UbahPassword() {
                     type={showOld ? "text" : "password"}
                     placeholder="Masukkan password lama"
                     required
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
                   />
                   <button
                     type="button"
@@ -266,6 +527,8 @@ export function UbahPassword() {
                     type={showNew ? "text" : "password"}
                     placeholder="Masukkan password baru"
                     required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
                   />
                   <button
                     type="button"
@@ -284,6 +547,8 @@ export function UbahPassword() {
                     type={showConfirm ? "text" : "password"}
                     placeholder="Ulangi password baru"
                     required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
                   />
                   <button
                     type="button"
@@ -299,11 +564,17 @@ export function UbahPassword() {
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  disabled={loading}
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
-                  Simpan Password Baru
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                  disabled={loading}
+                >
+                  {loading ? "Menyimpan..." : "Simpan Password Baru"}
                 </PrimaryButton>
               </div>
             </form>

@@ -35,21 +35,91 @@ import {
 } from "../shared/ui";
 import { Field, TextInput, TextArea, SelectInput, Dash } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
-import { MONITORING_LIST, PENGAJUAN_LIST } from "../shared/data";
+import { PENGAJUAN_LIST } from "../shared/data";
 import { cn, formatTimeInJakarta } from "@/lib/utils";
+
+interface MonitoringData {
+  id: string;
+  nama: string;
+  nip: string;
+  jabatan: string;
+  email: string;
+  jamMasuk: string | null;
+  jamPulang: string | null;
+  jamMasukLembur: string | null;
+  jamPulangLembur: string | null;
+  status: string;
+  keterangan: string;
+  dikoreksi: boolean;
+}
 
 /* =============== Monitoring Absensi =============== */
 
 export function MonitoringAbsensi() {
+  const [monitoringData, setMonitoringData] = React.useState<MonitoringData[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [selectedDate, setSelectedDate] = React.useState(new Date().toISOString().split('T')[0]);
+  const [statusFilter, setStatusFilter] = React.useState<string>('all');
+  const [error, setError] = React.useState<string | null>(null);
+
+  // Fetch data from API
+  React.useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams();
+        params.append('tanggal', selectedDate);
+        if (statusFilter && statusFilter !== 'all') params.append('status', statusFilter);
+
+        const response = await fetch(`/api/admin/monitoring?${params.toString()}`, {
+          credentials: 'include',
+        });
+        if (!response.ok) {
+          throw new Error('Gagal mengambil data monitoring');
+        }
+        const data = await response.json();
+        setMonitoringData(data.data || []);
+      } catch (err: any) {
+        setError(err.message || 'Gagal memuat data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [selectedDate, statusFilter]);
+
+  // Calculate stats from actual data
   const stats = [
-    { label: "Total Karyawan", value: 72, icon: Users, tone: "blue" as const },
-    { label: "Hadir Hari Ini", value: 58, icon: CheckCircle2, tone: "green" as const, pill: "(80%)" },
-    { label: "Terlambat", value: 6, icon: Clock, tone: "amber" as const, pill: "(8%)" },
-    { label: "Tidak Hadir", value: 8, icon: XCircle, tone: "red" as const, pill: "(12%)" },
+    { label: "Total Karyawan", value: monitoringData.length, icon: Users, tone: "blue" as const },
+    { label: "Hadir Hari Ini", value: monitoringData.filter(m => m.status === 'hadir').length, icon: CheckCircle2, tone: "green" as const },
+    { label: "Terlambat", value: monitoringData.filter(m => m.status === 'terlambat').length, icon: Clock, tone: "amber" as const },
+    { label: "Tidak Hadir", value: monitoringData.filter(m => m.status === 'tidak-hadir').length, icon: XCircle, tone: "red" as const },
   ];
+
+  const handleFilter = (status: string) => {
+    setStatusFilter(status);
+  };
+
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSelectedDate(e.target.value);
+  };
+
+  const formattedDate = selectedDate ? new Date(selectedDate).toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }) : '';
 
   return (
     <div className="space-y-6">
+      {/* Error message */}
+      {error && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+          {error}
+        </div>
+      )}
+
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
@@ -66,12 +136,10 @@ export function MonitoringAbsensi() {
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
                 Tanggal
               </label>
-              <SelectInput
-                defaultValue="2026-11-09"
-                options={[
-                  { value: "2026-11-09", label: "09 Nov 2026" },
-                  { value: "2026-11-08", label: "08 Nov 2026" },
-                ]}
+              <TextInput
+                type="date"
+                value={selectedDate}
+                onChange={handleDateChange}
               />
             </div>
             <div className="flex-1">
@@ -79,16 +147,29 @@ export function MonitoringAbsensi() {
                 Status Kehadiran
               </label>
               <SelectInput
-                placeholder="Semua Status"
+                defaultValue={statusFilter}
+                onChange={(value) => setStatusFilter(value)}
                 options={[
+                  { value: "all", label: "Semua Status" },
                   { value: "hadir", label: "Hadir" },
                   { value: "terlambat", label: "Terlambat" },
                   { value: "tidak-hadir", label: "Tidak Hadir" },
+                  { value: "izin", label: "Izin" },
+                  { value: "sakit", label: "Sakit" },
+                  { value: "lembur", label: "Lembur" },
                 ]}
+                placeholder="Pilih status..."
               />
             </div>
-            <BlueButton icon={Search}>Tampilkan</BlueButton>
+            <BlueButton icon={Search} onClick={() => {}} disabled={loading}>
+              {loading ? "Memuat..." : "Tampilkan"}
+            </BlueButton>
           </div>
+          {formattedDate && (
+            <div className="mt-2 text-xs text-slate-500">
+              Menampilkan data untuk: {formattedDate}
+            </div>
+          )}
         </CardBody>
       </Card>
 
@@ -100,91 +181,72 @@ export function MonitoringAbsensi() {
           iconColor="blue"
           action={
             <span className="text-xs text-slate-500">
-              Menampilkan <b className="text-slate-700">1 - 10</b> dari{" "}
-              <b className="text-slate-700">72 data</b>
+              Menampilkan <b className="text-slate-700">1 - {monitoringData.length}</b> dari{" "}
+              <b className="text-slate-700">{monitoringData.length} data</b>
             </span>
           }
         />
         <CardBody className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
-                  <th className="px-3 py-2.5">No</th>
-                  <th className="px-3 py-2.5">Nama Karyawan</th>
-                  <th className="px-3 py-2.5">NIP</th>
-                  <th className="px-3 py-2.5">Jabatan</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5">Jam Masuk</th>
-                  <th className="px-3 py-2.5">Jam Pulang</th>
-                  <th className="px-3 py-2.5">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {MONITORING_LIST.map((m, i) => (
-                  <tr key={m.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
-                    <td className="px-3 py-3 font-bold text-slate-900">
-                      {m.nama}
-                      {m.dikoreksi && (
-                        <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
-                          Dikoreksi
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 text-slate-600">{m.nip}</td>
-                    <td className="px-3 py-3 text-slate-600">{m.jabatan}</td>
-                    <td className="px-3 py-3">
-                      <StatusBadge status={m.status} />
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {formatTimeInJakarta(m.jamMasuk) ?? <Dash />}
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {formatTimeInJakarta(m.jamPulang) ?? <Dash />}
-                    </td>
-                    <td className="px-3 py-3 text-slate-600">{m.keterangan}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500">Tampilkan</span>
-              <SelectInput
-                className="w-20"
-                options={[{ value: "10", label: "10" }]}
-                defaultValue="10"
-              />
-              <span className="text-slate-500">data per halaman</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              {[1, 2, 3, 4, 5].map((p) => (
-                <button
-                  key={p}
-                  className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold",
-                    p === 1
-                      ? "bg-blue-600 text-white"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
-                  )}
-                >
-                  {p}
-                </button>
+          {loading ? (
+            <div className="divide-y divide-slate-100">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex w-full items-center gap-3 px-3 py-3">
+                  <div className="h-4 w-12 rounded bg-slate-200 animate-pulse" />
+                  <div className="h-4 w-32 rounded bg-slate-200 animate-pulse" />
+                  <div className="h-4 w-16 rounded bg-slate-200 animate-pulse" />
+                  <div className="h-4 w-16 rounded bg-slate-200 animate-pulse" />
+                </div>
               ))}
-              <span className="px-1 text-slate-400">...</span>
-              <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600">
-                8
-              </button>
-              <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">
-                <ChevronRight className="h-4 w-4" />
-              </button>
             </div>
-          </div>
+          ) : monitoringData.length === 0 ? (
+            <div className="px-5 py-8 text-center text-slate-500">
+              Tidak ada data kehadiran untuk tanggal tersebut
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                    <th className="px-3 py-2.5">No</th>
+                    <th className="px-3 py-2.5">Nama Karyawan</th>
+                    <th className="px-3 py-2.5">NIP</th>
+                    <th className="px-3 py-2.5">Jabatan</th>
+                    <th className="px-3 py-2.5">Status</th>
+                    <th className="px-3 py-2.5">Jam Masuk</th>
+                    <th className="px-3 py-2.5">Jam Pulang</th>
+                    <th className="px-3 py-2.5">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {monitoringData.map((m, i) => (
+                    <tr key={m.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
+                      <td className="px-3 py-3 font-bold text-slate-900">
+                        {m.nama}
+                        {m.dikoreksi && (
+                          <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
+                            Dikoreksi
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">{m.nip}</td>
+                      <td className="px-3 py-3 text-slate-600">{m.jabatan}</td>
+                      <td className="px-3 py-3">
+                        <StatusBadge status={m.status} />
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-700">
+                        {formatTimeInJakarta(m.jamMasuk) ?? <Dash />}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-700">
+                        {formatTimeInJakarta(m.jamPulang) ?? <Dash />}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">{m.keterangan}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardBody>
       </Card>
     </div>
@@ -246,7 +308,7 @@ export function PersetujuanPengajuan() {
       try {
         const params = new URLSearchParams();
         if (jenisFilter !== "all") params.append("jenis", jenisFilter);
-        params.append("status", "pending");
+        // Don't filter by status - show all requests (pending, approved, rejected)
         params.append("page", page.toString());
         params.append("limit", "20");
 
@@ -268,11 +330,10 @@ export function PersetujuanPengajuan() {
     fetchRequests();
   }, [jenisFilter, page]);
 
-  // Calculate stats from actual data
-  const pendingCount = requests.length;
-  const izinPending = requests.filter(r => r.jenis === "izin").length;
-  const sakitPending = requests.filter(r => r.jenis === "sakit").length;
-  const cutiPending = requests.filter(r => r.jenis === "cuti").length;
+  // Calculate stats from actual data (all requests, not just pending)
+  const pendingCount = requests.filter(r => r.status === "pending").length;
+  const approvedCount = requests.filter(r => r.status === "approved").length;
+  const rejectedCount = requests.filter(r => r.status === "rejected").length;
 
   const handleApprove = async () => {
     if (!selectedId) return;
@@ -352,9 +413,9 @@ export function PersetujuanPengajuan() {
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <KpiCard label="Menunggu Persetujuan" value={0} icon={Clock} tone="amber" />
-          <KpiCard label="Izin Pending" value={0} icon={ClipboardCheck} tone="blue" />
-          <KpiCard label="Sakit Pending" value={0} icon={FileText} tone="blue" />
-          <KpiCard label="Cuti Pending" value={0} icon={Briefcase} tone="blue" />
+          <KpiCard label="Dissetujui" value={0} icon={CheckCircle2} tone="green" />
+          <KpiCard label="Ditolak" value={0} icon={XCircle} tone="red" />
+          <KpiCard label="Total Pengajuan" value={0} icon={ClipboardCheck} tone="blue" />
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 animate-pulse">
           <Card className="lg:col-span-2">
@@ -467,9 +528,9 @@ export function PersetujuanPengajuan() {
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard label="Menunggu Persetujuan" value={pendingCount} icon={Clock} tone="amber" />
-        <KpiCard label="Izin Pending" value={izinPending} icon={ClipboardCheck} tone="blue" />
-        <KpiCard label="Sakit Pending" value={sakitPending} icon={FileText} tone="blue" />
-        <KpiCard label="Cuti Pending" value={cutiPending} icon={Briefcase} tone="blue" />
+        <KpiCard label="Dissetujui" value={approvedCount} icon={CheckCircle2} tone="green" />
+        <KpiCard label="Ditolak" value={rejectedCount} icon={XCircle} tone="red" />
+        <KpiCard label="Total Pengajuan" value={total} icon={ClipboardCheck} tone="blue" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -667,6 +728,43 @@ export function KoreksiAbsensi() {
     masukLembur: "",
     pulangLembur: "",
   });
+  const [selectedEmployeeId, setSelectedEmployeeId] = React.useState("");
+  const [selectedEmployeeJabatan, setSelectedEmployeeJabatan] = React.useState("");
+  const [attendanceId, setAttendanceId] = React.useState("");
+  const [tanggalAbsen, setTanggalAbsen] = React.useState(new Date().toISOString().split('T')[0]);
+  const [alasanKoreksi, setAlasanKoreksi] = React.useState("");
+  const [employees, setEmployees] = React.useState<Array<{id: string; name: string; nip: string; jabatan: string}>>([]);
+  const [isLoadingEmployees, setIsLoadingEmployees] = React.useState(true);
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState("");
+
+  // Load employees on component mount
+  React.useEffect(() => {
+    async function loadEmployees() {
+      try {
+        const response = await fetch('/api/admin/employees');
+        if (response.ok) {
+          const data = await response.json();
+          setEmployees(data.data || []);
+        }
+      } catch (error) {
+        console.error('Failed to load employees:', error);
+      } finally {
+        setIsLoadingEmployees(false);
+      }
+    }
+    loadEmployees();
+  }, []);
+
+  // Update jabatan when employee selection changes
+  React.useEffect(() => {
+    const employee = employees.find(e => e.id === selectedEmployeeId);
+    if (employee) {
+      setSelectedEmployeeJabatan(employee.jabatan);
+    } else {
+      setSelectedEmployeeJabatan("");
+    }
+  }, [selectedEmployeeId, employees]);
 
   // Pemetaan jenis koreksi ke field waktu yang harus ditampilkan.
   // - Waktu Masuk muncul pada: koreksi-masuk & koreksi-keduanya
@@ -697,7 +795,7 @@ export function KoreksiAbsensi() {
               Koreksi Berhasil Disimpan!
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Data absensi telah dikoreksi dan tercatat di audit log.
+              Data koreksi absensi telah disimpan ke database.
             </p>
             <button
               onClick={() => setShowSuccess(false)}
@@ -715,8 +813,8 @@ export function KoreksiAbsensi() {
           <div className="text-sm">
             <p className="font-bold text-amber-900">Catatan Koreksi Absensi</p>
             <p className="mt-0.5 text-xs text-amber-800">
-              Koreksi hanya dilakukan oleh Admin. Setiap koreksi tercatat di audit log
-              (nilai lama &rarr; nilai baru). Data asli tidak dihapus.
+              Koreksi hanya dilakukan oleh Admin. Data koreksi disimpan ke database koreksi absensi
+              dan akan mengupdate data kehadiran karyawan saat disetujui.
             </p>
           </div>
         </div>
@@ -725,28 +823,110 @@ export function KoreksiAbsensi() {
           <CardHeader title="Form Koreksi Absensi" icon={PencilLine} iconColor="blue" />
           <CardBody>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                setShowSuccess(true);
+                setErrorMessage("");
+                setIsSubmitting(true);
+
+                // Validate required fields
+                if (!selectedEmployeeId) {
+                  setErrorMessage("Silakan pilih karyawan");
+                  setIsSubmitting(false);
+                  return;
+                }
+                if (!waktuKoreksi.masuk && ["koreksi-masuk", "koreksi-keduanya"].includes(koreksiType)) {
+                  setErrorMessage("Waktu masuk harus diisi");
+                  setIsSubmitting(false);
+                  return;
+                }
+                if (!waktuKoreksi.pulang && ["koreksi-pulang", "koreksi-keduanya"].includes(koreksiType)) {
+                  setErrorMessage("Waktu pulang harus diisi");
+                  setIsSubmitting(false);
+                  return;
+                }
+                if (!waktuKoreksi.masukLembur && ["koreksi-masuk-lembur", "koreksi-lembur-keduanya"].includes(koreksiType)) {
+                  setErrorMessage("Waktu masuk lembur harus diisi");
+                  setIsSubmitting(false);
+                  return;
+                }
+                if (!waktuKoreksi.pulangLembur && ["koreksi-pulang-lembur", "koreksi-lembur-keduanya"].includes(koreksiType)) {
+                  setErrorMessage("Waktu pulang lembur harus diisi");
+                  setIsSubmitting(false);
+                  return;
+                }
+
+                try {
+                  // Collect form data including attendanceId if provided
+                  const attendanceIdValue = attendanceId || undefined;
+
+                  const response = await fetch('/api/attendance-corrections', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                      employeeId: selectedEmployeeId,
+                      tanggal: tanggalAbsen,
+                      attendanceId: attendanceIdValue,
+                      jenisKoreksi: koreksiType,
+                      deskripsi: alasanKoreksi || `Koreksi admin: ${koreksiType}`,
+                      jamMasukBaru: waktuKoreksi.masuk || null,
+                      jamPulangBaru: waktuKoreksi.pulang || null,
+                      jamMasukLemburBaru: waktuKoreksi.masukLembur || null,
+                      jamPulangLemburBaru: waktuKoreksi.pulangLembur || null,
+                    }),
+                  });
+
+                  const result = await response.json();
+
+                  if (!response.ok) {
+                    throw new Error(result.error || 'Gagal menyimpan koreksi');
+                  }
+
+                  setShowSuccess(true);
+                } catch (error) {
+                  setErrorMessage(error instanceof Error ? error.message : 'Terjadi kesalahan');
+                } finally {
+                  setIsSubmitting(false);
+                }
               }}
               className="space-y-5"
             >
+              {errorMessage && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+                  {errorMessage}
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Nama Karyawan" required>
                   <SelectInput
                     placeholder="Pilih karyawan"
-                    options={[
-                      { value: "1", label: "Arif Fatoni - YAM-0001" },
-                      { value: "2", label: "Naila Nasywa - YAM-0002" },
-                      { value: "3", label: "Reza Evriansyah - YAM-0003" },
-                    ]}
+                    value={selectedEmployeeId}
+                    onChange={(value) => setSelectedEmployeeId(value)}
+                    options={isLoadingEmployees
+                      ? [{ value: "", label: "Memuat karyawan..." }]
+                      : employees.map(emp => ({
+                          value: emp.id,
+                          label: `${emp.name} - ${emp.nip}`
+                        }))
+                    }
+                    disabled={isLoadingEmployees}
                   />
                 </Field>
                 <Field label="Posisi / Jabatan">
-                  <TextInput icon={Briefcase} defaultValue="Staf Program" readOnly />
+                  <TextInput icon={Briefcase} value={selectedEmployeeJabatan} readOnly />
+                </Field>
+                <Field label="ID Kehadiran">
+                  <TextInput
+                    icon={FileText}
+                    type="text"
+                    name="attendanceId"
+                    placeholder="Masukkan ID kehadiran (opsional untuk admin)"
+                    value={attendanceId}
+                    onChange={(e) => setAttendanceId(e.target.value)}
+                  />
                 </Field>
                 <Field label="Tanggal Absen" required>
-                  <TextInput icon={CalendarDays} type="date" defaultValue="2026-11-09" />
+                  <TextInput icon={CalendarDays} type="date" value={tanggalAbsen} onChange={(e) => setTanggalAbsen(e.target.value)} />
                 </Field>
                 <Field label="Jenis Koreksi" required>
                   <SelectInput
@@ -828,6 +1008,8 @@ export function KoreksiAbsensi() {
                 <TextArea
                   rows={4}
                   placeholder="Jelaskan alasan koreksi absensi..."
+                  value={alasanKoreksi}
+                  onChange={(e) => setAlasanKoreksi(e.target.value)}
                 />
               </Field>
 

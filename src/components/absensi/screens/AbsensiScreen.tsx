@@ -615,13 +615,13 @@ export function AbsensiScreen({ jenis }: AbsensiScreenProps) {
           { key: "D", label: quiz.opsiD },
         ];
         const chosen = options.find((o) => o.key === quizAnswer)!;
-        const kunciFromResponse = response.data?.quiz?.kunci;
-        const correct = kunciFromResponse ? options.find((o) => o.key === kunciFromResponse) : null;
-        
+        const isCorrect = response.data?.quizSubmission?.isBenar ?? false;
+        const correctOption = isCorrect ? chosen : null;
+
         setQuizResult({
-          correct: !!correct || !kunciFromResponse,
+          correct: isCorrect,
           chosenLabel: chosen.label,
-          correctLabel: correct ? correct.label : "",
+          correctLabel: isCorrect ? chosen.label : "",
           pembahasan: response.data?.quiz?.pembahasan || "",
         });
       }

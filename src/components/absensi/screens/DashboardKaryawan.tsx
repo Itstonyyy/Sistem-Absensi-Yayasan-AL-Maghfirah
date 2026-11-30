@@ -28,7 +28,7 @@ import {
   InfoRow,
 } from "../shared/ui";
 import { Dash } from "../shared/form";
-import { attendanceApi, gpsApi } from "../shared/api";
+import { attendanceApi, gpsApi, leaveRequestApi } from "../shared/api";
 import { formatTimeInJakarta } from "@/lib/utils";
 import type { ScreenId } from "../navigation";
 import type { StatusType } from "../shared/ui";
@@ -122,6 +122,28 @@ export function DashboardKaryawan({
     fetchHistory();
   }, []);
 
+  // Fetch leave requests for "Pengajuan Terakhir" section
+  const [leaveRequests, setLeaveRequests] = React.useState<{
+    data: any[];
+    isLoading: boolean;
+    error: string | null;
+  }>({ data: [], isLoading: true, error: null });
+
+  React.useEffect(() => {
+    const fetchLeaveRequests = async () => {
+      try {
+        const data = await leaveRequestApi.getMyRequests({
+          page: 1,
+          limit: 10,
+        });
+        setLeaveRequests({ data: data.data, isLoading: false, error: null });
+      } catch (error) {
+        setLeaveRequests({ data: [], isLoading: false, error: "Gagal mengambil pengajuan" });
+      }
+    };
+    fetchLeaveRequests();
+  }, []);
+
   const formatDate = (dateString?: string) => {
     if (!dateString) return "";
     try {
@@ -134,6 +156,46 @@ export function DashboardKaryawan({
       });
     } catch {
       return dateString;
+    }
+  };
+
+  // Format period for leave requests - handles date range or single date
+  const formatPeriod = (periode?: string) => {
+    if (!periode) return "";
+    // If periode contains a range (e.g., "2024-01-15 - 2024-01-16")
+    if (periode.includes(" - ")) {
+      const parts = periode.split(" - ");
+      try {
+        const start = new Date(parts[0]);
+        const end = new Date(parts[1]);
+        if (start.toDateString() === end.toDateString()) {
+          return start.toLocaleDateString("id-ID", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          });
+        }
+        return `${start.toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+        })} - ${end.toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "short",
+        })}`;
+      } catch {
+        return periode;
+      }
+    }
+    // Single date
+    try {
+      const date = new Date(periode);
+      return date.toLocaleDateString("id-ID", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+    } catch {
+      return periode;
     }
   };
 
@@ -228,20 +290,37 @@ export function DashboardKaryawan({
             icon={CalendarCheck}
             iconColor="green"
             action={
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                {hasCheckedIn
-                  ? anyCheckedOut
-                    ? "Semua Selesai"
-                    : "Hari Kerja"
-                  : "Hari Kerja"}
-              </span>
+              todayAttendance.isLoading ? (
+                <div className="h-5 w-16 animate-pulse rounded bg-slate-300"></div>
+              ) : (
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                  {hasCheckedIn
+                    ? anyCheckedOut
+                      ? "Semua Selesai"
+                      : "Hari Kerja"
+                    : "Hari Kerja"}
+                </span>
+              )
             }
           />
           <CardBody>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {/* Masuk card */}
-              {hasCheckedIn ? (
-                <div className="relative rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4">
+            {todayAttendance.isLoading ? (
+              <div className="px-5 py-8">
+                <div className="space-y-3">
+                  <div className="h-4 w-full max-w-xs animate-pulse rounded bg-slate-200"></div>
+                  <div className="h-10 w-full animate-pulse rounded bg-slate-200"></div>
+                  <div className="h-4 w-3/4 animate-pulse rounded bg-slate-200"></div>
+                </div>
+              </div>
+            ) : todayAttendance.error ? (
+              <div className="px-5 py-4 text-sm text-slate-500">
+                {todayAttendance.error}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* Masuk card */}
+                {hasCheckedIn ? (
+                  <div className="relative rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4">
                   <div className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white">
                     <CheckCircle2 className="h-4 w-4" />
                   </div>
@@ -322,6 +401,7 @@ export function DashboardKaryawan({
                 </div>
               )}
             </div>
+            )}
 
             {/* Card Lembur - ditampilkan setelah absen pulang lembur */}
             {hasLemburCheckedOut && (
@@ -494,33 +574,48 @@ export function DashboardKaryawan({
             }
           />
           <CardBody className="p-0">
-            <div className="divide-y divide-slate-100">
-              {history.data.slice(0, 4).map((item: any) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50"
-                >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                    {item.status === "izin" ? (
-                      <ClipboardList className="h-4 w-4" />
-                    ) : item.status === "sakit" ? (
-                      <Cross className="h-4 w-4" />
-                    ) : (
-                      <Umbrella className="h-4 w-4" />
-                    )}
+            {leaveRequests.isLoading ? (
+              <div className="px-5 py-4">
+                <div className="animate-pulse rounded-lg bg-slate-200 h-4 w-3/4"></div>
+              </div>
+            ) : leaveRequests.error ? (
+              <div className="px-5 py-4 text-sm text-slate-500">
+                {leaveRequests.error}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {leaveRequests.data.slice(0, 4).map((item: any) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50"
+                  >
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                      {item.jenis === "izin" ? (
+                        <ClipboardList className="h-4 w-4" />
+                      ) : item.jenis === "sakit" ? (
+                        <Cross className="h-4 w-4" />
+                      ) : (
+                        <Umbrella className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold capitalize text-slate-900">
+                        Pengajuan {item.jenis}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        {formatPeriod(item.periode)} &middot; Diajukan: {item.tanggalPengajuan}
+                      </p>
+                    </div>
+                    <StatusBadge status={item.status as any} />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold capitalize text-slate-900">
-                      Pengajuan {item.status}
-                    </p>
-                    <p className="truncate text-xs text-slate-500">
-                      {item.periode} &middot; {item.tanggalPengajuan}
-                    </p>
+                ))}
+                {leaveRequests.data.length === 0 && (
+                  <div className="px-5 py-4 text-center text-slate-500 text-sm">
+                    Tidak ada pengajuan terakhir
                   </div>
-                  <StatusBadge status={item.status} />
-                </div>
-              ))}
-            </div>
+                )}
+              </div>
+            )}
           </CardBody>
         </Card>
 
@@ -540,36 +635,53 @@ export function DashboardKaryawan({
             }
           />
           <CardBody className="p-0">
-            <div className="overflow-hidden">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
-                    <th className="px-4 py-2.5">Tanggal</th>
-                    <th className="px-4 py-2.5">Masuk</th>
-                    <th className="px-4 py-2.5">Pulang</th>
-                    <th className="px-4 py-2.5 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {history.data.slice(0, 5).map((r, i) => (
-                    <tr key={r.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-semibold text-slate-900">
-                        {formatDate(r.tanggal)}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-700">
-                        {formatTimeInJakarta(r.jamMasuk) || <Dash />}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-700">
-                        {formatTimeInJakarta(r.jamPulang) || <Dash />}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <StatusBadge status={r.status} />
-                      </td>
+            {history.isLoading ? (
+              <div className="px-5 py-4">
+                <div className="animate-pulse rounded-lg bg-slate-200 h-4 w-3/4"></div>
+              </div>
+            ) : history.error ? (
+              <div className="px-5 py-4 text-sm text-slate-500">
+                {history.error}
+              </div>
+            ) : (
+              <div className="overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                      <th className="px-4 py-2.5">Tanggal</th>
+                      <th className="px-4 py-2.5">Masuk</th>
+                      <th className="px-4 py-2.5">Pulang</th>
+                      <th className="px-4 py-2.5 text-right">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {history.data.slice(0, 5).map((r, i) => (
+                      <tr key={r.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          {formatDate(r.tanggal)}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-700">
+                          {formatTimeInJakarta(r.jamMasuk) || <Dash />}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-700">
+                          {formatTimeInJakarta(r.jamPulang) || <Dash />}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <StatusBadge status={r.status} />
+                        </td>
+                      </tr>
+                    ))}
+                    {history.data.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-3 text-center text-slate-500">
+                          Tidak ada riwayat kehadiran
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </CardBody>
         </Card>
       </div>

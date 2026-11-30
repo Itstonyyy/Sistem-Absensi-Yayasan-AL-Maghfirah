@@ -42,7 +42,6 @@ import {
 } from "../shared/ui";
 import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
-import { KUIS_LIST, STATISTIK_KUIS } from "../shared/data";
 import { cn } from "@/lib/utils";
 import type { ScreenId } from "../navigation";
 
@@ -877,14 +876,136 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
   );
 }
 
+/* =============== Types =============== */
+
+interface Quiz {
+  id: string;
+  pertanyaan: string;
+  opsiA: string;
+  opsiB: string;
+  opsiC: string;
+  opsiD: string;
+  kunci: "A" | "B" | "C" | "D";
+  status: "aktif" | "tidak_aktif";
+  pembahasan: string;
+  deletedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface QuizListResponse {
+  data: Quiz[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+interface QuizStats {
+  totalQuizzes: number;
+  activeQuizzes: number;
+  inactiveQuizzes: number;
+  totalSubmissions: number;
+  correctAnswers: number;
+  wrongAnswers: number;
+}
+
 /* =============== Manajemen Kuis - List =============== */
 
-export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
-  const [showDelete, setShowDelete] = React.useState<number | null>(null);
+export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId, extras?: { quizId?: string }) => void }) {
+  const [quizzes, setQuizzes] = React.useState<Quiz[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [showDelete, setShowDelete] = React.useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState<'all' | 'aktif' | 'tidak_aktif'>('all');
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [pageSize] = React.useState<number>(10);
+  const [totalSubmissions, setTotalSubmissions] = React.useState<number>(0);
+
+  const fetchQuizzes = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      params.append('page', currentPage.toString());
+      params.append('pageSize', pageSize.toString());
+      if (searchTerm) params.append('search', searchTerm);
+      if (statusFilter !== 'all') params.append('status', statusFilter);
+
+      const response = await fetch(`/api/admin/quizzes?${params}`);
+      if (!response.ok) throw new Error('Gagal mengambil data kuis');
+      const data: QuizListResponse = await response.json();
+      setQuizzes(data.data);
+    } catch (err: any) {
+      setError(err.message || 'Gagal mengambil data kuis');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await fetch('/api/admin/quizzes/stats');
+      if (!response.ok) return;
+      const data = await response.json();
+      setTotalSubmissions(data.data?.totalSubmissions ?? 0);
+    } catch {
+      // Statistik adalah nilai sekunder; abaikan jika gagal.
+    }
+  };
+
+  React.useEffect(() => {
+    fetchQuizzes();
+    fetchStats();
+  }, [currentPage, searchTerm, statusFilter]);
+
+  const handleDelete = async () => {
+    if (!showDelete) return;
+
+    try {
+      const response = await fetch(`/api/admin/quizzes/${showDelete}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) throw new Error('Gagal menghapus kuis');
+
+      fetchQuizzes();
+    } catch (err: any) {
+      setError(err.message || 'Gagal menghapus kuis');
+    } finally {
+      setShowDelete(null);
+    }
+  };
+
+  const totalPages = Math.ceil(quizzes.length / pageSize);
 
   return (
     <div className="space-y-6">
-      {showDelete !== null && (
+      {/* Error Modal */}
+      {error && (
+        <Modal onClose={() => setError(null)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <X className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Terjadi Kesalahan
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {error}
+            </p>
+            <button
+              onClick={() => setError(null)}
+              className="mt-5 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+            >
+              Tutup
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {showDelete && (
         <Modal onClose={() => setShowDelete(null)}>
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
@@ -894,8 +1015,7 @@ export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId) =
               Hapus Pertanyaan?
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Pertanyaan akan dihapus (soft delete). Jawaban historis tetap menampilkan
-              teks soal (snapshot disimpan).
+              Pertanyaan akan dihapus (soft delete). Jawaban historis tetap menampilkan teks soal (snapshot disimpan).
             </p>
             <div className="mt-5 flex gap-2">
               <button
@@ -905,7 +1025,7 @@ export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId) =
                 Batal
               </button>
               <button
-                onClick={() => setShowDelete(null)}
+                onClick={handleDelete}
                 className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
               >
                 Ya, Hapus
@@ -917,10 +1037,10 @@ export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId) =
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Total Soal" value={5} icon={BookOpen} tone="blue" />
-        <KpiCard label="Soal Aktif" value={4} icon={CheckCircle2} tone="green" />
-        <KpiCard label="Soal Nonaktif" value={1} icon={Info} tone="amber" />
-        <KpiCard label="Total Pengerjaan" value={120} icon={TrendingUp} tone="blue" />
+        <KpiCard label="Total Soal" value={quizzes.length} icon={BookOpen} tone="blue" />
+        <KpiCard label="Soal Aktif" value={quizzes.filter(q => q.status === 'aktif').length} icon={CheckCircle2} tone="green" />
+        <KpiCard label="Soal Nonaktif" value={quizzes.filter(q => q.status === 'tidak_aktif').length} icon={Info} tone="amber" />
+        <KpiCard label="Total Pengerjaan" value={totalSubmissions} icon={TrendingUp} tone="blue" />
       </div>
 
       <Card>
@@ -939,59 +1059,118 @@ export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId) =
           }
         />
         <CardBody className="space-y-3">
-          {KUIS_LIST.map((q, i) => (
-            <div
-              key={q.id}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold text-white">
-                      {i + 1}
-                    </span>
-                    <span className="text-xs font-bold text-slate-500">
-                      Kunci: {q.kunci}
-                    </span>
-                  </div>
-                  <p className="text-sm font-bold text-slate-900">{q.pertanyaan}</p>
-                  <div className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
-                    {[
-                      { k: "A", v: q.opsiA },
-                      { k: "B", v: q.opsiB },
-                      { k: "C", v: q.opsiC },
-                      { k: "D", v: q.opsiD },
-                    ].map((o) => (
-                      <div
-                        key={o.k}
-                        className={cn(
-                          "flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs",
-                          o.k === q.kunci
-                            ? "bg-emerald-50 font-bold text-emerald-700"
-                            : "text-slate-600",
-                        )}
-                      >
-                        <span className="flex h-5 w-5 items-center justify-center rounded bg-slate-100 text-[10px] font-bold text-slate-600">
-                          {o.k}
-                        </span>
-                        {o.v}
-                        {o.k === q.kunci && <CheckCircle2 className="h-3.5 w-3.5" />}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <OutlineActionButton
-                    icon={Trash2}
-                    tone="red"
-                    onClick={() => setShowDelete(q.id)}
-                  >
-                    Hapus
-                  </OutlineActionButton>
-                </div>
-              </div>
+          {/* Filter */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                Pencarian
+              </label>
+              <TextInput
+                icon={Search}
+                placeholder="Cari pertanyaan..."
+                value={searchTerm}
+                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              />
             </div>
-          ))}
+            <div className="sm:w-40">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                Status
+              </label>
+              <SelectInput
+                placeholder="Semua Status"
+                value={statusFilter}
+                onChange={(e) => { setStatusFilter(e as 'all' | 'aktif' | 'tidak_aktif'); setCurrentPage(1); }}
+                options={[
+                  { value: "all", label: "Semua" },
+                  { value: "aktif", label: "Aktif" },
+                  { value: "tidak_aktif", label: "Nonaktif" },
+                ]}
+              />
+            </div>
+          </div>
+
+          {/* Loading and Error States */}
+          {loading && (
+            <div className="flex items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+              <span className="ml-2 text-slate-500">Memuat data kuis...</span>
+            </div>
+          )}
+
+          {!loading && !error && (
+            <>
+              {/* Empty State */}
+              {quizzes.length === 0 && (
+                <div className="text-center py-8">
+                  <HelpCircle className="h-12 w-12 mx-auto text-slate-300" />
+                  <p className="mt-2 text-slate-500">Tidak ada data kuis yang ditemukan</p>
+                </div>
+              )}
+
+              {/* Table */}
+              {quizzes.length > 0 && (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                        <th className="px-3 py-2.5">No</th>
+                        <th className="px-3 py-2.5">Pertanyaan</th>
+                        <th className="px-3 py-2.5">Status</th>
+                        <th className="px-3 py-2.5 text-right">Kunci</th>
+                        <th className="px-3 py-2.5">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {quizzes.map((q, i) => (
+                        <tr key={q.id} className="hover:bg-slate-50">
+                          <td className="px-3 py-3 font-medium text-slate-500">
+                            {(currentPage - 1) * pageSize + i + 1}
+                          </td>
+                          <td className="px-3 py-3">
+                            <p className="text-sm font-bold text-slate-900 line-clamp-2">
+                              {q.pertanyaan}
+                            </p>
+                          </td>
+                          <td className="px-3 py-3">
+                            <StatusBadge
+                              status={q.status}
+                            />
+                          </td>
+                          <td className="px-3 py-3 text-center">
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
+                              {q.kunci}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3">
+                            <div className="flex items-center gap-2">
+                              {[
+                                { icon: PencilLine, label: "Edit", onClick: () => onNavigate?.("edit-pertanyaan", { quizId: q.id }) },
+                                { icon: Trash2, label: "Hapus", onClick: () => setShowDelete(q.id), tone: "red" },
+                              ].map((action) => (
+                                <button
+                                  key={action.label}
+                                  onClick={action.onClick}
+                                  className={cn(
+                                    "flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium transition-colors",
+                                    action.tone === "red"
+                                      ? "text-rose-600 hover:bg-rose-50"
+                                      : "text-blue-600 hover:bg-blue-50"
+                                  )}
+                                >
+                                  <action.icon className="h-3.5 w-3.5" />
+                                  {action.label}
+                                </button>
+                              ))}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
         </CardBody>
       </Card>
     </div>
@@ -1000,26 +1179,179 @@ export function ManajemenKuisList({ onNavigate }: { onNavigate?: (s: ScreenId) =
 
 /* =============== Tambah Pertanyaan Kuis =============== */
 
-export function TambahPertanyaanKuis() {
+interface TambahPertanyaanKuisProps {
+  mode?: "create" | "edit";
+  quizId?: string;
+  onNavigate?: (s: ScreenId, extras?: { quizId?: string }) => void;
+}
+
+export function TambahPertanyaanKuis({ mode = "create", quizId, onNavigate }: TambahPertanyaanKuisProps) {
+  const isEdit = mode === "edit";
   const [showSuccess, setShowSuccess] = React.useState(false);
-  const [kunci, setKunci] = React.useState("A");
+  const [showError, setShowError] = React.useState(false);
+  const [error, setError] = React.useState('');
+  const [loading, setLoading] = React.useState(false);
+  const [kunci, setKunci] = React.useState<"A" | "B" | "C" | "D">("A");
+  const [pertanyaan, setPertanyaan] = React.useState('');
+  const [opsiA, setOpsiA] = React.useState('');
+  const [opsiB, setOpsiB] = React.useState('');
+  const [opsiC, setOpsiC] = React.useState('');
+  const [opsiD, setOpsiD] = React.useState('');
+  const [pembahasan, setPembahasan] = React.useState('');
+  const [status, setStatus] = React.useState<"aktif" | "tidak_aktif">("aktif");
+  const [existingQuiz, setExistingQuiz] = React.useState<Quiz | null>(null);
+
+  // Fetch existing quiz data for edit mode
+  React.useEffect(() => {
+    if (isEdit && quizId) {
+      const fetchQuiz = async () => {
+        try {
+          const response = await fetch(`/api/admin/quizzes/${quizId}`);
+          if (!response.ok) throw new Error('Gagal mengambil data kuis');
+          const data = await response.json();
+          const quiz = data.data;
+          setExistingQuiz(quiz);
+          setPertanyaan(quiz.pertanyaan);
+          setOpsiA(quiz.opsiA);
+          setOpsiB(quiz.opsiB);
+          setOpsiC(quiz.opsiC);
+          setOpsiD(quiz.opsiD);
+          setKunci(quiz.kunci);
+          setPembahasan(quiz.pembahasan || '');
+          setStatus(quiz.status);
+        } catch (err: any) {
+          setError(err.message);
+          setShowError(true);
+        }
+      };
+      fetchQuiz();
+    }
+  }, [isEdit, quizId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    try {
+      const formData = {
+        pertanyaan,
+        opsiA,
+        opsiB,
+        opsiC,
+        opsiD,
+        kunci,
+        pembahasan,
+        status,
+      };
+
+      const response = await fetch(
+        isEdit
+          ? `/api/admin/quizzes/${quizId}`
+          : '/api/admin/quizzes',
+        {
+          method: isEdit ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Gagal menyimpan kuis');
+      }
+
+      setShowSuccess(true);
+
+      // Navigate back after success
+      setTimeout(() => {
+        onNavigate?.("manajemen-kuis");
+      }, 1500);
+    } catch (err: any) {
+      setError(err.message || 'Gagal menyimpan kuis');
+      setShowError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBatal = () => {
+    if (isEdit && onNavigate) {
+      onNavigate("manajemen-kuis");
+    }
+  };
+
+  if (isEdit && !quizId) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
+            <PencilLine className="h-8 w-8 text-blue-600" />
+          </div>
+          <h3 className="mt-4 text-lg font-extrabold text-slate-900">
+            Pilih Pertanyaan untuk Diedit
+          </h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Silakan pilih pertanyaan dari daftar terlebih dahulu melalui halaman Lihat Pertanyaan.
+          </p>
+          <button
+            onClick={() => onNavigate?.("manajemen-kuis")}
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+          >
+            Ke Daftar Pertanyaan
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
+      {/* Error Modal */}
+      {showError && (
+        <Modal onClose={() => setShowError(false)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <X className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Terjadi Kesalahan
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {error}
+            </p>
+            <button
+              onClick={() => setShowError(false)}
+              className="mt-5 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+            >
+              Tutup
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {showSuccess && (
-        <Modal onClose={() => setShowSuccess(false)}>
+        <Modal onClose={() => {
+          setShowSuccess(false);
+          onNavigate?.("manajemen-kuis");
+        }}>
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
               <CheckCircle2 className="h-9 w-9 text-emerald-600" />
             </div>
             <h3 className="mt-4 text-xl font-extrabold text-slate-900">
-              Pertanyaan Berhasil Disimpan!
+              {isEdit ? "Kuis Berhasil Diperbarui!" : "Pertanyaan Berhasil Disimpan!"}
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Pertanyaan baru telah ditambahkan ke bank soal kuis.
+              {isEdit
+                ? "Data kuis telah diperbarui."
+                : "Pertanyaan baru telah ditambahkan ke bank soal kuis."}
             </p>
             <button
-              onClick={() => setShowSuccess(false)}
+              onClick={() => {
+                setShowSuccess(false);
+                onNavigate?.("manajemen-kuis");
+              }}
               className="mt-5 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
             >
               Selesai
@@ -1030,34 +1362,51 @@ export function TambahPertanyaanKuis() {
 
       <div className="mx-auto max-w-3xl">
         <Card>
-          <CardHeader title="Tambah Pertanyaan Kuis" icon={BookOpen} iconColor="blue" />
+          <CardHeader title={isEdit ? "Edit Kuis" : "Tambah Pertanyaan Kuis"} icon={BookOpen} iconColor="blue" />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-5"
-            >
+            <form onSubmit={handleSubmit} className="space-y-5">
               <Field label="Pertanyaan" required hint="Maks. 500 karakter">
                 <TextArea
                   rows={3}
                   placeholder="Tulis pertanyaan kuis Sejarah Islam..."
+                  value={pertanyaan}
+                  onChange={(e) => setPertanyaan(e.target.value)}
+                  required
                 />
               </Field>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Opsi A" required>
-                  <TextInput defaultValue="" placeholder="Teks opsi A" required />
+                  <TextInput
+                    value={opsiA}
+                    onChange={(e) => setOpsiA(e.target.value)}
+                    placeholder="Teks opsi A"
+                    required
+                  />
                 </Field>
                 <Field label="Opsi B" required>
-                  <TextInput defaultValue="" placeholder="Teks opsi B" required />
+                  <TextInput
+                    value={opsiB}
+                    onChange={(e) => setOpsiB(e.target.value)}
+                    placeholder="Teks opsi B"
+                    required
+                  />
                 </Field>
                 <Field label="Opsi C" required>
-                  <TextInput defaultValue="" placeholder="Teks opsi C" required />
+                  <TextInput
+                    value={opsiC}
+                    onChange={(e) => setOpsiC(e.target.value)}
+                    placeholder="Teks opsi C"
+                    required
+                  />
                 </Field>
                 <Field label="Opsi D" required>
-                  <TextInput defaultValue="" placeholder="Teks opsi D" required />
+                  <TextInput
+                    value={opsiD}
+                    onChange={(e) => setOpsiD(e.target.value)}
+                    placeholder="Teks opsi D"
+                    required
+                  />
                 </Field>
               </div>
 
@@ -1067,7 +1416,7 @@ export function TambahPertanyaanKuis() {
                     <button
                       key={k}
                       type="button"
-                      onClick={() => setKunci(k)}
+                      onClick={() => setKunci(k as "A" | "B" | "C" | "D")}
                       className={cn(
                         "flex h-11 items-center justify-center rounded-xl border text-sm font-bold transition-colors",
                         kunci === k
@@ -1081,22 +1430,45 @@ export function TambahPertanyaanKuis() {
                 </div>
               </Field>
 
+              <Field label="Status" required>
+                <SelectInput
+                  value={status}
+                  onChange={(e) => setStatus(e as "aktif" | "tidak_aktif")}
+                  options={[
+                    { value: "aktif", label: "Aktif" },
+                    { value: "tidak_aktif", label: "Tidak Aktif" },
+                  ]}
+                  placeholder="Pilih status"
+                />
+              </Field>
+
               <Field label="Pembahasan" required hint="Maks. 1000 karakter">
                 <TextArea
                   rows={4}
                   placeholder="Jelaskan pembahasan jawaban benar..."
+                  value={pembahasan}
+                  onChange={(e) => setPembahasan(e.target.value)}
                 />
               </Field>
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  onClick={handleBatal}
+                  disabled={loading}
+                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                 >
                   Batal
                 </button>
-                <PrimaryButton icon={CheckCircle2} type="submit" className="sm:w-auto">
-                  Simpan Pertanyaan
+                <PrimaryButton
+                  icon={CheckCircle2}
+                  type="submit"
+                  className="sm:w-auto"
+                  disabled={loading}
+                >
+                  {loading
+                    ? (isEdit ? "Menyimpan..." : "Menyimpan...")
+                    : (isEdit ? "Simpan Perubahan" : "Simpan Pertanyaan")}
                 </PrimaryButton>
               </div>
             </form>
@@ -1109,49 +1481,121 @@ export function TambahPertanyaanKuis() {
 
 /* =============== Statistik Hasil Kuis =============== */
 
+interface QuizStats {
+  totalQuizzes: number;
+  activeQuizzes: number;
+  inactiveQuizzes: number;
+  totalSubmissions: number;
+  correctAnswers: number;
+  wrongAnswers: number;
+}
+
+interface QuizSubmission {
+  id: string;
+  nama: string;
+  tanggal: string;
+  soal: string;
+  jawaban: string;
+  isBenar: boolean;
+}
+
 export function StatistikKuis() {
-  const correct = STATISTIK_KUIS.filter((s) => s.benar).length;
-  const total = STATISTIK_KUIS.length;
-  const persen = Math.round((correct / total) * 100);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [stats, setStats] = React.useState<QuizStats | null>(null);
+  const [submissions, setSubmissions] = React.useState<QuizSubmission[]>([]);
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const [pageSize] = React.useState(10);
+
+  React.useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const [statsRes, submissionsRes] = await Promise.all([
+          fetch('/api/admin/quizzes/stats'),
+          fetch('/api/admin/quiz-submissions'),
+        ]);
+
+        if (!statsRes.ok) throw new Error('Gagal mengambil statistik');
+        if (!submissionsRes.ok) throw new Error('Gagal mengambil riwayat pengajuan');
+
+        const statsData = await statsRes.json();
+        const submissionsData = await submissionsRes.json();
+
+        setStats(statsData.data);
+        setSubmissions(submissionsData.data);
+      } catch (err: any) {
+        setError(err.message || 'Gagal memuat data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, [currentPage, pageSize]);
+
+  if (loading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-center">
+        <X className="mx-auto mb-2 h-6 w-6 text-rose-600" />
+        <p className="text-sm text-rose-700">{error}</p>
+      </div>
+    );
+  }
+
+  const statsData = stats!;
+  const totalSubmissions = statsData.totalSubmissions;
+  const correctCount = statsData.correctAnswers;
+  const wrongCount = statsData.wrongAnswers;
+  const persentase = totalSubmissions > 0 ? ((correctCount / totalSubmissions) * 100).toFixed(1) : '0';
 
   return (
     <div className="space-y-6">
       {/* Summary */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Total Pengerjaan" value={120} icon={TrendingUp} tone="blue" />
-        <KpiCard label="Jawaban Benar" value={98} icon={CheckCircle2} tone="green" />
-        <KpiCard label="Jawaban Salah" value={22} icon={X} tone="red" />
-        <KpiCard label="Persentase Benar" value="82%" icon={Percent} tone="green" />
+        <KpiCard label="Total Soal" value={statsData.totalQuizzes} icon={BookOpen} tone="blue" />
+        <KpiCard label="Soal Aktif" value={statsData.activeQuizzes} icon={CheckCircle2} tone="green" />
+        <KpiCard label="Total Pengerjaan" value={statsData.totalSubmissions} icon={TrendingUp} tone="blue" />
+        <KpiCard label="Benar" value={correctCount} icon={CheckCircle2} tone="green" />
       </div>
 
       {/* Chart + insight */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader title="Tingkat Kesalahan per Soal" icon={BarChart3} iconColor="blue" />
+          <CardHeader title="Statistik Kinerja Kuis" icon={BarChart3} iconColor="blue" />
           <CardBody>
             <div className="space-y-3">
-              {KUIS_LIST.slice(0, 5).map((q, i) => {
-                const salah = [12, 8, 5, 3, 2][i] ?? 1;
-                const max = 12;
-                return (
-                  <div key={q.id}>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="truncate font-semibold text-slate-700">
-                        Soal #{i + 1}: {q.pertanyaan.slice(0, 50)}...
-                      </span>
-                      <span className="ml-2 font-bold text-rose-600">
-                        {salah}x salah
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-rose-400 to-rose-500"
-                        style={{ width: `${(salah / max) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="rounded-lg bg-slate-50 p-4">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-slate-700">Persentase Jawaban Benar</span>
+                  <span className="font-bold text-emerald-600">{persentase}%</span>
+                </div>
+                <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500"
+                    style={{ width: `${persentase}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-lg bg-rose-50 p-3">
+                  <div className="text-xs text-rose-600">Jawaban Salah</div>
+                  <div className="mt-1 text-xl font-bold text-rose-700">{wrongCount}</div>
+                </div>
+                <div className="rounded-lg bg-emerald-50 p-3">
+                  <div className="text-xs text-emerald-600">Soal Tidak Aktif</div>
+                  <div className="mt-1 text-xl font-bold text-emerald-700">{statsData.inactiveQuizzes}</div>
+                </div>
+              </div>
             </div>
           </CardBody>
         </Card>
@@ -1162,19 +1606,19 @@ export function StatistikKuis() {
             <div className="rounded-xl bg-emerald-50 p-3">
               <div className="flex items-center gap-2 font-bold text-emerald-800">
                 <Award className="h-4 w-4" />
-                Soal Paling Mudah
+                Tingkat Kesalahan
               </div>
               <p className="mt-1 text-xs text-emerald-700">
-                &ldquo;Al-Quran pertama kali diturunkan di gua?&rdquo; - 95% benar
+                {totalSubmissions > 0 ? ((wrongCount / totalSubmissions) * 100).toFixed(1) : 0}% dari semua pengerjaan
               </p>
             </div>
             <div className="rounded-xl bg-rose-50 p-3">
               <div className="flex items-center gap-2 font-bold text-rose-800">
                 <Info className="h-4 w-4" />
-                Soal Paling Sulit
+                Status Soal
               </div>
               <p className="mt-1 text-xs text-rose-700">
-                &ldquo;Pada tahun berapa Hijriah dimulai?&rdquo; - 38% salah
+                {statsData.activeQuizzes} soal aktif • {statsData.inactiveQuizzes} soal tidak aktif
               </p>
             </div>
           </CardBody>
@@ -1189,8 +1633,7 @@ export function StatistikKuis() {
           iconColor="blue"
           action={
             <span className="text-xs text-slate-500">
-              Menampilkan <b className="text-slate-700">1 - 6</b> dari{" "}
-              <b className="text-slate-700">120 data</b>
+              Menampilkan <b className="text-slate-700">{submissions.length}</b> data
             </span>
           }
         />
@@ -1208,12 +1651,14 @@ export function StatistikKuis() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {STATISTIK_KUIS.map((s, i) => (
+                {submissions.map((s, i) => (
                   <tr key={s.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">{i + 1}</td>
+                    <td className="px-3 py-3 font-medium text-slate-500">
+                      {(currentPage - 1) * pageSize + i + 1}
+                    </td>
                     <td className="px-3 py-3 font-bold text-slate-900">{s.nama}</td>
                     <td className="px-3 py-3 text-slate-600">{s.tanggal}</td>
-                    <td className="px-3 py-3 text-slate-600">{s.soal}</td>
+                    <td className="px-3 py-3 max-w-xs truncate text-slate-600">{s.soal}</td>
                     <td className="px-3 py-3">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
                         {s.jawaban}
@@ -1223,12 +1668,12 @@ export function StatistikKuis() {
                       <span
                         className={cn(
                           "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold",
-                          s.benar
+                          s.isBenar
                             ? "bg-emerald-100 text-emerald-700"
                             : "bg-rose-100 text-rose-700",
                         )}
                       >
-                        {s.benar ? "Benar" : "Salah"}
+                        {s.isBenar ? "Benar" : "Salah"}
                       </span>
                     </td>
                   </tr>
@@ -1241,3 +1686,4 @@ export function StatistikKuis() {
     </div>
   );
 }
+

@@ -555,3 +555,96 @@ export const adminLeaveRequestApi = {
     });
   },
 };
+
+/**
+ * Attendance Correction API helpers (for admin)
+ */
+export const attendanceCorrectionApi = {
+  /** Get all attendance corrections (admin only) with filtering */
+  getAll: async (params?: {
+    status?: 'pending' | 'approved' | 'rejected';
+    jenisKoreksi?: 'koreksi_masuk' | 'koreksi_pulang' | 'koreksi_keduanya' | 'koreksi_masuk_lembur' | 'koreksi_pulang_lembur' | 'koreksi_lembur_keduanya';
+    adminId?: string;
+    page?: number;
+    limit?: number;
+  }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.append('status', params.status);
+    if (params?.jenisKoreksi) searchParams.append('jenisKoreksi', params.jenisKoreksi);
+    if (params?.adminId) searchParams.append('adminId', params.adminId);
+    if (params?.page) searchParams.append('page', params.page.toString());
+    if (params?.limit) searchParams.append('limit', params.limit.toString());
+
+    const url = `/attendance-corrections${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+    return fetchAPI<{
+      data: any[];
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number
+    }>(url);
+  },
+
+  /** Get attendance correction by ID (admin) */
+  getById: async (id: string) => {
+    return fetchAPI<{ data: any }>(`/attendance-corrections/${id}`);
+  },
+
+  /** Approve/reject attendance correction */
+  updateStatus: async (id: string, data: {
+    status: 'approved' | 'rejected';
+    catatanAdmin?: string;
+    alasanPenolakan?: string;
+  }) => {
+    return fetchAPI<{
+      message: string;
+      data: any;
+    }>(`/attendance-corrections/${id}/status`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+};
+
+/**
+ * Reports API helpers (for admin)
+ */
+export const reportApi = {
+  /** Get attendance summary report (rekap) by month */
+  getRekap: async (params: { bulan: number; tahun: number }) => {
+    const searchParams = new URLSearchParams();
+    searchParams.append('bulan', params.bulan.toString());
+    searchParams.append('tahun', params.tahun.toString());
+
+    return fetchAPI<{
+      data: any[];
+      totalKaryawan: number;
+      bulan: number;
+      tahun: number;
+    }>(`/admin/reports/rekap?${searchParams.toString()}`, {
+      method: 'GET',
+    });
+  },
+
+  /** Get detailed attendance report for a specific employee */
+  getDetail: async (params: { employeeId: string; bulan: number; tahun: number }) => {
+    const searchParams = new URLSearchParams();
+    searchParams.append('bulan', params.bulan.toString());
+    searchParams.append('tahun', params.tahun.toString());
+
+    return fetchAPI<{
+      data: any[];
+      totalHari: number;
+      karyawan: { id: string; nama: string; nip: string; jabatan: string };
+      bulan: number;
+      tahun: number;
+    }>(`/admin/reports/detail/${params.employeeId}?${searchParams.toString()}`);
+  },
+
+  /** Get all active employees (for dropdowns) */
+  getEmployees: async () => {
+    return fetchAPI<{
+      data: any[];
+    }>('/admin/reports/detail');
+  },
+};

@@ -1,8 +1,21 @@
 import { db } from '@/lib/db';
+import { CreateQuizInput, UpdateQuizInput } from '@/validations/quiz.validation';
 
-/**
- * Get all active quizzes
- */
+export type Quiz = {
+  id: string;
+  pertanyaan: string;
+  opsiA: string;
+  opsiB: string;
+  opsiC: string;
+  opsiD: string;
+  status: string;
+  deletedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type QuizWithAnswers = Quiz & { kunci: string; pembahasan: string };
+
 export async function getActiveQuizzes() {
   return await db.quizzes.findMany({
     where: {
@@ -15,36 +28,98 @@ export async function getActiveQuizzes() {
   });
 }
 
-/**
- * Get a random active quiz
- */
 export async function getActiveQuiz() {
-  // Get all active quizzes
   const quizzes = await getActiveQuizzes();
-  
+
   if (quizzes.length === 0) {
     return null;
   }
 
-  // Return a random one
   const randomIndex = Math.floor(Math.random() * quizzes.length);
   return quizzes[randomIndex];
 }
 
-/**
- * Get quiz by ID
- */
-export async function getQuizById(id: string) {
+export async function getQuizById(id: string, includeAnswerKey = false) {
+  if (includeAnswerKey) {
+    return await db.quizzes.findUnique({
+      where: { id },
+    });
+  }
+
   return await db.quizzes.findUnique({
-    where: {
-      id,
+    where: { id },
+    select: {
+      id: true,
+      pertanyaan: true,
+      opsiA: true,
+      opsiB: true,
+      opsiC: true,
+      opsiD: true,
+      status: true,
+      deletedAt: true,
+      createdAt: true,
+      updatedAt: true,
     },
   });
 }
 
-/**
- * Get quiz submissions for an employee
- */
+export async function createQuiz(data: CreateQuizInput) {
+  return await db.quizzes.create({
+    data: {
+      ...data,
+      pembahasan: data.pembahasan ?? '',
+    },
+  });
+}
+
+export async function updateQuiz(id: string, data: UpdateQuizInput) {
+  return await db.quizzes.update({
+    where: { id },
+    data,
+  });
+}
+
+export async function softDeleteQuiz(id: string) {
+  return await db.quizzes.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  });
+}
+
+export async function getAllQuizzes(page = 1, pageSize = 10, search = '', status = '') {
+  const skip = (page - 1) * pageSize;
+
+  const where: any = {
+    deletedAt: null,
+  };
+
+  if (search) {
+    where.pertanyaan = { contains: search, mode: 'insensitive' };
+  }
+
+  if (status) {
+    where.status = status;
+  }
+
+  const [data, total] = await Promise.all([
+    db.quizzes.findMany({
+      where,
+      skip,
+      take: pageSize,
+      orderBy: { createdAt: 'desc' },
+    }),
+    db.quizzes.count({ where }),
+  ]);
+
+  return {
+    data,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize),
+  };
+}
+
 export async function getQuizSubmissions(employeeId: string, limit = 10) {
   return await db.quiz_submissions.findMany({
     where: {
@@ -55,7 +130,7 @@ export async function getQuizSubmissions(employeeId: string, limit = 10) {
     },
     take: limit,
     include: {
-      quiz: {
+      quizzes: {
         select: {
           id: true,
           pertanyaan: true,
@@ -70,12 +145,9 @@ export async function getQuizSubmissions(employeeId: string, limit = 10) {
   });
 }
 
-/**
- * Get quiz statistics for an employee
- */
 export async function getQuizStatistics(employeeId: string) {
   const submissions = await getQuizSubmissions(employeeId);
-  
+
   const total = submissions.length;
   const benar = submissions.filter(s => s.isBenar).length;
   const salah = total - benar;
@@ -85,5 +157,95 @@ export async function getQuizStatistics(employeeId: string) {
     benar,
     salah,
     persentase: total > 0 ? ((benar / total) * 100).toFixed(2) : '0',
+  };
+}
+
+export async function getAllQuizStats() {
+  const [totalQuizzes, activeQuizzes, inactiveQuizzes, totalSubmissions, correctAnswers] =
+    await Promise.all([
+      db.quizzes.count({ where: { deletedAt: null } }),
+      db.quizzes.count({ where: { status: 'aktif', deletedAt: null } }),
+      db.quizzes.count({ where: { status: 'tidak_aktif', deletedAt: null } }),
+      db.quiz_submissions.count(),
+      db.quiz_submissions.count({ where: { isBenar: true } }),
+    ]);
+
+  return {
+    totalQuizzes,
+    activeQuizzes,
+    inactiveQuizzes,
+    totalSubmissions,
+    correctAnswers,
+    wrongAnswers: totalSubmissions - correctAnswers,
+  };
+}
+
+export interface QuizSubmissionHistory {
+  id: string;
+  nama: string;
+  tanggal: string;
+  soal: string;
+  jawaban: string;
+  isBenar: boolean;
+}
+
+export async function getAllQuizSubmissionsHistory(
+  page = 1,
+  pageSize = 10,
+  search = ''
+): Promise<{ data: QuizSubmissionHistory[]; total: number; totalPages: number }> {
+  const skip = (page - 1) * pageSize;
+
+  const where: any = {
+    quizzes: {
+      deletedAt: null,
+    },
+  };
+
+  if (search) {
+    where.employees = {
+      name: { contains: search, mode: 'insensitive' },
+    };
+    where.OR = [
+      { quizzes: { pertanyaan: { contains: search, mode: 'insensitive' } } },
+      { soal: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    db.quiz_submissions.findMany({
+      where,
+      skip,
+      take: pageSize,
+      orderBy: { tanggal: 'desc' },
+      include: {
+        quizzes: {
+          select: {
+            pertanyaan: true,
+          },
+        },
+        employees: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    }),
+    db.quiz_submissions.count({ where }),
+  ]);
+
+  const formattedData: QuizSubmissionHistory[] = data.map((s) => ({
+    id: s.id,
+    nama: s.employees.name,
+    tanggal: new Date(s.tanggal).toLocaleDateString('id-ID'),
+    soal: s.quizzes.pertanyaan,
+    jawaban: s.jawaban,
+    isBenar: s.isBenar,
+  }));
+
+  return {
+    data: formattedData,
+    total,
+    totalPages: Math.ceil(total / pageSize),
   };
 }

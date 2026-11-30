@@ -1,0 +1,364 @@
+import type { LaporanRow, DetailLaporanRow } from '@/components/absensi/shared/data';
+
+let pdfMakeInstance: any;
+
+// Lazily load pdfmake only on the client to avoid SSR errors in Next.js.
+// The browser build uses the bundled Roboto fonts as its default, but the font
+// data (virtual file system) is NOT registered automatically — without it,
+// pdfmake tries to read 'Roboto-Medium.ttf' from the file system and throws
+// "file paths are not supported outside of Node". So we import vfs_fonts and
+// attach it via addVirtualFileSystem exactly once.
+async function loadPdfMake() {
+  if (pdfMakeInstance) return pdfMakeInstance;
+
+  const [pdfMakeModule, vfsFontsModule] = await Promise.all([
+    import('pdfmake'),
+    import('pdfmake/build/vfs_fonts'),
+  ]);
+
+  const pdfMake: any = pdfMakeModule.default;
+  const vfsFonts: any = (vfsFontsModule as any).default ?? vfsFontsModule;
+
+  if (pdfMake && typeof pdfMake.addVirtualFileSystem === 'function' && vfsFonts) {
+    pdfMake.addVirtualFileSystem(vfsFonts);
+  }
+
+  pdfMakeInstance = pdfMake;
+  return pdfMake;
+}
+
+/**
+ * Format status cell for PDF detail report.
+ * Maps status slug to human-readable Indonesian label, and only appends
+ * keterangan when it adds information beyond the base status (e.g. holiday name).
+ */
+function formatStatusCell(status: string, keterangan: string): string {
+  const statusMap: Record<string, string> = {
+    hadir: 'Hadir',
+    terlambat: 'Terlambat',
+    izin: 'Izin',
+    sakit: 'Sakit',
+    cuti: 'Cuti',
+    'tidak-hadir': 'Tidak Hadir',
+    libur: 'Libur',
+  };
+
+  const baseLabel = statusMap[status] || status;
+
+  // If keterangan is present and is NOT just a repeat of the base label,
+  // append it in parentheses to add useful info (e.g. "Libur (Nama Hari Libur)")
+  // but if keterangan merely repeats the base label, omit it.
+  if (!keterangan) {
+    return baseLabel;
+  }
+
+  // Check if keterangan is just the base label in different casing
+  const keteranganNormalized = keterangan.trim();
+  const baseNormalized = baseLabel.trim().toLowerCase();
+
+  // If keterangan is the same as the base label (case-insensitive), don't duplicate
+  if (keteranganNormalized.toLowerCase() === baseNormalized) {
+    return baseLabel;
+  }
+
+  // Otherwise append keterangan as useful additional info
+  return `${baseLabel} (${keterangan})`;
+}
+
+/**
+ * Generate PDF for Laporan Rekap Kehadiran Bulanan
+ */
+export async function generateLaporanRekapPdf(
+  data: LaporanRow[],
+  options: {
+    bulan: number;
+    tahun: number;
+    totalKaryawan: number;
+  }
+): Promise<void> {
+  const pdfMake = await loadPdfMake();
+  const bulanNama = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  const docDefinition: any = {
+    pageSize: 'a4',
+    pageMargins: [40, 60, 40, 60],
+    content: [
+      // Header
+      {
+        text: 'LAPORAN REKAP KEHADIRAN BULANAN',
+        style: 'header',
+        alignment: 'center',
+        margin: [0, 0, 0, 10]
+      },
+      {
+        text: 'Yayasan Al-Maghfirah',
+        style: 'companyName',
+        alignment: 'center',
+        margin: [0, 0, 0, 20]
+      },
+      {
+        text: `Periode: ${bulanNama[options.bulan - 1]} ${options.tahun}`,
+        style: 'period',
+        alignment: 'center',
+        margin: [0, 0, 0, 20]
+      },
+      {
+        text: `Total Karyawan: ${options.totalKaryawan}`,
+        style: 'subheader',
+        alignment: 'right',
+        margin: [0, 0, 0, 10]
+      },
+      // Table
+      {
+        table: {
+          headerRows: 1,
+          widths: ['4%', '18%', '11%', '13%', '7%', '8%', '8%', '6%', '6%', '6%', '13%'],
+          body: [
+            // Header row
+            [
+              { text: 'No', style: 'tableHeader' },
+              { text: 'Nama', style: 'tableHeader' },
+              { text: 'NIP', style: 'tableHeader' },
+              { text: 'Jabatan', style: 'tableHeader' },
+              { text: 'Hadir', style: 'tableHeader' },
+              { text: 'Tlmbt', style: 'tableHeader' },
+              { text: 'T.Hdr', style: 'tableHeader' },
+              { text: 'Izin', style: 'tableHeader' },
+              { text: 'Sakit', style: 'tableHeader' },
+              { text: 'Cuti', style: 'tableHeader' },
+              { text: 'Lembur', style: 'tableHeader' }
+            ],
+            // Data rows
+            ...data.map((row, index) => [
+              { text: (index + 1).toString(), alignment: 'center' },
+              { text: row.nama },
+              { text: row.nip },
+              { text: row.jabatan },
+              { text: row.hadir.toString(), alignment: 'center', bold: true, color: '#065f46' },
+              { text: row.terlambat.toString(), alignment: 'center', bold: true, color: '#92400e' },
+              { text: row.tidakHadir.toString(), alignment: 'center', bold: true, color: '#991b1b' },
+              { text: row.izin.toString(), alignment: 'center' },
+              { text: row.sakit.toString(), alignment: 'center' },
+              { text: row.cuti.toString(), alignment: 'center' },
+              { text: row.lembur.toString(), alignment: 'center', color: '#0284c4' },
+            ]),
+          ]
+        },
+        layout: {
+          hLineWidth: (i: number, node: any) => (i === 0 || i === node.table.body.length) ? 1 : 0.5,
+          vLineWidth: (i: number, node: any) => (i === 0 || i === node.table.widths.length) ? 1 : 0.5,
+          hLineColor: (i: number) => (i === 0 || i === 1) ? '#1e3a8a' : '#cbd5e1',
+          vLineColor: (i: number) => '#cbd5e1',
+          paddingLeft: (i: number) => 4,
+          paddingRight: (i: number) => 4,
+          paddingTop: (i: number) => 5,
+          paddingBottom: (i: number) => 5,
+        }
+      },
+      // Footer
+      {
+        text: `Dicetak pada: ${new Date().toLocaleDateString('id-ID')} - ${new Date().toLocaleTimeString('id-ID')} WIB`,
+        fontSize: 8,
+        color: '#94a3b8',
+        alignment: 'center',
+        margin: [0, 20]
+      }
+    ],
+    styles: {
+      header: {
+        fontSize: 16,
+        bold: true,
+        color: '#1e3a8a',
+        margin: [0, 0, 0, 2]
+      },
+      companyName: {
+        fontSize: 11,
+        bold: true,
+        color: '#64748b'
+      },
+      period: {
+        fontSize: 10,
+        color: '#475569',
+        margin: [0, 0, 0, 5]
+      },
+      subheader: {
+        fontSize: 9,
+        color: '#64748b'
+      },
+      tableHeader: {
+        fontSize: 8,
+        bold: true,
+        color: '#ffffff',
+        fillColor: '#1e40af',
+        alignment: 'center'
+      }
+    },
+    defaultStyle: {
+      fontSize: 8
+    }
+  };
+
+  // Open PDF in new tab
+  const pdfDoc = pdfMake.createPdf(docDefinition);
+  pdfDoc.open();
+}
+
+/**
+ * Generate PDF for Detail Laporan Perkaryawan
+ */
+export async function generateDetailLaporanPdf(
+  data: DetailLaporanRow[],
+  options: {
+    employeeId: string;
+    nama: string;
+    nip: string;
+    jabatan: string;
+    bulan: number;
+    tahun: number;
+    totalHari: number;
+  }
+): Promise<void> {
+  const pdfMake = await loadPdfMake();
+  const bulanNama = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  const docDefinition: any = {
+    pageSize: 'a4',
+    pageMargins: [40, 60, 40, 60],
+    content: [
+      // Header
+      {
+        text: 'DETAIL LAPORAN PERKARYAWAN',
+        style: 'header',
+        alignment: 'center',
+        margin: [0, 0, 0, 10]
+      },
+      {
+        text: 'Yayasan Al-Maghfirah',
+        style: 'companyName',
+        alignment: 'center',
+        margin: [0, 0, 0, 20]
+      },
+      {
+        text: `Periode: ${bulanNama[options.bulan - 1]} ${options.tahun}`,
+        style: 'period',
+        alignment: 'center',
+        margin: [0, 0, 0, 10]
+      },
+      // Employee info
+      {
+        table: {
+          widths: ['20%', '80%'],
+          body: [
+            [
+              { text: 'Nama:', bold: true },
+              { text: options.nama }
+            ],
+            [
+              { text: 'NIP:', bold: true },
+              { text: options.nip }
+            ],
+            [
+              { text: 'Jabatan:', bold: true },
+              { text: options.jabatan }
+            ],
+            [
+              { text: 'Total Hari:', bold: true },
+              { text: `${options.totalHari} hari` }
+            ]
+          ]
+        },
+        margin: [0, 0, 0, 20]
+      },
+      // Table
+      {
+        table: {
+          headerRows: 1,
+          widths: ['4%', '15%', '10%', '10%', '10%', '10%', '10%', '31%'],
+          body: [
+            // Header row
+            [
+              { text: 'No', style: 'tableHeader' },
+              { text: 'Tanggal', style: 'tableHeader' },
+              { text: 'Hari', style: 'tableHeader' },
+              { text: 'Masuk', style: 'tableHeader' },
+              { text: 'Pulang', style: 'tableHeader' },
+              { text: 'M.Lbr', style: 'tableHeader' },
+              { text: 'P.Lbr', style: 'tableHeader' },
+              { text: 'Status / Keterangan', style: 'tableHeader' }
+            ],
+            // Data rows
+            ...data.map((row, index) => [
+              { text: (index + 1).toString(), alignment: 'center' },
+              { text: row.tanggal },
+              { text: row.hari },
+              { text: row.jamMasuk || '-', alignment: 'center' },
+              { text: row.jamPulang || '-', alignment: 'center' },
+              { text: row.jamMasukLembur || '-', alignment: 'center' },
+              { text: row.jamPulangLembur || '-', alignment: 'center' },
+              { text: formatStatusCell(row.status, row.keterangan), style: 'tdStatus' }
+            ]),
+          ]
+        },
+        layout: {
+          hLineWidth: (i: number, node: any) => (i === 0 || i === node.table.body.length) ? 1 : 0.5,
+          vLineWidth: (i: number, node: any) => (i === 0 || i === node.table.widths.length) ? 1 : 0.5,
+          hLineColor: (i: number) => (i === 0 || i === 1) ? '#1e3a8a' : '#cbd5e1',
+          vLineColor: (i: number) => '#cbd5e1',
+          paddingLeft: (i: number) => 3,
+          paddingRight: (i: number) => 3,
+          paddingTop: (i: number) => 4,
+          paddingBottom: (i: number) => 4,
+        }
+      },
+      // Footer
+      {
+        text: `Dicetak pada: ${new Date().toLocaleDateString('id-ID')} - ${new Date().toLocaleTimeString('id-ID')} WIB`,
+        fontSize: 8,
+        color: '#94a3b8',
+        alignment: 'center',
+        margin: [0, 20]
+      }
+    ],
+    styles: {
+      header: {
+        fontSize: 16,
+        bold: true,
+        color: '#1e3a8a',
+        margin: [0, 0, 0, 2]
+      },
+      companyName: {
+        fontSize: 11,
+        bold: true,
+        color: '#64748b'
+      },
+      period: {
+        fontSize: 10,
+        color: '#475569',
+        margin: [0, 0, 0, 5]
+      },
+      tableHeader: {
+        fontSize: 8,
+        bold: true,
+        color: '#ffffff',
+        fillColor: '#1e40af',
+        alignment: 'center'
+      },
+      tdStatus: {
+        fontSize: 7
+      }
+    },
+    defaultStyle: {
+      fontSize: 8
+    }
+  };
+
+  // Open PDF in new tab
+  const pdfDoc = pdfMake.createPdf(docDefinition);
+  pdfDoc.open();
+}

@@ -181,6 +181,51 @@ export async function getCurrentUserProfile(userId: string) {
 }
 
 /**
+ * Update current user profile
+ */
+export async function updateCurrentUserProfile(userId: string, input: {
+  name?: string;
+  email?: string;
+  telepon?: string | null;
+  tempatLahir?: string | null;
+  tanggalLahir?: string | null;
+  alamat?: string | null;
+}) {
+  const updateData: Record<string, unknown> = {};
+  if (input.name !== undefined) updateData.name = input.name;
+  if (input.email !== undefined) updateData.email = input.email;
+  if (input.telepon !== undefined) updateData.telepon = input.telepon || null;
+  if (input.tempatLahir !== undefined) updateData.tempatLahir = input.tempatLahir || null;
+  if (input.tanggalLahir !== undefined) {
+    updateData.tanggalLahir = input.tanggalLahir ? new Date(input.tanggalLahir) : null;
+  }
+  if (input.alamat !== undefined) updateData.alamat = input.alamat || null;
+
+  const employee = await db.employees.update({
+    where: { id: userId },
+    data: updateData,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      nip: true,
+      jabatan: true,
+      telepon: true,
+      jenisKelamin: true,
+      tempatLahir: true,
+      tanggalLahir: true,
+      agama: true,
+      alamat: true,
+      avatarColor: true,
+      isActive: true,
+    },
+  });
+
+  return employee;
+}
+
+/**
  * Record a failed login attempt
  */
 function recordFailedAttempt(identifier: string) {
@@ -197,4 +242,11 @@ function recordFailedAttempt(identifier: string) {
  */
 export function clearLoginAttempts(identifier: string) {
   loginAttempts.delete(identifier);
+}
+
+/**
+ * Get current user (alias for getUserById for consistency)
+ */
+export async function getCurrentUser(id: string) {
+  return await getUserById(id);
 }

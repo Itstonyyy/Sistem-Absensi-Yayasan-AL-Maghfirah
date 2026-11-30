@@ -124,6 +124,7 @@ interface LeaveRequest {
   durasiHari: number;
   alasan: string;
   lampiranUrl?: string;
+  izinKeperluan?: string;
   status: 'pending' | 'approved' | 'rejected';
   catatanAdmin?: string;
   approvedAt?: string;
@@ -612,7 +613,7 @@ export function RiwayatPengajuan() {
   const formatPeriod = (request: LeaveRequestListItem): string => {
     const tanggalMulai = new Date(request.tanggalMulai);
     const tanggalSelesai = new Date(request.tanggalSelesai);
-    const format = (d: Date) => `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const format = (d: Date) => d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
     const isMultiDay = tanggalMulai.getTime() !== tanggalSelesai.getTime();
     return isMultiDay ? `${format(tanggalMulai)} - ${format(tanggalSelesai)}` : format(tanggalMulai);
   };

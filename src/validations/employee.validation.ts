@@ -105,6 +105,14 @@ export interface Employee {
   updatedAt: Date;
 }
 
+// Minimal employee type for attendance corrections (no password, less fields)
+export interface EmployeeMinimal {
+  id: string;
+  name: string;
+  nip: string;
+  jabatan: string;
+}
+
 export interface EmployeeListResponse {
   data: Employee[];
   total: number;

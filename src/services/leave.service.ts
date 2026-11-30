@@ -348,6 +348,7 @@ export async function createLeaveRequest(
       durasiHari: durasiHari,
       alasan: input.alasan,
       lampiranUrl: input.lampiranUrl || null,
+      izinKeperluan: input.izinKeperluan || null,
     },
     include: {
       employee: {
@@ -402,7 +403,21 @@ export async function updateLeaveRequestStatus(
   const leaveRequest = await db.leave_requests.findUnique({
     where: { id, deletedAt: null },
     include: {
-      employee: true,
+      employee: {
+        select: {
+          id: true,
+          name: true,
+          nip: true,
+          jabatan: true,
+          sisaCuti: true,
+        },
+      },
+      approvedBy: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
     },
   });
 
@@ -429,7 +444,7 @@ export async function updateLeaveRequestStatus(
   }
 
   // Store old values for audit log
-  const sisaCutiSebelum = leaveRequest.employee.sisaCuti;
+  const sisaCutiSebelum = leaveRequest.employee?.sisaCuti ?? MAX_LEAVE_DAYS_PER_YEAR;
   let sisaCutiSetelah = sisaCutiSebelum;
 
   // Deduct leave balance for cuti when approved
@@ -497,10 +512,10 @@ export async function updateLeaveRequestStatus(
     notes: input.catatanAdmin || undefined,
     metadata: {
       karyawan: {
-        id: updatedRequest.employee.id,
-        nama: updatedRequest.employee.name,
-        nip: updatedRequest.employee.nip,
-        jabatan: updatedRequest.employee.jabatan,
+        id: updatedRequest.employee?.id,
+        nama: updatedRequest.employee?.name,
+        nip: updatedRequest.employee?.nip,
+        jabatan: updatedRequest.employee?.jabatan,
       },
       jenis: updatedRequest.jenis,
       tanggalMulai: updatedRequest.tanggalMulai,
@@ -584,5 +599,42 @@ export async function getEmployeeLeaveBalance(year: number, employeeId: string):
     sisaCuti: MAX_LEAVE_DAYS_PER_YEAR - terpakaiCuti,
     terpakaiCuti,
     totalCuti: MAX_LEAVE_DAYS_PER_YEAR,
+  };
+}
+
+/**
+ * Get statistics for leave requests grouped by jenis and status
+ * Used for dashboard KPI cards
+ */
+export async function getLeaveStats() {
+  const [pendingCount, totalPendingCount, approvedCount, rejectedCount, totalCount] = await Promise.all([
+    db.leave_requests.count({ where: { status: 'pending' } }),
+    db.leave_requests.count({ where: { status: 'pending', deletedAt: null } }),
+    db.leave_requests.count({ where: { status: 'approved', deletedAt: null } }),
+    db.leave_requests.count({ where: { status: 'rejected', deletedAt: null } }),
+    db.leave_requests.count({ where: { deletedAt: null } }),
+  ]);
+
+  // Count pending requests by jenis (izin, sakit, cuti)
+  const pendingByJenis = await db.leave_requests.groupBy({
+    by: ['jenis'],
+    where: { status: 'pending', deletedAt: null },
+    _count: true,
+  });
+
+  const izinCount = pendingByJenis.find(b => b.jenis === 'izin')?._count || 0;
+  const sakitCount = pendingByJenis.find(b => b.jenis === 'sakit')?._count || 0;
+  const cutiCount = pendingByJenis.find(b => b.jenis === 'cuti')?._count || 0;
+
+  return {
+    total: totalCount,
+    pending: pendingCount,
+    approved: approvedCount,
+    rejected: rejectedCount,
+    byJenis: {
+      izin: izinCount,
+      sakit: sakitCount,
+      cuti: cutiCount,
+    },
   };
 }

@@ -6,6 +6,7 @@ import {
   UpdateEmployeeInput,
   EmployeeSearchParams,
   Employee,
+  EmployeeMinimal,
 } from '@/validations/employee.validation';
 
 /**

@@ -199,7 +199,9 @@ export type StatusType =
   | "libur"
   | "pending"
   | "approved"
-  | "rejected";
+  | "rejected"
+  | "aktif"
+  | "tidak_aktif";
 
 export function StatusBadge({ status }: { status: StatusType }) {
   const map: Record<
@@ -220,6 +222,8 @@ export function StatusBadge({ status }: { status: StatusType }) {
     pending: { label: "Menunggu", cls: "bg-blue-100 text-blue-700" },
     approved: { label: "Disetujui", cls: "bg-emerald-100 text-emerald-700" },
     rejected: { label: "Ditolak", cls: "bg-rose-100 text-rose-700" },
+    aktif: { label: "Aktif", cls: "bg-emerald-100 text-emerald-700" },
+    tidak_aktif: { label: "Nonaktif", cls: "bg-slate-100 text-slate-600" },
   };
   const m = map[status];
   return (

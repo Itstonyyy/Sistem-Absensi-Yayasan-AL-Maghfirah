@@ -83,6 +83,7 @@ export default function AbsensiPage() {
   const [editingEmployeeId, setEditingEmployeeId] = React.useState<string | null>(null);
   const [editingScheduleId, setEditingScheduleId] = React.useState<string | null>(null);
   const [editingHolidayId, setEditingHolidayId] = React.useState<string | null>(null);
+  const [editingQuizId, setEditingQuizId] = React.useState<string | null>(null);
 
   // Check session on mount
   React.useEffect(() => {
@@ -134,6 +135,9 @@ export default function AbsensiPage() {
     if (extras?.holidayId && s === "edit-hari-libur") {
       setEditingHolidayId(extras.holidayId);
     }
+    if (extras?.quizId && s === "edit-pertanyaan") {
+      setEditingQuizId(extras.quizId);
+    }
 
     setActiveScreen(s);
     // Scroll main content to top
@@ -170,6 +174,7 @@ export default function AbsensiPage() {
       editingEmployeeId={editingEmployeeId}
       editingScheduleId={editingScheduleId}
       editingHolidayId={editingHolidayId}
+      editingQuizId={editingQuizId}
     >
       <ScreenRenderer
         role={role}
@@ -178,6 +183,7 @@ export default function AbsensiPage() {
         editingEmployeeId={editingEmployeeId}
         editingScheduleId={editingScheduleId}
         editingHolidayId={editingHolidayId}
+        editingQuizId={editingQuizId}
       />
     </AppShell>
   );
@@ -190,13 +196,15 @@ function ScreenRenderer({
   editingEmployeeId,
   editingScheduleId,
   editingHolidayId,
+  editingQuizId,
 }: {
   role: Role;
   activeScreen: ScreenId;
-  onNavigate: (s: ScreenId, extras?: { employeeId?: string; holidayId?: string; scheduleId?: string; locationId?: string }) => void;
+  onNavigate: (s: ScreenId, extras?: { employeeId?: string; holidayId?: string; scheduleId?: string; locationId?: string; quizId?: string }) => void;
   editingEmployeeId: string | null;
   editingScheduleId: string | null;
   editingHolidayId: string | null;
+  editingQuizId: string | null;
 }) {
   // Perlindungan tambahan: halaman yang tidak sesuai role tidak pernah dirender.
   if (!canAccessScreen(role, activeScreen)) {
@@ -253,6 +261,8 @@ function ScreenRenderer({
       return <ManajemenKuisList onNavigate={onNavigate} />;
     case "tambah-pertanyaan":
       return <TambahPertanyaanKuis />;
+    case "edit-pertanyaan":
+      return <TambahPertanyaanKuis mode="edit" quizId={editingQuizId || undefined} />;
     case "statistik-kuis":
       return <StatistikKuis />;
     case "manajemen-hari-libur":

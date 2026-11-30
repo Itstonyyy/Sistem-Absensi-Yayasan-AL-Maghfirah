@@ -6,6 +6,9 @@ export const LEAVE_JENIS_OPTIONS = ['izin', 'sakit', 'cuti'] as const;
 // Valid status pengajuan
 export const LEAVE_STATUS_OPTIONS = ['pending', 'approved', 'rejected'] as const;
 
+// Valid jenis izin keperluan
+export const IZIN_KEPERLUAN_OPTIONS = ['keluarga', 'pribadi', 'mendesak', 'lainnya'] as const;
+
 // Schema untuk membuat leave request (dari karyawan)
 export const createLeaveRequestSchema = z.object({
   jenis: z.enum(LEAVE_JENIS_OPTIONS),
@@ -19,6 +22,7 @@ export const createLeaveRequestSchema = z.object({
     .min(1, 'Alasan tidak boleh kosong')
     .max(500, 'Alasan terlalu panjang (maksimal 500 karakter)'),
   lampiranUrl: z.string().url('URL lampiran tidak valid').optional(),
+  izinKeperluan: z.enum(IZIN_KEPERLUAN_OPTIONS).optional(),
 }).refine(
   (data) => data.tanggalMulai instanceof Date && data.tanggalSelesai instanceof Date && data.tanggalMulai <= data.tanggalSelesai,
   { message: 'Tanggal mulai tidak boleh lebih dari tanggal selesai' }
@@ -77,6 +81,7 @@ export interface LeaveRequest {
   durasiHari: number;
   alasan: string;
   lampiranUrl?: string | null;
+  izinKeperluan?: string | null; // keluarga, pribadi, mendesak, lainnya
   status: string; // "pending" | "approved" | "rejected"
   catatanAdmin?: string | null;
   alasanPenolakan?: string | null; // Alasan khusus penolakan
@@ -89,27 +94,29 @@ export interface LeaveRequest {
 export interface LeaveRequestListItem {
   id: string;
   employeeId: string;
-  employee?: {
+  employee: {
     id: string;
     name: string;
     nip: string;
     jabatan: string;
-  };
+    sisaCuti: number;
+  } | null;
+  approvedBy: {
+    id: string;
+    name: string;
+  } | null;
   jenis: string; // "izin" | "sakit" | "cuti"
   tanggalMulai: Date;
   tanggalSelesai: Date;
   durasiHari: number;
   alasan: string;
   lampiranUrl?: string | null;
+  izinKeperluan?: string | null; // keluarga, pribadi, mendesak, lainnya
   status: string; // "pending" | "approved" | "rejected"
   catatanAdmin?: string | null;
   alasanPenolakan?: string | null; // Alasan khusus penolakan
   approvedAt?: Date | null;
   approvedById?: string | null;
-  approvedBy?: {
-    id: string;
-    name: string;
-  } | null;
   createdAt: Date;
   updatedAt: Date;
 }

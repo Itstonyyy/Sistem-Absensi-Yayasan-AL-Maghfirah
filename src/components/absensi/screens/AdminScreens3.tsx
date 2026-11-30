@@ -43,8 +43,9 @@ import {
 } from "../shared/ui";
 import { Field, TextInput, TextArea, SelectInput } from "../shared/form";
 import { Modal } from "./AbsensiScreen";
-import { LAPORAN_LIST, DETAIL_LAPORAN_LIST } from "../shared/data";
-import { holidayApi, scheduleApi, employeeApi, gpsApi } from "../shared/api";
+import type { LaporanRow, DetailLaporanRow } from "../shared/data";
+import { holidayApi, scheduleApi, employeeApi, gpsApi, reportApi } from "../shared/api";
+import { generateLaporanRekapPdf, generateDetailLaporanPdf } from "@/services/pdf-generator.service";
 import { LeafletMap } from "../shared/LeafletMap";
 import type { ScreenId } from "../navigation";
 import { cn, formatTimeInJakarta } from "@/lib/utils";
@@ -525,6 +526,63 @@ export function LaporanRekap({
 }: {
   onNavigate?: (s: ScreenId) => void;
 }) {
+  const [data, setData] = React.useState<LaporanRow[]>([]);
+  const [selectedBulan, setSelectedBulan] = React.useState<string>("11");
+  const [selectedTahun, setSelectedTahun] = React.useState<string>(
+    new Date().getFullYear().toString(),
+  );
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [totalKaryawan, setTotalKaryawan] = React.useState(0);
+
+  const fetchData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await reportApi.getRekap({
+        bulan: parseInt(selectedBulan),
+        tahun: parseInt(selectedTahun),
+      });
+      setData(result.data);
+      setTotalKaryawan(result.totalKaryawan);
+    } catch (err: any) {
+      setError(err.message || "Gagal memuat laporan rekap");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleExportPdf = async () => {
+    if (data.length === 0) return;
+    generateLaporanRekapPdf(data, {
+      bulan: parseInt(selectedBulan),
+      tahun: parseInt(selectedTahun),
+      totalKaryawan,
+    });
+  };
+
+  const getBulanNama = (b: string) => {
+    const names = [
+      "Januari",
+      "Februari",
+      "Maret",
+      "April",
+      "Mei",
+      "Juni",
+      "Juli",
+      "Agustus",
+      "September",
+      "Oktober",
+      "November",
+      "Desember",
+    ];
+    return names[parseInt(b) - 1];
+  };
+
   return (
     <div className="space-y-6">
       {/* Report type selector - same as Detail Laporan page */}
@@ -578,7 +636,8 @@ export function LaporanRekap({
                     Bulan
                   </label>
                   <SelectInput
-                    defaultValue="11"
+                    value={selectedBulan}
+                    onChange={(v) => setSelectedBulan(v)}
                     options={[
                       { value: "1", label: "Januari" },
                       { value: "2", label: "Februari" },
@@ -600,18 +659,32 @@ export function LaporanRekap({
                     Tahun
                   </label>
                   <SelectInput
-                    defaultValue="2026"
+                    value={selectedTahun}
+                    onChange={(v) => setSelectedTahun(v)}
                     options={[
                       { value: "2026", label: "2026" },
                       { value: "2025", label: "2025" },
+                      { value: "2024", label: "2024" },
                     ]}
                   />
                 </div>
-                <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700">
-                  <Search className="h-4 w-4" />
+                <button
+                  onClick={fetchData}
+                  disabled={loading}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Search className="h-4 w-4" />
+                  )}
                   Tampilkan
                 </button>
-                <button className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50">
+                <button
+                  onClick={handleExportPdf}
+                  disabled={loading || data.length === 0}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                >
                   <Download className="h-4 w-4" />
                   Ekspor PDF
                 </button>
@@ -620,6 +693,12 @@ export function LaporanRekap({
           </div>
         </CardBody>
       </Card>
+
+      {error && (
+        <div className="rounded-xl bg-rose-50 p-4 text-sm font-bold text-rose-600 border border-rose-100">
+          {error}
+        </div>
+      )}
 
       {/* Report header */}
       <Card>
@@ -634,7 +713,9 @@ export function LaporanRekap({
             <p className="text-sm font-semibold text-slate-600">
               Laporan Rekap Kehadiran Karyawan
             </p>
-            <p className="text-xs text-slate-500">Periode: November 2026</p>
+            <p className="text-xs text-slate-500">
+              Periode: {getBulanNama(selectedBulan)} {selectedTahun}
+            </p>
           </div>
         </CardBody>
       </Card>
@@ -647,7 +728,7 @@ export function LaporanRekap({
           iconColor="blue"
           action={
             <span className="text-xs text-slate-500">
-              Total: <b className="text-slate-700">72 karyawan</b>
+              Total: <b className="text-slate-700">{totalKaryawan} karyawan</b>
             </span>
           }
         />
@@ -670,45 +751,58 @@ export function LaporanRekap({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {LAPORAN_LIST.map((l, i) => (
-                  <tr key={l.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-3 font-medium text-slate-500">
-                      {i + 1}
-                    </td>
-                    <td className="px-3 py-3 font-bold text-slate-900">
-                      {l.nama}
-                    </td>
-                    <td className="px-3 py-3 text-slate-600">{l.nip}</td>
-                    <td className="px-3 py-3 text-slate-600">{l.jabatan}</td>
-                    <td className="px-3 py-3 text-center font-bold text-emerald-700">
-                      {l.hadir}
-                    </td>
-                    <td className="px-3 py-3 text-center font-bold text-amber-700">
-                      {l.terlambat}
-                    </td>
-                    <td className="px-3 py-3 text-center font-bold text-rose-700">
-                      {l.tidakHadir}
-                    </td>
-                    <td className="px-3 py-3 text-center text-slate-700">
-                      {l.izin}
-                    </td>
-                    <td className="px-3 py-3 text-center text-slate-700">
-                      {l.sakit}
-                    </td>
-                    <td className="px-3 py-3 text-center text-slate-700">
-                      {l.cuti}
-                    </td>
-                    <td className="px-3 py-3 text-center font-bold text-blue-700">
-                      {l.lembur}j
+                {data.length > 0 ? (
+                  data.map((l, i) => (
+                    <tr key={l.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 font-medium text-slate-500">
+                        {i + 1}
+                      </td>
+                      <td className="px-3 py-3 font-bold text-slate-900">
+                        {l.nama}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">{l.nip}</td>
+                      <td className="px-3 py-3 text-slate-600">{l.jabatan}</td>
+                      <td className="px-3 py-3 text-center font-bold text-emerald-700">
+                        {l.hadir}
+                      </td>
+                      <td className="px-3 py-3 text-center font-bold text-amber-700">
+                        {l.terlambat}
+                      </td>
+                      <td className="px-3 py-3 text-center font-bold text-rose-700">
+                        {l.tidakHadir}
+                      </td>
+                      <td className="px-3 py-3 text-center text-slate-700">
+                        {l.izin}
+                      </td>
+                      <td className="px-3 py-3 text-center text-slate-700">
+                        {l.sakit}
+                      </td>
+                      <td className="px-3 py-3 text-center text-slate-700">
+                        {l.cuti}
+                      </td>
+                      <td className="px-3 py-3 text-center font-bold text-blue-700">
+                        {l.lembur}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={11}
+                      className="px-3 py-10 text-center text-slate-500"
+                    >
+                      {loading
+                        ? "Memuat data..."
+                        : "Tidak ada data untuk periode ini"}
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
           <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
             <span className="text-xs text-slate-500">
-              Dicetak: 09 Nov 2026, 08:45 WIB
+              Dicetak: {new Date().toLocaleDateString("id-ID")}
             </span>
             <div className="flex items-center gap-1.5">
               <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">
@@ -716,9 +810,6 @@ export function LaporanRekap({
               </button>
               <button className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
                 1
-              </button>
-              <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-600">
-                2
               </button>
               <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">
                 <ChevronRight className="h-4 w-4" />
@@ -1765,8 +1856,101 @@ export function JadwalKerjaForm({
 
 /* =============== Pengaturan Akun Admin & Ubah Password Admin =============== */
 
+interface AdminProfil {
+  id: string;
+  name: string;
+  email: string;
+  nip: string;
+  jabatan: string;
+  telepon?: string | null;
+  avatarColor?: string | null;
+}
+
 export function PengaturanAkunAdmin() {
   const [showSuccess, setShowSuccess] = React.useState(false);
+  const [profil, setProfil] = React.useState<AdminProfil | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  // Fetch admin profile
+  React.useEffect(() => {
+    const fetchProfil = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch("/api/admin/profile");
+        if (!response.ok) {
+          throw new Error("Gagal memuat profil");
+        }
+        const data = await response.json();
+        setProfil(data.data);
+      } catch (err: any) {
+        setError(err.message || "Gagal memuat profil");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfil();
+  }, []);
+
+  const handleSimpan = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profil) return;
+
+    try {
+      const response = await fetch("/api/admin/profile", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: profil.name,
+          email: profil.email,
+          telepon: profil.telepon,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Gagal memperbarui profil");
+      }
+
+      const data = await response.json();
+      setProfil(data.data);
+      setShowSuccess(true);
+    } catch (err: any) {
+      setError(err.message || "Gagal memperbarui profil");
+    }
+  };
+
+  const avatarColor = profil?.avatarColor || "#3B82F6";
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <div className="text-center">
+          <div className="mb-2 h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
+          <p className="text-sm text-slate-500">Memuat profil admin...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+        {error}
+      </div>
+    );
+  }
+
+  if (!profil) {
+    return (
+      <div className="rounded-lg bg-slate-100 p-4 text-sm text-slate-600">
+        Tidak ada data profil
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -1797,39 +1981,46 @@ export function PengaturanAkunAdmin() {
             iconColor="blue"
           />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-5"
-            >
+            <form onSubmit={handleSimpan} className="space-y-5">
               <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-700 text-white shadow-md">
+                <div
+                  className="flex h-16 w-16 items-center justify-center rounded-full text-white shadow-md"
+                  style={{ backgroundColor: avatarColor }}
+                >
                   <User className="h-7 w-7" />
                 </div>
                 <div>
                   <p className="text-lg font-extrabold text-slate-900">
-                    Admin Pusat
+                    {profil.name}
                   </p>
-                  <p className="text-sm text-slate-500">Administrator</p>
+                  <p className="text-sm text-slate-500">{profil.jabatan}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Nama Lengkap" required>
-                  <TextInput icon={User} defaultValue="Admin Pusat" required />
+                  <TextInput
+                    icon={User}
+                    value={profil.name}
+                    onChange={(e) => setProfil({ ...profil, name: e.target.value })}
+                    required
+                  />
                 </Field>
                 <Field label="Email" required hint="Unik, format valid">
                   <TextInput
                     icon={Mail}
                     type="email"
-                    defaultValue="admin@almaghfirah.or.id"
+                    value={profil.email}
+                    onChange={(e) => setProfil({ ...profil, email: e.target.value })}
                     required
                   />
                 </Field>
                 <Field label="No. Telepon">
-                  <TextInput icon={Phone} defaultValue="0811 0000 0000" />
+                  <TextInput
+                    icon={Phone}
+                    value={profil.telepon || ""}
+                    onChange={(e) => setProfil({ ...profil, telepon: e.target.value || null })}
+                  />
                 </Field>
               </div>
 
@@ -1837,6 +2028,7 @@ export function PengaturanAkunAdmin() {
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  onClick={() => setShowSuccess(false)}
                 >
                   Batal
                 </button>
@@ -1861,6 +2053,46 @@ export function UbahPasswordAdmin() {
   const [showNew, setShowNew] = React.useState(false);
   const [showConfirm, setShowConfirm] = React.useState(false);
   const [showSuccess, setShowSuccess] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+
+  const [oldPassword, setOldPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/auth/password", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          currentPassword: oldPassword,
+          newPassword: newPassword,
+          confirmPassword: confirmPassword,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Gagal mengubah password");
+      }
+
+      setShowSuccess(true);
+      setOldPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      setError(err.message || "Gagal mengubah password");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -1881,6 +2113,12 @@ export function UbahPasswordAdmin() {
             </button>
           </div>
         </Modal>
+      )}
+
+      {error && (
+        <div className="rounded-lg bg-rose-50 p-4 text-sm text-rose-700">
+          {error}
+        </div>
       )}
 
       <div className="mx-auto max-w-2xl">
@@ -1905,13 +2143,7 @@ export function UbahPasswordAdmin() {
             iconColor="blue"
           />
           <CardBody>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSuccess(true);
-              }}
-              className="space-y-5"
-            >
+            <form onSubmit={handleSubmit} className="space-y-5">
               <Field label="Password Lama" required>
                 <div className="relative">
                   <TextInput
@@ -1919,6 +2151,8 @@ export function UbahPasswordAdmin() {
                     type={showOld ? "text" : "password"}
                     placeholder="Masukkan password lama"
                     required
+                    value={oldPassword}
+                    onChange={(e) => setOldPassword(e.target.value)}
                   />
                   <button
                     type="button"
@@ -1945,6 +2179,8 @@ export function UbahPasswordAdmin() {
                     type={showNew ? "text" : "password"}
                     placeholder="Masukkan password baru"
                     required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
                   />
                   <button
                     type="button"
@@ -1967,6 +2203,8 @@ export function UbahPasswordAdmin() {
                     type={showConfirm ? "text" : "password"}
                     placeholder="Ulangi password baru"
                     required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
                   />
                   <button
                     type="button"
@@ -1986,6 +2224,8 @@ export function UbahPasswordAdmin() {
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                  disabled={loading}
+                  onClick={() => setShowSuccess(false)}
                 >
                   Batal
                 </button>
@@ -1993,8 +2233,9 @@ export function UbahPasswordAdmin() {
                   icon={CheckCircle2}
                   type="submit"
                   className="sm:w-auto"
+                  disabled={loading}
                 >
-                  Simpan Password Baru
+                  {loading ? "Menyimpan..." : "Simpan Password Baru"}
                 </PrimaryButton>
               </div>
             </form>
@@ -2012,6 +2253,95 @@ export function DetailLaporanPerkaryawan({
 }: {
   onNavigate?: (s: ScreenId) => void;
 }) {
+  const [employees, setEmployees] = React.useState<{
+    id: string;
+    nama: string;
+    nip: string;
+    jabatan: string;
+  }[]>([]);
+  const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string>("");
+  const [selectedBulan, setSelectedBulan] = React.useState<string>("11");
+  const [selectedTahun, setSelectedTahun] = React.useState<string>(
+    new Date().getFullYear().toString(),
+  );
+  const [data, setData] = React.useState<DetailLaporanRow[]>([]);
+  const [totalHari, setTotalHari] = React.useState<number>(0);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const fetchEmployees = async () => {
+    try {
+      const result = await reportApi.getEmployees();
+      setEmployees(result.data);
+      if (result.data.length > 0 && !selectedEmployeeId) {
+        setSelectedEmployeeId(result.data[0].id);
+      }
+    } catch (err: any) {
+      setError(err.message || "Gagal memuat daftar karyawan");
+    }
+  };
+
+  const fetchDetail = async () => {
+    if (!selectedEmployeeId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await reportApi.getDetail({
+        employeeId: selectedEmployeeId,
+        bulan: parseInt(selectedBulan),
+        tahun: parseInt(selectedTahun),
+      });
+      setData(result.data);
+      setTotalHari(result.totalHari);
+    } catch (err: any) {
+      setError(err.message || "Gagal memuat detail laporan karyawan");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  React.useEffect(() => {
+    fetchDetail();
+  }, [selectedEmployeeId, selectedBulan, selectedTahun]);
+
+  const handleExportPdf = async () => {
+    if (data.length === 0) return;
+    const karyawan = employees.find((e) => e.id === selectedEmployeeId);
+    generateDetailLaporanPdf(data, {
+      employeeId: selectedEmployeeId,
+      nama: karyawan?.nama || "-",
+      nip: karyawan?.nip || "-",
+      jabatan: karyawan?.jabatan || "-",
+      bulan: parseInt(selectedBulan),
+      tahun: parseInt(selectedTahun),
+      totalHari,
+    });
+  };
+
+  const getBulanNama = (b: string) => {
+    const names = [
+      "Januari",
+      "Februari",
+      "Maret",
+      "April",
+      "Mei",
+      "Juni",
+      "Juli",
+      "Agustus",
+      "September",
+      "Oktober",
+      "November",
+      "Desember",
+    ];
+    return names[parseInt(b) - 1];
+  };
+
+  const karyawan = employees.find((e) => e.id === selectedEmployeeId);
+
   return (
     <div className="space-y-6">
       {/* Report type + filter card */}
@@ -2062,19 +2392,18 @@ export function DetailLaporanPerkaryawan({
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field label="Karyawan">
                   <SelectInput
-                    defaultValue="1"
-                    options={[
-                      { value: "1", label: "Arif Fatoni - YAM-0001" },
-                      { value: "2", label: "Naila Nasywa - YAM-0002" },
-                      { value: "3", label: "Reza Evriansyah - YAM-0003" },
-                      { value: "4", label: "Ramadhan - YAM-0004" },
-                      { value: "5", label: "Intan Maulida - YAM-0005" },
-                    ]}
+                    value={selectedEmployeeId}
+                    onChange={(v) => setSelectedEmployeeId(v)}
+                    options={employees.map((e) => ({
+                      value: e.id,
+                      label: `${e.nama} - ${e.nip}`,
+                    }))}
                   />
                 </Field>
                 <Field label="Bulan" required>
                   <SelectInput
-                    defaultValue="11"
+                    value={selectedBulan}
+                    onChange={(v) => setSelectedBulan(v)}
                     options={[
                       { value: "1", label: "Januari" },
                       { value: "2", label: "Februari" },
@@ -2093,10 +2422,12 @@ export function DetailLaporanPerkaryawan({
                 </Field>
                 <Field label="Tahun" required>
                   <SelectInput
-                    defaultValue="2026"
+                    value={selectedTahun}
+                    onChange={(v) => setSelectedTahun(v)}
                     options={[
                       { value: "2026", label: "2026" },
                       { value: "2025", label: "2025" },
+                      { value: "2024", label: "2024" },
                     ]}
                   />
                 </Field>
@@ -2104,9 +2435,15 @@ export function DetailLaporanPerkaryawan({
               <div className="mt-4 flex justify-end">
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+                  onClick={fetchDetail}
+                  disabled={loading}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  <Search className="h-4 w-4" />
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Search className="h-4 w-4" />
+                  )}
                   Tampilkan Laporan
                 </button>
               </div>
@@ -2115,15 +2452,27 @@ export function DetailLaporanPerkaryawan({
         </CardBody>
       </Card>
 
+      {error && (
+        <div className="rounded-xl bg-rose-50 p-4 text-sm font-bold text-rose-600 border border-rose-100">
+          {error}
+        </div>
+      )}
+
       {/* Detail table card */}
       <Card>
         <CardHeader
-          title="Rincian Kehadiran - November 2026"
-          subtitle="Arif Fatoni - YAM-0001 - Staf Program"
+          title={`Rincian Kehadiran - ${getBulanNama(selectedBulan)} ${selectedTahun}`}
+          subtitle={
+            karyawan ? `${karyawan.nama} - ${karyawan.nip} - ${karyawan.jabatan}` : "-"
+          }
           icon={CalendarCheck}
           iconColor="green"
           action={
-            <button className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
+            <button
+              onClick={handleExportPdf}
+              disabled={loading || data.length === 0}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+            >
               <Download className="h-4 w-4" />
               Ekspor PDF
             </button>
@@ -2145,75 +2494,84 @@ export function DetailLaporanPerkaryawan({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {DETAIL_LAPORAN_LIST.map((r, i) => (
-                  <tr
-                    key={r.id}
-                    className={cn(
-                      "hover:bg-slate-50",
-                      r.status === "libur" && "bg-emerald-50/40",
-                    )}
-                  >
-                    <td className="px-3 py-3 font-medium text-slate-500">
-                      {i + 1}
-                    </td>
-                    <td className="px-3 py-3 font-bold text-slate-900">
-                      {r.nama}
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="font-semibold text-slate-900">
-                        {r.hari}
-                      </div>
-                      <div className="text-xs text-slate-500">{r.tanggal}</div>
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {formatTimeInJakarta(r.jamMasuk) ?? (
-                        <span className="text-slate-300">&ndash;</span>
+                {data.length > 0 ? (
+                  data.map((r, i) => (
+                    <tr
+                      key={r.id}
+                      className={cn(
+                        "hover:bg-slate-50",
+                        r.status === "libur" && "bg-emerald-50/40",
                       )}
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {formatTimeInJakarta(r.jamPulang) ?? (
-                        <span className="text-slate-300">&ndash;</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {formatTimeInJakarta(r.jamMasukLembur) ?? (
-                        <span className="text-slate-300">&ndash;</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-700">
-                      {formatTimeInJakarta(r.jamPulangLembur) ?? (
-                        <span className="text-slate-300">&ndash;</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3">
-                      <div className="flex flex-col gap-1">
-                        <StatusBadge status={r.status} />
-                        <span
-                          className={cn(
-                            "text-xs",
-                            r.status === "libur"
-                              ? "font-semibold text-emerald-700"
-                              : "text-slate-500",
-                          )}
-                        >
-                          {r.keterangan}
-                        </span>
-                      </div>
+                    >
+                      <td className="px-3 py-3 font-medium text-slate-500">
+                        {i + 1}
+                      </td>
+                      <td className="px-3 py-3 font-bold text-slate-900">
+                        {r.nama}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="font-semibold text-slate-900">
+                          {r.hari}
+                        </div>
+                        <div className="text-xs text-slate-500">{r.tanggal}</div>
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-700">
+                        {formatTimeInJakarta(r.jamMasuk) ?? (
+                          <span className="text-slate-300">&ndash;</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-700">
+                        {formatTimeInJakarta(r.jamPulang) ?? (
+                          <span className="text-slate-300">&ndash;</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-700">
+                        {formatTimeInJakarta(r.jamMasukLembur) ?? (
+                          <span className="text-slate-300">&ndash;</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-700">
+                        {formatTimeInJakarta(r.jamPulangLembur) ?? (
+                          <span className="text-slate-300">&ndash;</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-col gap-1">
+                          <StatusBadge status={r.status} />
+                          <span
+                            className={cn(
+                              "text-xs",
+                              r.status === "libur"
+                                ? "font-semibold text-emerald-700"
+                                : "text-slate-500",
+                            )}
+                          >
+                            {r.keterangan}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      className="px-3 py-10 text-center text-slate-500"
+                    >
+                      {loading
+                        ? "Memuat data..."
+                        : "Tidak ada data untuk karyawan dan periode ini"}
                     </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>
           <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500">Tampilkan</span>
-              <SelectInput
-                className="w-20"
-                options={[{ value: "10", label: "10" }]}
-                defaultValue="10"
-              />
-              <span className="text-slate-500">data per halaman</span>
+              <span className="text-slate-500">Total Hari</span>
+              <span className="text-sm font-medium text-slate-900">{totalHari}</span>
+              <span className="text-slate-500">hari</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500">

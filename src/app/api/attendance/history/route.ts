@@ -25,8 +25,8 @@ export async function GET(request: NextRequest) {
       startDate: searchParams.get('startDate') || undefined,
       endDate: searchParams.get('endDate') || undefined,
       status: searchParams.get('status') || undefined,
-      page: searchParams.get('page') || '1',
-      limit: searchParams.get('limit') || '10',
+      page: Number(searchParams.get('page') || '1'),
+      limit: Number(searchParams.get('limit') || '10'),
     };
 
     // Validate query params

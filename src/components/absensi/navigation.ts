@@ -30,6 +30,7 @@ export type ScreenIdWithExtras = ScreenId & {
   holidayId?: string;
   locationId?: string;
   scheduleId?: string;
+  quizId?: string;
 };
 
 export type ScreenId =
@@ -56,6 +57,7 @@ export type ScreenId =
   | "edit-data-karyawan"
   | "manajemen-kuis"
   | "tambah-pertanyaan"
+  | "edit-pertanyaan"
   | "statistik-kuis"
   | "manajemen-hari-libur"
   | "tambah-hari-libur"
@@ -98,6 +100,7 @@ const ADMIN_SCREEN_IDS = new Set<ScreenId>([
   "edit-data-karyawan",
   "manajemen-kuis",
   "tambah-pertanyaan",
+  "edit-pertanyaan",
   "statistik-kuis",
   "manajemen-hari-libur",
   "tambah-hari-libur",
@@ -194,6 +197,7 @@ export const ADMIN_NAV: NavItem[] = [
     children: [
       { id: "manajemen-kuis", label: "Lihat Pertanyaan", icon: ChevronRight },
       { id: "tambah-pertanyaan", label: "Tambah Pertanyaan", icon: ChevronRight },
+      { id: "edit-pertanyaan", label: "Edit Pertanyaan", icon: ChevronRight },
       { id: "statistik-kuis", label: "Statistik Hasil Kuis", icon: BarChart3 },
     ],
   },
@@ -328,6 +332,10 @@ export function getBreadcrumb(
     "tambah-pertanyaan": {
       title: "Tambah Pertanyaan Kuis",
       subtitle: "Tambahkan soal baru ke bank soal kuis.",
+    },
+    "edit-pertanyaan": {
+      title: "Edit Pertanyaan Kuis",
+      subtitle: "Perbarui soal di bank soal kuis.",
     },
     "statistik-kuis": {
       title: "Statistik Hasil Kuis",

@@ -364,3 +364,26 @@ export function getFirstDayOfNextMonth(year: number, month: number): string {
   const normalizedMonth = nextMonth > 12 ? 1 : nextMonth;
   return `${nextYear}-${String(normalizedMonth).padStart(2, "0")}-01`;
 }
+
+/**
+ * Get current date in Jakarta timezone as YYYY-MM-DD string
+ * @returns Date string in Jakarta timezone (WIB)
+ */
+export function getCurrentDateInJakarta(): string {
+  const now = new Date();
+
+  // Use Intl.DateTimeFormat with Asia/Jakarta timezone
+  const formatter = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: JAKARTA_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+
+  const parts = formatter.formatToParts(now);
+  const year = parts.find(p => p.type === 'year')?.value || '';
+  const month = parts.find(p => p.type === 'month')?.value || '';
+  const day = parts.find(p => p.type === 'day')?.value || '';
+
+  return `${year}-${month}-${day}`;
+}

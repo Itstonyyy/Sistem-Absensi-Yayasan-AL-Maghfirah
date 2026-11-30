@@ -239,39 +239,63 @@ export async function processCheckOut(
     throw new Error('Lokasi Anda tidak valid. Anda berada di luar radius yang diizinkan');
   }
 
+  // Fetch a random quiz (without answer key) for the employee to answer
+  let quiz: any = null;
+  const existingQuiz = input.quizId
+    ? await db.quizzes.findUnique({ where: { id: input.quizId } })
+    : null;
+
+  if (existingQuiz && existingQuiz.status === 'aktif' && !existingQuiz.deletedAt) {
+    quiz = await db.quizzes.findUnique({
+      where: { id: input.quizId },
+      select: {
+        id: true,
+        pertanyaan: true,
+        opsiA: true,
+        opsiB: true,
+        opsiC: true,
+        opsiD: true,
+        status: true,
+        pembahasan: true,
+      },
+    });
+  } else {
+    quiz = await db.quizzes.findFirst({
+      where: {
+        status: 'aktif',
+        deletedAt: null,
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+      select: {
+        id: true,
+        pertanyaan: true,
+        opsiA: true,
+        opsiB: true,
+        opsiC: true,
+        opsiD: true,
+        status: true,
+        pembahasan: true,
+      },
+    });
+  }
+
   // Submit quiz if answer provided
   let quizSubmission: any = null;
-  let quiz: any = null;
-  if (input.quizAnswer && checkInRecord.id) {
-    let quizToUse: any = null;
-    
-    if (input.quizId) {
-      quizToUse = await db.quizzes.findUnique({
-        where: { id: input.quizId },
-      });
-    }
-    
-    if (!quizToUse) {
-      quizToUse = await db.quizzes.findFirst({
-        where: {
-          status: 'aktif',
-          deletedAt: null,
-        },
-        orderBy: {
-          createdAt: 'asc',
-        },
-      });
-    }
+  if (input.quizAnswer && checkInRecord.id && quiz) {
+    const quizWithKey = await db.quizzes.findUnique({
+      where: { id: quiz.id },
+    });
 
-    if (quizToUse) {
-      quiz = quizToUse;
+    if (quizWithKey) {
       quizSubmission = await db.quiz_submissions.create({
         data: {
           quizId: quiz.id,
           employeeId,
           attendanceId: checkInRecord.id,
           jawaban: input.quizAnswer,
-          isBenar: input.quizAnswer === quiz.kunci,
+          isBenar: input.quizAnswer === quizWithKey.kunci,
         },
       });
     }
@@ -446,20 +470,43 @@ export async function processCheckOutLembur(
     throw new Error('Lokasi Anda tidak valid. Anda berada di luar radius yang diizinkan');
   }
 
-  // Submit quiz if answer provided (same as normal check-out)
-  let quizSubmission: any = null;
+  // Always fetch quiz for employee (without kunci)
   let quiz: any = null;
-  if (input.quizAnswer && attendance.id) {
-    let quizToUse: any = null;
-    
-    if (input.quizId) {
-      quizToUse = await db.quizzes.findUnique({
+  let quizForVerification: any = null;
+
+  if (input.quizId) {
+    quizForVerification = await db.quizzes.findUnique({
+      where: { id: input.quizId },
+    });
+    if (quizForVerification) {
+      quiz = await db.quizzes.findUnique({
         where: { id: input.quizId },
+        select: {
+          id: true,
+          pertanyaan: true,
+          opsiA: true,
+          opsiB: true,
+          opsiC: true,
+          opsiD: true,
+          status: true,
+          pembahasan: true,
+        },
       });
     }
-    
-    if (!quizToUse) {
-      quizToUse = await db.quizzes.findFirst({
+  }
+
+  if (!quiz) {
+    quizForVerification = await db.quizzes.findFirst({
+      where: {
+        status: 'aktif',
+        deletedAt: null,
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+    });
+    if (quizForVerification) {
+      quiz = await db.quizzes.findFirst({
         where: {
           status: 'aktif',
           deletedAt: null,
@@ -467,21 +514,32 @@ export async function processCheckOutLembur(
         orderBy: {
           createdAt: 'asc',
         },
-      });
-    }
-
-    if (quizToUse) {
-      quiz = quizToUse;
-      quizSubmission = await db.quiz_submissions.create({
-        data: {
-          quizId: quiz.id,
-          employeeId,
-          attendanceId: attendance.id,
-          jawaban: input.quizAnswer,
-          isBenar: input.quizAnswer === quiz.kunci,
+        select: {
+          id: true,
+          pertanyaan: true,
+          opsiA: true,
+          opsiB: true,
+          opsiC: true,
+          opsiD: true,
+          status: true,
+          pembahasan: true,
         },
       });
     }
+  }
+
+  // Submit quiz if answer provided
+  let quizSubmission: any = null;
+  if (input.quizAnswer && attendance.id && quizForVerification) {
+    quizSubmission = await db.quiz_submissions.create({
+      data: {
+        quizId: quizForVerification.id,
+        employeeId,
+        attendanceId: attendance.id,
+        jawaban: input.quizAnswer,
+        isBenar: input.quizAnswer === quizForVerification.kunci,
+      },
+    });
   }
 
   // Get current Jakarta time in minutes
@@ -638,6 +696,77 @@ export async function getAttendanceSummaryStats(
 }
 
 /**
+ * Get attendance by ID
+ */
+export async function getAttendanceById(id: string) {
+  return await db.attendances.findUnique({
+    where: { id, deletedAt: null },
+    include: {
+      employees: {
+        select: {
+          id: true,
+          name: true,
+          nip: true,
+          jabatan: true,
+        },
+      },
+      gps_locations: {
+        select: {
+          id: true,
+          nama: true,
+          latitude: true,
+          longitude: true,
+          radius: true,
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Get attendance by employee and date
+ * Used by admin when creating corrections without attendanceId
+ */
+export async function getAttendanceByEmployeeAndDate(
+  employeeId: string,
+  tanggal: Date
+) {
+  // Get the start of the day in Jakarta timezone for date comparison
+  const tanggalStart = new Date(tanggal);
+  tanggalStart.setHours(0, 0, 0, 0);
+
+  const tanggalEnd = new Date(tanggal);
+  tanggalEnd.setHours(23, 59, 59, 999);
+
+  return await db.attendances.findFirst({
+    where: {
+      employeeId,
+      deletedAt: null,
+      tanggal: {
+        gte: tanggalStart,
+        lte: tanggalEnd,
+      },
+    },
+    include: {
+      employees: {
+        select: {
+          id: true,
+          name: true,
+          nip: true,
+          jabatan: true,
+        },
+      },
+      gps_locations: {
+        select: {
+          id: true,
+          nama: true,
+        },
+      },
+    },
+  });
+}
+
+/**
  * Get all attendances (admin only)
  */
 export async function getAllAttendances(
@@ -686,7 +815,7 @@ export async function getAllAttendances(
         tanggal: 'desc',
       },
       include: {
-        employee: {
+        employees: {
           select: {
             id: true,
             name: true,

@@ -59,7 +59,6 @@ function formatDateIndo(date: Date): string {
   }).format(date);
 }
 
-/** Calculate total calendar days between two dates (inclusive) */
 function calcCalendarDays(start: string | null, end: string | null): number {
   if (!start || !end) return 0;
   const s = new Date(start);
@@ -74,9 +73,10 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
   const [showError, setShowError] = React.useState<string | null>(null);
   const MetaIcon = meta.icon;
 
-  // ── User data (name & jabatan) ───────────────────────────────────
+  // ── User data (name, jabatan, and id) ───────────────────────────────────
   const [userName, setUserName] = React.useState<string>("");
   const [userJabatan, setUserJabatan] = React.useState<string>("");
+  const [userId, setUserId] = React.useState<string>(""); // Added for employeeId
   const [isLoadingUser, setIsLoadingUser] = React.useState(true);
 
   // ── Form state ───────────────────────────────────────────────────
@@ -104,6 +104,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
         const rawJabatan = res.data?.jabatan || "";
         setUserName(res.data?.name || "");
         setUserJabatan(getJabatanLabel(rawJabatan));
+        setUserId(res.data?.id || ""); // Added to capture employee ID
       })
       .catch(() => {})
       .finally(() => setIsLoadingUser(false));
@@ -146,13 +147,12 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
   };
 
   // Disable submit when cuti balance exhausted or user still loading or form not valid or already submitting
-  const isFormValid = validateForm() === null;
   const isCutiQuotaExhausted = jenis === "cuti" && sisaCuti <= 0;
-  const isSubmitDisabled = isLoadingUser || isSubmitting || !isFormValid || isCutiQuotaExhausted;
+  const isSubmitDisabled = isLoadingUser || isSubmitting || isCutiQuotaExhausted;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate form first
     const validationError = validateForm();
     if (validationError) {
@@ -162,9 +162,10 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
 
     setIsSubmitting(true);
     setShowError(null);
-    
+
     try {
       const requestData: any = {
+        employeeId: userId, // Added employeeId from authenticated user
         jenis,
         alasan: reason,
       };
@@ -172,6 +173,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
       if (jenis === "izin") {
         requestData.tanggalMulai = new Date(izinTanggal).toISOString();
         requestData.tanggalSelesai = new Date(izinTanggal).toISOString();
+        requestData.izinKeperluan = izinKeperluan;
       }
 
       if (jenis === "sakit") {
@@ -237,8 +239,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
               Pengajuan Terkirim!
             </h3>
             <p className="mt-1 text-sm text-slate-500">
-              Pengajuan {meta.label.toLowerCase()} Anda telah dikirim ke Admin untuk
-              ditinjau. Status dapat dipantau di halaman Riwayat Pengajuan.
+              Pengajuan {meta.label.toLowerCase()} Anda telah dikirim ke Admin untuk ditinjau. Status dapat dipantau di halaman Riwayat Pengajuan.
             </p>
             <button
               onClick={() => setShowSuccess(false)}
@@ -312,6 +313,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                         type="date"
                         value={izinTanggal}
                         onChange={(e) => setIzinTanggal(e.target.value)}
+                        required
                       />
                     </Field>
                     <Field label="Keperluan Izin" required>
@@ -319,6 +321,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                         value={izinKeperluan}
                         onChange={setIzinKeperluan}
                         placeholder="Pilih keperluan"
+                        required
                         options={[
                           { value: "keluarga", label: "Keluarga" },
                           { value: "pribadi", label: "Pribadi" },
@@ -334,6 +337,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                       rows={4}
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
+                      required
                     />
                   </Field>
                 </>
@@ -349,6 +353,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                         type="date"
                         value={sakitMulai}
                         onChange={(e) => setSakitMulai(e.target.value)}
+                        required
                       />
                     </Field>
                     <Field label="Tanggal Selesai" required>
@@ -357,6 +362,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                         type="date"
                         value={sakitSelesai}
                         onChange={(e) => setSakitSelesai(e.target.value)}
+                        required
                       />
                     </Field>
                   </div>
@@ -450,6 +456,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                       <SelectInput
                         value={jenisCuti}
                         onChange={(value) => setJenisCuti(value)}
+                        required
                         options={[
                           { value: "tahunan", label: "Cuti Tahunan" },
                           { value: "melahirkan", label: "Cuti Melahirkan" },
@@ -463,6 +470,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                         type="date"
                         value={cutiMulai}
                         onChange={(e) => setCutiMulai(e.target.value)}
+                        required
                       />
                     </Field>
                     <Field label="Tanggal Selesai" required>
@@ -471,6 +479,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                         type="date"
                         value={cutiSelesai}
                         onChange={(e) => setCutiSelesai(e.target.value)}
+                        required
                       />
                     </Field>
                   </div>
@@ -516,6 +525,7 @@ export function PengajuanScreen({ jenis }: PengajuanScreenProps) {
                       rows={4}
                       value={reason}
                       onChange={(e) => setReason(e.target.value)}
+                      required
                     />
                   </Field>
                 </>

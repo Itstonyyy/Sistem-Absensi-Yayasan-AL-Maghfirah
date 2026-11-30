@@ -117,6 +117,7 @@ export function TextArea({
   placeholder,
   rows = 4,
   onChange,
+  required,
 }: {
   className?: string;
   defaultValue?: string;
@@ -124,6 +125,7 @@ export function TextArea({
   placeholder?: string;
   rows?: number;
   onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  required?: boolean;
 }) {
   // Controlled mode: has value prop or onChange handler
   const isControlled = value !== undefined || onChange !== undefined;
@@ -139,6 +141,7 @@ export function TextArea({
       placeholder={placeholder}
       rows={rows}
       onChange={onChange}
+      required={required}
     />
   );
 }

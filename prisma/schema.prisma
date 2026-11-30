@@ -8,19 +8,32 @@ datasource db {
 }
 
 model attendance_corrections {
-  id            String      @id @default(cuid())
-  attendanceId  String
-  adminId       String
-  jamMasukLama  DateTime?
-  jamMasukBaru  DateTime?
-  jamPulangLama DateTime?
-  jamPulangBaru DateTime?
-  statusLama    String?
-  statusBaru    String?
-  alasanKoreksi String
-  createdAt     DateTime    @default(now())
-  employees     employees   @relation(fields: [adminId], references: [id])
-  attendances   attendances @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  id                 String   @id @default(cuid())
+  attendanceId       String?
+  employeeId         String?
+  adminId            String?
+  tanggal            DateTime
+  jenisKoreksi       String
+  deskripsi          String
+  status             String    @default("pending")
+  jamMasukBaru       DateTime?
+  jamPulangBaru      DateTime?
+  jamMasukLemburBaru DateTime?
+  jamPulangLemburBaru DateTime?
+  catatanAdmin       String?
+  alasanPenolakan    String?
+  approvedAt         DateTime?
+  approvedById       String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  attendances        attendances @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  employee           employees?   @relation("employee_corrections", fields: [employeeId], references: [id])
+  adminPerson        employees?   @relation("admin_corrections", fields: [adminId], references: [id])
+
+  @@index([status])
+  @@index([jenisKoreksi])
+  @@index([employeeId, status])
 }
 
 model attendances {
@@ -74,13 +87,14 @@ model employees {
   deletedAt                                             DateTime?
   createdAt                                             DateTime                 @default(now())
   updatedAt                                             DateTime                 @updatedAt
-  attendance_corrections                                attendance_corrections[]
   attendances                                           attendances[]
   leave_requests                                        leave_requests[] @relation("employee_leave_requests")
   approved_leave_requests                              leave_requests[] @relation("approvedBy_leave_requests")
   quiz_submissions                                      quiz_submissions[]
   work_schedules                                        work_schedules[]
   admin_activity_logs                                   admin_activity_logs[]
+  attendance_corrections                              attendance_corrections[] @relation("employee_corrections")
+  admin_corrections                                     attendance_corrections[] @relation("admin_corrections")
 }
 
 model gps_locations {
@@ -118,6 +132,7 @@ model leave_requests {
   durasiHari   Int
   alasan       String
   lampiranUrl  String?
+  izinKeperluan String?  // Untuk jenis izin: keluarga, pribadi, mendesak, lainnya
   status       String     @default("pending")
   catatanAdmin String?
   approvedAt   DateTime?
