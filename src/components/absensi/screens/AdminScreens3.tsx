@@ -48,7 +48,7 @@ import { holidayApi, scheduleApi, employeeApi, gpsApi, reportApi, routineHoliday
 import { generateLaporanRekapPdf, generateDetailLaporanPdf } from "@/services/pdf-generator.service";
 import { LeafletMap } from "../shared/LeafletMap";
 import type { ScreenId } from "../navigation";
-import { cn, formatTimeInJakarta } from "@/lib/utils";
+import { cn, formatTimeInJakarta, normalizeScheduleTime } from "@/lib/utils";
 
 /* =============== Manajemen Hari Libur - List =============== */
 
@@ -62,21 +62,36 @@ export function HariLiburList({
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [jenisFilter, setJenisFilter] = React.useState<
-    "rutin" | "nasional" | "khusus" | undefined
+    "rutin" | "nasional" | "khusus" | "collective_leave" | undefined
   >(undefined);
+  const [yearFilter, setYearFilter] = React.useState<string>(
+    String(new Date().getFullYear()),
+  );
 
   const jenisColor = (j: string) =>
     j === "rutin"
       ? "bg-slate-100 text-slate-700"
       : j === "nasional"
         ? "bg-blue-100 text-blue-700"
-        : "bg-teal-100 text-teal-700";
+        : j === "collective_leave"
+          ? "bg-emerald-100 text-emerald-700"
+          : "bg-teal-100 text-teal-700";
+
+  const jenisLabel = (j: string) => {
+    // Display 'collective_leave' as "Nasional" per requirement
+    if (j === "collective_leave") return "Nasional";
+    return j === "rutin"
+      ? "Rutin"
+      : j === "nasional"
+        ? "Nasional"
+        : "Khusus";
+  };
 
   const fetchHolidays = async () => {
     setLoading(true);
     setError(null);
     try {
-      const result = await holidayApi.getAll(jenisFilter);
+      const result = await holidayApi.getAll(jenisFilter, yearFilter || undefined);
       setHolidays(result.data);
     } catch (err: any) {
       setError(err.message || "Gagal memuat data hari libur");
@@ -97,7 +112,8 @@ export function HariLiburList({
   const stats = React.useMemo(() => {
     const stats = { nasional: 0, khusus: 0, rutin: 0 };
     holidays.forEach((h) => {
-      if (h.jenis === "nasional") stats.nasional++;
+      // Combine 'nasional' and 'collective_leave' for "Libur Nasional" display (cuti bersama)
+      if (h.jenis === "nasional" || h.jenis === "collective_leave") stats.nasional++;
       if (h.jenis === "khusus") stats.khusus++;
       if (h.jenis === "rutin") stats.rutin++;
     });
@@ -106,7 +122,7 @@ export function HariLiburList({
 
   React.useEffect(() => {
     fetchHolidays();
-  }, [jenisFilter]);
+  }, [jenisFilter, yearFilter]);
 
   return (
     <div className="space-y-6">
@@ -182,6 +198,7 @@ export function HariLiburList({
           <Card>
             <CardHeader
               title="Daftar Hari Libur"
+              subtitle="Daftar hari libur yang diinput manual"
               icon={CalendarRange}
               iconColor="blue"
               action={
@@ -195,7 +212,21 @@ export function HariLiburList({
                       { value: "", label: "Semua" },
                       { value: "rutin", label: "Rutin" },
                       { value: "nasional", label: "Nasional" },
+                      { value: "collective_leave", label: "Cuti Bersama" },
                       { value: "khusus", label: "Khusus" },
+                    ]}
+                  />
+                  <SelectInput
+                    className="w-32"
+                    value={yearFilter}
+                    onChange={(val) => setYearFilter(val)}
+                    placeholder="Tahun"
+                    options={[
+                      ...Array.from({ length: 4 }, (_, i) => {
+                        const y = new Date().getFullYear() + i;
+                        return { value: String(y), label: String(y) };
+                      }),
+                      { value: "", label: "Semua" },
                     ]}
                   />
                   <button
@@ -246,7 +277,7 @@ export function HariLiburList({
                               jenisColor(h.jenis),
                             )}
                           >
-                            {h.jenis}
+                            {jenisLabel(h.jenis)}
                           </span>
                         </td>
                         <td className="px-3 py-3 text-slate-600">
@@ -254,24 +285,40 @@ export function HariLiburList({
                         </td>
                         <td className="px-3 py-3">
                           <div className="flex items-center justify-end gap-2">
-                            <OutlineActionButton
-                              icon={PencilLine}
-                              tone="green"
-                              onClick={() =>
-                                onNavigate?.("edit-hari-libur", {
-                                  holidayId: h.id,
-                                })
-                              }
-                            >
-                              Edit
-                            </OutlineActionButton>
-                            <OutlineActionButton
-                              icon={Trash2}
-                              tone="red"
-                              onClick={() => setShowDelete(h.id)}
-                            >
-                              Hapus
-                            </OutlineActionButton>
+                            {h.jenis === "rutin" ? (
+                              <>
+                                <OutlineActionButton
+                                  icon={PencilLine}
+                                  tone="green"
+                                  onClick={() =>
+                                    onNavigate?.("pengaturan-hari-libur-rutin")
+                                  }
+                                >
+                                  Edit
+                                </OutlineActionButton>
+                              </>
+                            ) : (
+                              <>
+                                <OutlineActionButton
+                                  icon={PencilLine}
+                                  tone="green"
+                                  onClick={() =>
+                                    onNavigate?.("edit-hari-libur", {
+                                      holidayId: h.id,
+                                    })
+                                  }
+                                >
+                                  Edit
+                                </OutlineActionButton>
+                                <OutlineActionButton
+                                  icon={Trash2}
+                                  tone="red"
+                                  onClick={() => setShowDelete(h.id)}
+                                >
+                                  Hapus
+                                </OutlineActionButton>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -315,7 +362,7 @@ export function HariLiburForm({
 
   // Form state
   const [nama, setNama] = React.useState("");
-  const [jenis, setJenis] = React.useState<"rutin" | "nasional" | "khusus">(
+  const [jenis, setJenis] = React.useState<"rutin" | "nasional" | "khusus" | "collective_leave">(
     "nasional",
   );
   const [tanggalMulai, setTanggalMulai] = React.useState("");
@@ -452,6 +499,7 @@ export function HariLiburForm({
                     options={[
                       { value: "rutin", label: "Rutin (Setiap pekan)" },
                       { value: "nasional", label: "Nasional" },
+                      { value: "collective_leave", label: "Cuti Bersama" },
                       { value: "khusus", label: "Khusus Yayasan" },
                     ]}
                   />
@@ -527,13 +575,16 @@ export function LaporanRekap({
   onNavigate?: (s: ScreenId) => void;
 }) {
   const [data, setData] = React.useState<LaporanRow[]>([]);
-  const [selectedBulan, setSelectedBulan] = React.useState<string>("11");
+  const [selectedBulan, setSelectedBulan] = React.useState<string>(
+    (new Date().getMonth() + 1).toString(),
+  );
   const [selectedTahun, setSelectedTahun] = React.useState<string>(
     new Date().getFullYear().toString(),
   );
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [totalKaryawan, setTotalKaryawan] = React.useState(0);
+  const [hariKerja, setHariKerja] = React.useState<number | null>(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -545,6 +596,7 @@ export function LaporanRekap({
       });
       setData(result.data);
       setTotalKaryawan(result.totalKaryawan);
+      setHariKerja(result.hariKerja ?? null);
     } catch (err: any) {
       setError(err.message || "Gagal memuat laporan rekap");
     } finally {
@@ -562,6 +614,7 @@ export function LaporanRekap({
       bulan: parseInt(selectedBulan),
       tahun: parseInt(selectedTahun),
       totalKaryawan,
+      hariKerja: hariKerja ?? undefined,
     });
   };
 
@@ -668,6 +721,8 @@ export function LaporanRekap({
                     ]}
                   />
                 </div>
+              </div>
+              <div className="mt-3 flex justify-center gap-3">
                 <button
                   onClick={fetchData}
                   disabled={loading}
@@ -728,7 +783,7 @@ export function LaporanRekap({
           iconColor="blue"
           action={
             <span className="text-xs text-slate-500">
-              Total: <b className="text-slate-700">{totalKaryawan} karyawan</b>
+              Total Karyawan: <b className="text-slate-700">{totalKaryawan} karyawan</b> | Hari Kerja: {hariKerja != null ? <b className="text-blue-700">{hariKerja}</b> : <b className="text-slate-300">0</b>} hari
             </span>
           }
         />
@@ -1268,6 +1323,7 @@ export function JadwalKerjaList({
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [employeeList, setEmployeeList] = React.useState<any[]>([]);
+  const [defaultSchedule, setDefaultSchedule] = React.useState<any>(null);
   const [showDeleteModal, setShowDeleteModal] = React.useState<string | null>(
     null,
   );
@@ -1277,7 +1333,11 @@ export function JadwalKerjaList({
     setError(null);
     try {
       const result = await scheduleApi.getAll();
-      setSchedules(result.data || []);
+      // Filter to show only custom schedules (isDefault: false)
+      const customSchedules = (result.data || []).filter(s => !s.isDefault);
+      setSchedules(customSchedules);
+      // Store default schedule separately
+      setDefaultSchedule(result.default || null);
     } catch (err: any) {
       setError(err.message || "Gagal memuat data jadwal kerja");
     } finally {
@@ -1353,16 +1413,16 @@ export function JadwalKerjaList({
       {!loading && !error && (
         <Card>
           <CardHeader
-            title="Daftar Jadwal Kerja Karyawan"
+            title="Daftar Jadwal Kerja Custom"
             icon={Clock}
             iconColor="blue"
             action={
               <button
-                onClick={() => onNavigate?.("tambah-jadwal-kerja")}
+                onClick={() => onNavigate?.("tambah-jadwal-kerja-custom")}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" />
-                Tambah Jadwal
+                Tambah Jadwal Custom
               </button>
             }
           />
@@ -1405,10 +1465,10 @@ export function JadwalKerjaList({
                           {emp.jabatan || "-"}
                         </td>
                         <td className="px-3 py-3 font-medium text-slate-700">
-                          {j.jamMasuk}
+                          {normalizeScheduleTime(j.jamMasuk)}
                         </td>
                         <td className="px-3 py-3 font-medium text-slate-700">
-                          {j.jamPulang}
+                          {normalizeScheduleTime(j.jamPulang)}
                         </td>
                         <td className="px-3 py-3 text-slate-600">
                           {j.hariKerja || "-"}
@@ -1419,7 +1479,7 @@ export function JadwalKerjaList({
                               icon={PencilLine}
                               tone="green"
                               onClick={() =>
-                                onNavigate?.("edit-jadwal-kerja", {
+                                onNavigate?.("edit-jadwal-kerja-custom", {
                                   scheduleId: j.id,
                                 })
                               }
@@ -1445,7 +1505,9 @@ export function JadwalKerjaList({
                         colSpan={8}
                         className="px-3 py-3 text-center text-slate-500"
                       >
-                        Tidak ada data jadwal kerja
+                        {defaultSchedule
+                          ? "Tidak ada jadwal kerja khusus. Semua karyawan menggunakan jadwal default."
+                          : "Tidak ada jadwal kerja custom. Buat jadwal pertama!"}
                       </td>
                     </tr>
                   )}
@@ -1515,6 +1577,7 @@ export function JadwalKerjaForm({
   const [error, setError] = React.useState<string | null>(null);
   const [isEdit, setIsEdit] = React.useState(mode === "edit" || !!scheduleId);
   const isDefault = mode === "default";
+  const [defaultScheduleId, setDefaultScheduleId] = React.useState<string | null>(null);
 
   // Form state
   const [employees, setEmployees] = React.useState<
@@ -1559,6 +1622,38 @@ export function JadwalKerjaForm({
     }
   }, [isDefault]);
 
+  // Fetch default schedule ID when in default mode
+  React.useEffect(() => {
+    if (isDefault) {
+      scheduleApi.getAll()
+        .then((result: any) => {
+          if (result.default) {
+            setDefaultScheduleId(result.default.id);
+            // Load default schedule values (normalize ISO timestamps to HH:mm)
+            setJamMasuk(normalizeScheduleTime(result.default.jamMasuk));
+            setJamPulang(normalizeScheduleTime(result.default.jamPulang));
+            setHariKerja(result.default.hariKerja || "Senin - Jumat");
+            setToleransiTerlambat(result.default.toleransiTerlambat || 15);
+            // Set checked hari based on hariKerja
+            const hariParts = result.default.hariKerja?.split(" - ") || ["Senin", "Jumat"];
+            const hariMap: { [key: string]: number } = {
+              Senin: 1, Selasa: 2, Rabu: 3, Kamis: 4,
+              Jumat: 5, Sabtu: 6, Minggu: 7,
+            };
+            const newChecked = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false, 7: false };
+            hariParts.forEach((hari: string) => {
+              const dayIndex = hariMap[hari];
+              if (dayIndex) newChecked[dayIndex] = true;
+            });
+            setCheckedHari(newChecked);
+          }
+        })
+        .catch((err: any) => {
+          setError(err.message || "Gagal memuat data jadwal default");
+        });
+    }
+  }, [isDefault]);
+
   // Fetch schedule for editing (with loading state)
   React.useEffect(() => {
     if (isEdit && scheduleId) {
@@ -1567,8 +1662,8 @@ export function JadwalKerjaForm({
         .then((schedule: any) => {
           if (schedule) {
             setNamaJadwal(schedule.namaJadwal || "");
-            setJamMasuk(schedule.jamMasuk || "08:00");
-            setJamPulang(schedule.jamPulang || "17:00");
+            setJamMasuk(normalizeScheduleTime(schedule.jamMasuk));
+            setJamPulang(normalizeScheduleTime(schedule.jamPulang));
             setHariKerja(schedule.hariKerja || "Senin - Jumat");
             setToleransiTerlambat(schedule.toleransiTerlambat || 15);
             // Get employee ID from schedule
@@ -1642,8 +1737,18 @@ export function JadwalKerjaForm({
 
     try {
       if (isDefault) {
-        // Set default schedule (using hardcoded ID for now, would need to fetch)
-        await scheduleApi.setDefault("default-schedule-id", true);
+        // Persist the full default-schedule form. The server auto-creates
+        // the default row when missing, so the ID is normally available;
+        // only a failed load leaves it null.
+        if (!defaultScheduleId) {
+          throw new Error("Gagal memuat ID jadwal default");
+        }
+        await scheduleApi.setDefault(defaultScheduleId, true, {
+          jamMasuk,
+          jamPulang,
+          hariKerja,
+          toleransiTerlambat,
+        });
       } else if (isEdit && scheduleId) {
         // Edit existing schedule
         await scheduleApi.update(scheduleId, {
@@ -1686,7 +1791,7 @@ export function JadwalKerjaForm({
         <Modal
           onClose={() => {
             setShowSuccess(false);
-            onNavigate?.("daftar-jadwal-kerja");
+            onNavigate?.("daftar-jadwal-kerja-custom");
           }}
         >
           <div className="text-center">
@@ -1703,7 +1808,7 @@ export function JadwalKerjaForm({
             <button
               onClick={() => {
                 setShowSuccess(false);
-                onNavigate?.("daftar-jadwal-kerja");
+                onNavigate?.("daftar-jadwal-kerja-custom");
               }}
               className="mt-5 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-glow"
             >
@@ -1833,7 +1938,7 @@ export function JadwalKerjaForm({
                 <button
                   type="button"
                   className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
-                  onClick={() => onNavigate?.("daftar-jadwal-kerja")}
+                  onClick={() => onNavigate?.("daftar-jadwal-kerja-custom")}
                 >
                   Batal
                 </button>
@@ -1866,12 +1971,9 @@ const DAYS_OF_WEEK = [
   { value: 'Sabtu', label: 'Sab', shortLabel: 'Sab' },
 ];
 
-export function PengaturanHariLiburRutin() {
+export function PengaturanHariLiburRutin({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   const [showSuccess, setShowSuccess] = React.useState(false);
-  const [checkedHari, setCheckedHari] = React.useState<Record<number, boolean>>({
-    0: true,  // Minggu
-    6: true,  // Sabtu
-  });
+  const [checkedHari, setCheckedHari] = React.useState<Record<number, boolean>>({});
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -1947,9 +2049,13 @@ export function PengaturanHariLiburRutin() {
         .map((day, index) => (checkedHari[index] ? day.value : null))
         .filter((d): d is string => d !== null);
 
+      console.log('[PengaturanHariLiburRutin] Saving days:', selectedDays);
+
       await routineHolidayApi.updateConfig({ days: selectedDays });
+      console.log('[PengaturanHariLiburRutin] Success');
       setShowSuccess(true);
     } catch (err: any) {
+      console.error('[PengaturanHariLiburRutin] Error:', err);
       setError(err.message || "Gagal menyimpan konfigurasi");
     } finally {
       setSaving(false);
@@ -1971,6 +2077,17 @@ export function PengaturanHariLiburRutin() {
 
   return (
     <div className="space-y-6">
+      {/* Back button */}
+      {onNavigate && (
+        <button
+          onClick={() => onNavigate('manajemen-hari-libur')}
+          className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Kembali
+        </button>
+      )}
+
       {showSuccess && (
         <Modal onClose={() => setShowSuccess(false)}>
           <div className="text-center">
@@ -2004,7 +2121,7 @@ export function PengaturanHariLiburRutin() {
           <CardHeader
             title="Pengaturan Hari Libur Rutin"
             icon={CalendarRange}
-            iconColor="default"
+            iconColor="blue"
           />
           <CardBody>
             <form onSubmit={handleSimpan} className="space-y-6">
@@ -2078,7 +2195,7 @@ interface AdminProfil {
   name: string;
   email: string;
   nip: string;
-  jabatan: string;
+  jabatan: { kode: string; nama: string } | null;
   telepon?: string | null;
   avatarColor?: string | null;
 }
@@ -2210,7 +2327,7 @@ export function PengaturanAkunAdmin() {
                   <p className="text-lg font-extrabold text-slate-900">
                     {profil.name}
                   </p>
-                  <p className="text-sm text-slate-500">{profil.jabatan}</p>
+                  <p className="text-sm text-slate-500">{profil.jabatan?.nama}</p>
                 </div>
               </div>
 
@@ -2477,7 +2594,9 @@ export function DetailLaporanPerkaryawan({
     jabatan: string;
   }[]>([]);
   const [selectedEmployeeId, setSelectedEmployeeId] = React.useState<string>("");
-  const [selectedBulan, setSelectedBulan] = React.useState<string>("11");
+  const [selectedBulan, setSelectedBulan] = React.useState<string>(
+    (new Date().getMonth() + 1).toString(),
+  );
   const [selectedTahun, setSelectedTahun] = React.useState<string>(
     new Date().getFullYear().toString(),
   );
@@ -2649,7 +2768,7 @@ export function DetailLaporanPerkaryawan({
                   />
                 </Field>
               </div>
-              <div className="mt-4 flex justify-end">
+              <div className="mt-4 flex items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={fetchDetail}
@@ -2661,7 +2780,15 @@ export function DetailLaporanPerkaryawan({
                   ) : (
                     <Search className="h-4 w-4" />
                   )}
-                  Tampilkan Laporan
+                  Tampilkan
+                </button>
+                <button
+                  onClick={handleExportPdf}
+                  disabled={loading || data.length === 0}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-5 py-2.5 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" />
+                  Ekspor PDF
                 </button>
               </div>
             </div>
@@ -2685,14 +2812,7 @@ export function DetailLaporanPerkaryawan({
           icon={CalendarCheck}
           iconColor="green"
           action={
-            <button
-              onClick={handleExportPdf}
-              disabled={loading || data.length === 0}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" />
-              Ekspor PDF
-            </button>
+            <span />
           }
         />
         <CardBody className="p-0">

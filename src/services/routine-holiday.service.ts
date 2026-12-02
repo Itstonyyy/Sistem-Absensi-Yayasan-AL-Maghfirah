@@ -1,140 +1,338 @@
+// Service untuk mengelola hari libur rutin (Sabtu/Minggu)
+// Digunakan untuk absensi otomatis pada hari libur rutin
+
 import { db } from '@/lib/db';
 
-// Day names in Indonesian
-export const DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-
-// Day numbers: 0 = Sunday (Minggu), 1 = Monday (Senin), ..., 6 = Saturday (Sabtu)
-export const DAY_NUMBERS = {
-  MINGGU: 0,
-  SENIN: 1,
-  SELASA: 2,
-  RABU: 3,
-  KAMIS: 4,
-  JUMAT: 5,
-  SABTU: 6,
-};
+/**
+ * Nama hari dalam bahasa Indonesia (array indexed by day of week)
+ * 0 = Minggu, 1 = Senin, ..., 6 = Sabtu
+ */
+export const DAY_NAMES_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 /**
- * Get routine holiday configuration from database
- * Returns an array of day names that are considered routine holidays (e.g., ['Minggu', 'Sabtu'])
+ * Dapatkan hari libur rutin sebagai array nama hari
+ * Digunakan untuk laporan dan pengecekan kehadiran
  */
 export async function getRoutineHolidayDays(): Promise<string[]> {
-  // Find the routine holiday configuration
-  const routineHoliday = await db.holidays.findFirst({
+  const holidays = await db.holidays.findMany({
     where: {
       jenis: 'rutin',
       deletedAt: null,
     },
-    select: {
-      namaHari: true,
-    },
   });
 
-  if (!routineHoliday || !routineHoliday.namaHari) {
-    return [];
+  const daySet = new Set<string>();
+  for (const h of holidays) {
+    try {
+      const namaHari = JSON.parse(h.namaHari || '[]');
+      namaHari.forEach((d: string) => daySet.add(d));
+    } catch {
+      // ignore parse errors
+    }
   }
+  return Array.from(daySet);
+}
 
+export interface RoutineHoliday {
+  id?: string;
+  namaHari: string[]; // ['Minggu', 'Sabtu'] atau ['Minggu']
+  tanggalMulai: Date;
+  tanggalSelesai: Date;
+  aktif: boolean;
+  keterangan?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface CreateRoutineHolidayInput {
+  hari: string[];
+  tanggalMulai?: string;
+  tanggalSelesai?: string;
+  keterangan?: string;
+  nama?: string;  // Optional custom nama (for routine holidays with unique names)
+}
+
+export interface UpdateRoutineHolidayInput {
+  hari?: string[];
+  tanggalMulai?: string;
+  tanggalSelesai?: string;
+  keterangan?: string;
+  aktif?: boolean;
+}
+
+/**
+ * Buat hari libur rutin baru
+ */
+export async function createRoutineHoliday(input: CreateRoutineHolidayInput, adminId?: string): Promise<{
+  success: boolean;
+  data?: any;
+  error?: string;
+}> {
   try {
-    const parsed = JSON.parse(routineHoliday.namaHari);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    console.error('Failed to parse routine holiday days:', e);
-    return [];
+    const tanggalMulai = input.tanggalMulai ? new Date(input.tanggalMulai) : new Date(new Date().setHours(0, 0, 0, 0));
+    const tanggalSelesai = input.tanggalSelesai ? new Date(input.tanggalSelesai) : new Date('2999-12-31');
+
+    const holiday = await db.holidays.create({
+      data: {
+        nama: input.nama || `Hari Libur Rutin`,
+        tanggalMulai,
+        tanggalSelesai,
+        jenis: 'rutin',
+        keterangan: input.keterangan || `Hari libur rutin: ${input.hari.join(', ')}`,
+        namaHari: JSON.stringify(input.hari),
+      },
+    });
+
+    return {
+      success: true,
+      data: holiday,
+    };
+  } catch (error) {
+    console.error('Error creating routine holiday:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Gagal membuat hari libur rutin',
+    };
   }
 }
 
 /**
- * Check if a date falls on a routine holiday day
+ * Dapatkan semua hari libur rutin
+ */
+export async function getRoutineHolidays(): Promise<any[]> {
+  return await db.holidays.findMany({
+    where: {
+      jenis: 'rutin',
+      deletedAt: null,
+    },
+    orderBy: {
+      createdAt: 'desc',
+    },
+  });
+}
+
+/**
+ * Dapatkan satu hari libur rutin berdasarkan ID
+ */
+export async function getRoutineHolidayById(id: string): Promise<any | null> {
+  return await db.holidays.findFirst({
+    where: {
+      id,
+      jenis: 'rutin',
+      deletedAt: null,
+    },
+  });
+}
+
+/**
+ * Update hari libur rutin
+ */
+export async function updateRoutineHoliday(id: string, input: UpdateRoutineHolidayInput, adminId?: string): Promise<{
+  success: boolean;
+  data?: any;
+  error?: string;
+}> {
+  try {
+    const updateData: any = {};
+
+    if (input.hari) {
+      updateData.namaHari = JSON.stringify(input.hari);
+      updateData.keterangan = `Hari libur rutin: ${input.hari.join(', ')}`;
+    }
+
+    if (input.tanggalMulai) {
+      updateData.tanggalMulai = new Date(input.tanggalMulai);
+    }
+
+    if (input.tanggalSelesai) {
+      updateData.tanggalSelesai = new Date(input.tanggalSelesai);
+    }
+
+    if (input.keterangan !== undefined) {
+      updateData.keterangan = input.keterangan;
+    }
+
+    if (input.aktif !== undefined) {
+      // Jika aktif = false, soft delete
+      if (!input.aktif) {
+        updateData.deletedAt = new Date();
+      } else {
+        updateData.deletedAt = null;
+      }
+    }
+
+    const holiday = await db.holidays.update({
+      where: { id },
+      data: updateData,
+    });
+
+    return {
+      success: true,
+      data: holiday,
+    };
+  } catch (error) {
+    console.error('Error updating routine holiday:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Gagal mengupdate hari libur rutin',
+    };
+  }
+}
+
+/**
+ * Upsert hari libur rutin menjadi satu record tunggal yang menampung semua hari.
+ * Menggunakan pola UPDATE-first: update record pertama yang ada, lalu soft-delete sisa record lain.
+ * Ini memastikan tidak ada momen dimana tidak ada record rutin aktif sama sekali.
+ */
+export async function upsertSingleRoutineHoliday(
+  days: string[],
+  adminId?: string
+): Promise<{ success: boolean; data?: any; error?: string }> {
+  try {
+    const allActiveRoutines = await db.holidays.findMany({
+      where: { jenis: 'rutin', deletedAt: null },
+    });
+
+    const tanggalMulai = new Date(new Date().setHours(0, 0, 0, 0));
+    const tanggalSelesai = new Date('2999-12-31');
+    const keterangan = `Hari libur rutin: ${days.join(', ')}`;
+
+    if (allActiveRoutines.length > 0) {
+      // UPDATE record pertama dengan semua hari (aman: tidak menghapus apa pun dulu)
+      const targetId = allActiveRoutines[0].id;
+      await db.holidays.update({
+        where: { id: targetId },
+        data: {
+          namaHari: JSON.stringify(days),
+          keterangan,
+          tanggalMulai,
+          tanggalSelesai,
+        },
+      });
+
+      // Baru setelah update berhasil, soft-delete record-record lain
+      for (let i = 1; i < allActiveRoutines.length; i++) {
+        await db.holidays.update({
+          where: { id: allActiveRoutines[i].id },
+          data: { deletedAt: new Date() },
+        });
+      }
+
+      const updated = await db.holidays.findUnique({ where: { id: targetId } });
+      return { success: true, data: updated };
+    }
+
+    // Tidak ada record rutin aktif → cek ada record soft-deleted saja
+    // SQLite tetap enforced UNIQUE constraint pada record soft-deleted, jadi kita hard-delete dulu
+    const allDeletedRoutines = await db.holidays.findMany({
+      where: { jenis: 'rutin', deletedAt: { not: null } },
+    });
+
+    for (const deleted of allDeletedRoutines) {
+      await db.holidays.delete({ where: { id: deleted.id } });
+    }
+
+    const holiday = await db.holidays.create({
+      data: {
+        nama: 'Hari Libur Rutin',
+        tanggalMulai,
+        tanggalSelesai,
+        jenis: 'rutin',
+        keterangan,
+        namaHari: JSON.stringify(days),
+      },
+    });
+
+    return { success: true, data: holiday };
+  } catch (error) {
+    console.error('Error upserting single routine holiday:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Gagal menyimpan hari libur rutin',
+    };
+  }
+}
+
+/**
+ * Soft delete hari libur rutin
+ */
+export async function deleteRoutineHoliday(id: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    await db.holidays.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+      },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error deleting routine holiday:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Gagal menghapus hari libur rutin',
+    };
+  }
+}
+
+/**
+ * Hard delete hari libur rutin (permanent)
+ */
+export async function forceDeleteRoutineHoliday(id: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    await db.holidays.delete({
+      where: { id },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error force deleting routine holiday:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Gagal menghapus hari libur rutin',
+    };
+  }
+}
+
+/**
+ * Cek apakah suatu tanggal merupakan hari libur rutin
  */
 export async function isRoutineHoliday(date: Date): Promise<boolean> {
-  const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
-  const routineDays = await getRoutineHolidayDays();
+  const dayOfWeek = date.getDay(); // 0 = Minggu, 6 = Sabtu
+  const dayName = dayOfWeek === 0 ? 'Minggu' : dayOfWeek === 6 ? 'Sabtu' : null;
 
-  // Map day numbers to day names
-  const dayName = DAY_NAMES_ID[dayOfWeek];
+  if (!dayName) {
+    return false;
+  }
 
-  return routineDays.includes(dayName);
-}
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-/**
- * Save routine holiday configuration
- * @param days Array of day names to configure as routine holidays
- */
-export async function saveRoutineHolidayDays(days: string[]): Promise<void> {
-  // First, delete any existing routine holiday configuration to ensure uniqueness
-  await db.holidays.deleteMany({
-    where: {
-      jenis: 'rutin',
-    },
-  });
-
-  // Create new routine holiday configuration
-  // Use a fixed name "Hari Libur Rutin" to identify this configuration
-  await db.holidays.create({
-    data: {
-      nama: 'Hari Libur Rutin',
-      tanggalMulai: new Date('1970-01-01'), // Dummy start date
-      tanggalSelesai: new Date('2100-12-31'), // Far future end date
-      jenis: 'rutin',
-      keterangan: 'Hari-hari rutin yang tidak wajib absen',
-      namaHari: JSON.stringify(days),
-    },
-  });
-}
-
-/**
- * Get the routine holiday configuration record for display
- */
-export async function getRoutineHolidayConfig(): Promise<{
-  id: string;
-  nama: string;
-  jenis: string;
-  keterangan: string | null;
-  namaHari: string[];
-  createdAt: Date;
-  updatedAt: Date;
-} | null> {
-  const config = await db.holidays.findFirst({
+  const holidays = await db.holidays.findMany({
     where: {
       jenis: 'rutin',
       deletedAt: null,
-    },
-    select: {
-      id: true,
-      nama: true,
-      jenis: true,
-      keterangan: true,
-      namaHari: true,
-      createdAt: true,
-      updatedAt: true,
+      tanggalMulai: {
+        lte: today,
+      },
+      tanggalSelesai: {
+        gte: today,
+      },
     },
   });
 
-  if (!config) {
-    return null;
-  }
-
-  try {
-    const namaHari = JSON.parse(config.namaHari || '[]');
-    return {
-      id: config.id,
-      nama: config.nama,
-      jenis: config.jenis,
-      keterangan: config.keterangan,
-      namaHari: Array.isArray(namaHari) ? namaHari : [],
-      createdAt: config.createdAt,
-      updatedAt: config.updatedAt,
-    };
-  } catch (e) {
-    console.error('Failed to parse routine holiday config:', e);
-    return {
-      id: config.id,
-      nama: config.nama,
-      jenis: config.jenis,
-      keterangan: config.keterangan,
-      namaHari: [],
-      createdAt: config.createdAt,
-      updatedAt: config.updatedAt,
-    };
-  }
+  return holidays.some(h => {
+    try {
+      const namaHari = JSON.parse(h.namaHari || '[]');
+      return namaHari.includes(dayName);
+    } catch {
+      return false;
+    }
+  });
 }

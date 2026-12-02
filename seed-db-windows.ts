@@ -21,7 +21,9 @@ async function main() {
       email: 'almaghfirah@bpjsketenagakerjaan.go.id',
       passwordHash,
       role: 'admin',
-      jabatan: 'Administrator',
+      jabatan: {
+        connect: { kode: 'admin' },
+      },
       telepon: '0851 1234 5678',
       jenisKelamin: 'Laki-laki',
       tempatLahir: 'Jakarta',
@@ -73,14 +75,22 @@ async function main() {
 
   // Create employee accounts
   const employees = [
-    { nip: 'YAM-0001', name: 'Arif Fatoni', email: 'ariffatoni065@gmail.com', jabatan: 'Staf Program', telepon: '0812 3456 7890' },
-    { nip: 'YAM-0002', name: 'Karyawan Satu', email: 'karyawan1@ym.org.au', jabatan: 'Staf Administrasi', telepon: '0823 4567 8901' },
+    { nip: 'YAM-0001', name: 'Arif Fatoni', email: 'ariffatoni065@gmail.com', jabatanKode: 'program', telepon: '0812 3456 7890' },
+    { nip: 'YAM-0002', name: 'Karyawan Satu', email: 'karyawan1@ym.org.au', jabatanKode: 'ga', telepon: '0823 4567 8901' },
   ]
   for (const emp of employees) {
     await prisma.employees.upsert({
       where: { email: emp.email },
       update: { passwordHash: karyawanPasswordHash },
-      create: { ...emp, passwordHash: karyawanPasswordHash, role: 'karyawan', jenisKelamin: 'Laki-laki', tempatLahir: 'Jakarta', tanggalLahir: new Date('1990-01-01'), sisaCuti: 12 }
+      create: {
+        ...emp,
+        passwordHash: karyawanPasswordHash,
+        role: 'karyawan',
+        jenisKelamin: 'Laki-laki',
+        tempatLahir: 'Jakarta',
+        tanggalLahir: new Date('1990-01-01'),
+        sisaCuti: 12,
+      }
     })
   }
   console.log('✅ Employee accounts created')

@@ -75,6 +75,7 @@ export async function generateLaporanRekapPdf(
     bulan: number;
     tahun: number;
     totalKaryawan: number;
+    hariKerja?: number;
   }
 ): Promise<void> {
   const pdfMake = await loadPdfMake();
@@ -108,6 +109,12 @@ export async function generateLaporanRekapPdf(
       },
       {
         text: `Total Karyawan: ${options.totalKaryawan}`,
+        style: 'subheader',
+        alignment: 'right',
+        margin: [0, 0, 0, 10]
+      },
+      {
+        text: options.hariKerja !== undefined ? `Hari Kerja Bulanan: ${options.hariKerja} hari` : '',
         style: 'subheader',
         alignment: 'right',
         margin: [0, 0, 0, 10]

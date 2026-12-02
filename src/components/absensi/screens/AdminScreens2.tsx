@@ -52,7 +52,7 @@ interface Employee {
   name: string;
   email: string;
   role: string;
-  jabatan: string;
+  jabatan: string | null;
   telepon?: string | null;
   jenisKelamin?: string | null;
   tempatLahir?: string | null;
@@ -76,13 +76,14 @@ interface EmployeeListResponse {
 }
 
 // Helper function to get jabatan label
-function getJabatanLabel(jabatan: string): string {
+function getJabatanLabel(jabatan: string | null | undefined): string {
+  if (!jabatan) return '-';
   const labels: Record<string, string> = {
-    takmir: 'Takmir',
-    imam: 'Imam Masjid',
-    ga: 'General Affair',
-    finance: 'Finance Controller',
-    program: 'Program Development',
+    GA: 'General Affair',
+    TK: 'Takmir',
+    IM: 'Imam Masjid',
+    FC: 'Finance Controller',
+    PD: 'Program Development',
   };
   return labels[jabatan] || jabatan;
 }
@@ -95,10 +96,34 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId, ex
   const [error, setError] = React.useState<string | null>(null);
   const [showDelete, setShowDelete] = React.useState<string | null>(null);
   const [searchTerm, setSearchTerm] = React.useState('');
-  const [selectedJabatan, setSelectedJabatan] = React.useState<JabatanOption | ''>('');
+  const [selectedJabatan, setSelectedJabatan] = React.useState<string>('');
+  const [jabatans, setJabatans] = React.useState<JabatanOption[]>([]);
   const [currentPage, setCurrentPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState<number>(10);
   const [totalData, setTotalData] = React.useState(0);
+
+  // Fetch jabatans from API
+  React.useEffect(() => {
+    const fetchJabatans = async () => {
+      try {
+        const response = await fetch('/api/admin/jabatans');
+        if (response.ok) {
+          const data = await response.json();
+          setJabatans(data);
+        }
+      } catch {
+        // If API fails, use default options
+        setJabatans([
+          { id: '1', kode: 'GA', nama: 'General Affair' },
+          { id: '2', kode: 'TK', nama: 'Takmir' },
+          { id: '3', kode: 'IM', nama: 'Imam Masjid' },
+          { id: '4', kode: 'FC', nama: 'Finance Controller' },
+          { id: '5', kode: 'PD', nama: 'Program Development' },
+        ]);
+      }
+    };
+    fetchJabatans();
+  }, []);
 
   // Fetch employees from API
   React.useEffect(() => {
@@ -133,7 +158,7 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId, ex
     if (!showDelete) return;
     
     try {
-      const response = await fetch(`/api/admin/employees/${showDelete}`, {
+      const response = await fetch(`/api/admin/employees/${showDelete}?hard=true`, {
         method: 'DELETE',
       });
       
@@ -274,14 +299,9 @@ export function DataKaryawanList({ onNavigate }: { onNavigate?: (s: ScreenId, ex
               <SelectInput
                 placeholder="Semua Jabatan"
                 value={selectedJabatan}
-                onChange={(e) => { setSelectedJabatan(e as JabatanOption); setCurrentPage(1); }}
+                onChange={(e) => { setSelectedJabatan(e as string); setCurrentPage(1); }}
                 options={[
-                  { value: "", label: "Semua Jabatan" },
-                  { value: "takmir", label: "Takmir" },
-                  { value: "imam", label: "Imam Masjid" },
-                  { value: "ga", label: "General Affair" },
-                  { value: "finance", label: "Finance Controller" },
-                  { value: "program", label: "Program Development" },
+                  ...jabatans.map(j => ({ value: j.kode, label: j.nama })),
                 ]}
               />
             </div>
@@ -463,7 +483,7 @@ interface Employee {
   name: string;
   email: string;
   role: string;
-  jabatan: string;
+  jabatan: string | null;
   telepon?: string | null;
   jenisKelamin?: string | null;
   tempatLahir?: string | null;
@@ -478,46 +498,66 @@ interface Employee {
   updatedAt: Date;
 }
 
-const JABATAN_OPTIONS = ['takmir', 'imam', 'ga', 'finance', 'program'] as const;
-type JabatanOption = typeof JABATAN_OPTIONS[number];
+// Interface for jabatan from API
+interface JabatanOption {
+  id: string;
+  kode: string;
+  nama: string;
+}
 
 const GENDER_OPTIONS = ['Laki-laki', 'Perempuan'] as const;
 const AGAMA_OPTIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'] as const;
-
-const JABATAN_LABELS: Record<JabatanOption, string> = {
-  takmir: 'Takmir',
-  imam: 'Imam Masjid',
-  ga: 'General Affair',
-  finance: 'Finance Controller',
-  program: 'Program Development',
-};
 
 const GENDER_VALUES: Record<string, string> = {
   'L': 'Laki-laki',
   'P': 'Perempuan',
 };
 
-export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit", employeeId?: string }) {
+export function DataKaryawanForm({ mode, employeeId, onNavigate }: { mode: "tambah" | "edit", employeeId?: string, onNavigate?: (s: ScreenId, extras?: { employeeId?: string }) => void }) {
   const [showSuccess, setShowSuccess] = React.useState(false);
   const [showError, setShowError] = React.useState(false);
   const [error, setError] = React.useState('');
   const [loading, setLoading] = React.useState(false);
   const [employee, setEmployee] = React.useState<Employee | null>(null);
+  const [jabatans, setJabatans] = React.useState<JabatanOption[]>([]);
   const isEdit = mode === "edit";
 
   // Form state
   const [nama, setNama] = React.useState('');
   const [nip, setNip] = React.useState('');
-  const [jabatan, setJabatan] = React.useState<JabatanOption>('takmir');
+  const [jabatan, setJabatan] = React.useState<string>('TK');
   const [email, setEmail] = React.useState('');
   const [telepon, setTelepon] = React.useState('');
-  const [jenisKelamin, setJenisKelamin] = React.useState<string>('');
+  const [jenisKelamin, setJenisKelamin] = React.useState<string>('Laki-laki');
   const [tempatLahir, setTempatLahir] = React.useState('');
   const [tanggalLahir, setTanggalLahir] = React.useState('');
   const [agama, setAgama] = React.useState<string>('Islam');
   const [alamat, setAlamat] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [confirmPassword, setConfirmPassword] = React.useState('');
+
+  // Fetch jabatans from API
+  React.useEffect(() => {
+    const fetchJabatans = async () => {
+      try {
+        const response = await fetch('/api/admin/jabatans');
+        if (response.ok) {
+          const data = await response.json();
+          setJabatans(data);
+        }
+      } catch {
+        // If API fails, use default options
+        setJabatans([
+          { id: '1', kode: 'GA', nama: 'General Affair' },
+          { id: '2', kode: 'TK', nama: 'Takmir' },
+          { id: '3', kode: 'IM', nama: 'Imam Masjid' },
+          { id: '4', kode: 'FC', nama: 'Finance Controller' },
+          { id: '5', kode: 'PD', nama: 'Program Development' },
+        ]);
+      }
+    };
+    fetchJabatans();
+  }, []);
 
   // Fetch employee data for edit mode
   React.useEffect(() => {
@@ -531,10 +571,11 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
           setEmployee(emp);
           setNama(emp.name);
           setNip(emp.nip);
-          setJabatan(emp.jabatan && (['takmir', 'imam', 'ga', 'finance', 'program'] as string[]).includes(emp.jabatan) ? emp.jabatan as JabatanOption : 'program');
+          const validJabatan = jabatans.some(j => j.kode === emp.jabatan) ? emp.jabatan : jabatans[0]?.kode || 'TK';
+          setJabatan(validJabatan);
           setEmail(emp.email);
           setTelepon(emp.telepon || '');
-          setJenisKelamin(emp.jenisKelamin || '');
+          setJenisKelamin(emp.jenisKelamin || 'Laki-laki');
           setTempatLahir(emp.tempatLahir || '');
           setTanggalLahir(emp.tanggalLahir ? new Date(emp.tanggalLahir).toISOString().split('T')[0] : '');
           setAgama(emp.agama || 'Islam');
@@ -546,7 +587,7 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
       };
       fetchEmployee();
     }
-  }, [isEdit, employeeId]);
+  }, [isEdit, employeeId, jabatans]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -594,6 +635,12 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
         throw new Error(errorMessage);
       }
 
+      // Setelah menambah karyawan baru, langsung alihkan ke halaman Lihat Data Karyawan
+      if (!isEdit) {
+        onNavigate?.("data-karyawan");
+        return;
+      }
+
       setShowSuccess(true);
     } catch (err: any) {
       setError(err.message);
@@ -603,7 +650,6 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
     }
   };
 
-  const getJabatanLabel = (j: JabatanOption) => JABATAN_LABELS[j];
   const getGenderValue = (g: string) => GENDER_VALUES[g] || g;
 
   return (
@@ -670,7 +716,7 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
             </div>
             <div>
               <p className="text-lg font-extrabold text-slate-900">{employee.name}</p>
-              <p className="text-sm text-slate-500">{employee.nip} &middot; {getJabatanLabel(employee.jabatan as JabatanOption)}</p>
+              <p className="text-sm text-slate-500">{employee.nip} &middot; {getJabatanLabel(employee.jabatan)}</p>
             </div>
           </div>
         )}
@@ -718,7 +764,6 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
                   </Field>
                   <Field label="Jenis Kelamin" required>
                     <SelectInput
-                      placeholder="Pilih jenis kelamin"
                       value={jenisKelamin}
                       onChange={(e) => setJenisKelamin(e as string)}
                       options={[
@@ -729,7 +774,6 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
                   </Field>
                   <Field label="Agama" required>
                     <SelectInput
-                      placeholder="Pilih agama"
                       value={agama}
                       onChange={(e) => setAgama(e as string)}
                       options={[
@@ -772,16 +816,9 @@ export function DataKaryawanForm({ mode, employeeId }: { mode: "tambah" | "edit"
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Jabatan" required>
                     <SelectInput
-                      placeholder="Pilih jabatan"
                       value={jabatan}
-                      onChange={(e) => setJabatan(e as JabatanOption)}
-                      options={[
-                        { value: "takmir", label: "Takmir" },
-                        { value: "imam", label: "Imam Masjid" },
-                        { value: "ga", label: "General Affair" },
-                        { value: "finance", label: "Finance Controller" },
-                        { value: "program", label: "Program Development" },
-                      ]}
+                      onChange={(e) => setJabatan(e as string)}
+                      options={jabatans.map(j => ({ value: j.kode, label: j.nama }))}
                     />
                   </Field>
                 </div>
@@ -1681,6 +1718,302 @@ export function StatistikKuis() {
               </tbody>
             </table>
           </div>
+        </CardBody>
+      </Card>
+    </div>
+  );
+}
+
+/* =============== Tambah Jabatan =============== */
+
+interface Jabatan {
+  id: string;
+  kode: string;
+  nama: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export function TambahJabatan() {
+  const [jabatans, setJabatans] = React.useState<Jabatan[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [showDelete, setShowDelete] = React.useState<string | null>(null);
+  const [showSuccess, setShowSuccess] = React.useState(false);
+  const [showError, setShowError] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState('');
+
+  // Form state
+  const [kode, setKode] = React.useState('');
+  const [nama, setNama] = React.useState('');
+  const [loadingSubmit, setLoadingSubmit] = React.useState(false);
+
+  // Fetch jabatans
+  React.useEffect(() => {
+    const fetchJabatans = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const response = await fetch('/api/admin/jabatans');
+        if (!response.ok) {
+          throw new Error('Gagal mengambil data jabatan');
+        }
+        const data = await response.json();
+        setJabatans(data);
+      } catch (err: any) {
+        setError(err.message || 'Gagal mengambil data jabatan');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchJabatans();
+  }, []);
+
+  const handleDelete = async () => {
+    if (!showDelete) return;
+
+    try {
+      const response = await fetch(`/api/admin/jabatans/${showDelete}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Gagal menghapus jabatan');
+      }
+
+      // Refresh data
+      const newData = jabatans.filter(j => j.id !== showDelete);
+      setJabatans(newData);
+      setShowDelete(null);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Gagal menghapus jabatan');
+      setShowError(true);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!kode.trim() || !nama.trim()) {
+      setErrorMessage('Kode dan nama jabatan tidak boleh kosong');
+      setShowError(true);
+      return;
+    }
+
+    setLoadingSubmit(true);
+    try {
+      const response = await fetch('/api/admin/jabatans', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ kode: kode.trim(), nama: nama.trim() }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Gagal menambahkan jabatan');
+      }
+
+      const newJabatan = await response.json();
+      setJabatans([...jabatans, newJabatan.data]);
+      setKode('');
+      setNama('');
+      setShowSuccess(true);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Gagal menambahkan jabatan');
+      setShowError(true);
+    } finally {
+      setLoadingSubmit(false);
+    }
+  };
+
+  const handleDeleteClick = (id: string) => {
+    const jabatan = jabatans.find(j => j.id === id);
+    if (jabatan) {
+      setShowDelete(id);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Error Modal */}
+      {showError && (
+        <Modal onClose={() => { setShowError(false); setErrorMessage(''); }}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <X className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Terjadi Kesalahan
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              {errorMessage}
+            </p>
+            <button
+              onClick={() => { setShowError(false); setErrorMessage(''); }}
+              className="mt-5 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+            >
+              Tutup
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Delete Confirm Modal */}
+      {showDelete && (
+        <Modal onClose={() => setShowDelete(null)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-100">
+              <Trash2 className="h-9 w-9 text-rose-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Hapus Jabatan?
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Anda akan menghapus permanen jabatan{" "}
+              <b className="text-slate-700">
+                {jabatans.find((j) => j.id === showDelete)?.kode || '...'}
+              </b>
+              . <b className="text-rose-600">Pastikan tidak ada karyawan yang menggunakan jabatan ini.</b>
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                onClick={() => setShowDelete(null)}
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                onClick={handleDelete}
+                className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-700"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Success Modal */}
+      {showSuccess && (
+        <Modal onClose={() => setShowSuccess(false)}>
+          <div className="text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
+              <CheckCircle2 className="h-9 w-9 text-emerald-600" />
+            </div>
+            <h3 className="mt-4 text-xl font-extrabold text-slate-900">
+              Berhasil!
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Jabatan baru berhasil ditambahkan.
+            </p>
+            <button
+              onClick={() => setShowSuccess(false)}
+              className="mt-5 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
+            >
+              Tutup
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {/* Stats */}
+      <KpiCard label="Total Jabatan" value={jabatans.length} icon={Database} tone="blue" />
+
+      {/* Form Card */}
+      <Card>
+        <CardHeader
+          title="Tambah Jabatan Baru"
+          icon={UserPlus}
+          iconColor="blue"
+        />
+        <CardBody>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Kode Jabatan" required hint="Kode Unik bisa berupa singkatan contoh: GA">
+                <TextInput
+                  icon={User}
+                  value={kode}
+                  onChange={(e) => setKode(e.target.value)}
+                  placeholder="kode-jabatan"
+                  required
+                  disabled={loadingSubmit}
+                />
+              </Field>
+              <Field label="Nama Jabatan" required>
+                <TextInput
+                  icon={Briefcase}
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  placeholder="Nama lengkap jabatan"
+                  required
+                  disabled={loadingSubmit}
+                />
+              </Field>
+            </div>
+            <PrimaryButton
+              icon={Plus}
+              type="submit"
+              disabled={loadingSubmit || loading}
+            >
+              {loadingSubmit ? "Menyimpan..." : "Tambah Jabatan"}
+            </PrimaryButton>
+          </form>
+        </CardBody>
+      </Card>
+
+      {/* List Card */}
+      <Card>
+        <CardHeader
+          title="Daftar Jabatan"
+          icon={Database}
+          iconColor="blue"
+        />
+        <CardBody>
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+            </div>
+          ) : jabatans.length === 0 ? (
+            <div className="text-center py-8">
+              <p className="text-slate-500">Belum ada jabatan yang ditambahkan.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-blue-600 text-left text-xs font-bold uppercase tracking-wider text-white">
+                    <th className="px-3 py-2.5">No</th>
+                    <th className="px-3 py-2.5">Kode</th>
+                    <th className="px-3 py-2.5">Nama</th>
+                    <th className="px-3 py-2.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {jabatans.map((jabatan, i) => (
+                    <tr key={jabatan.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-3 font-medium text-slate-500">
+                        {i + 1}
+                      </td>
+                      <td className="px-3 py-3 font-mono font-bold text-slate-900">{jabatan.kode}</td>
+                      <td className="px-3 py-3 font-medium text-slate-700">{jabatan.nama}</td>
+                      <td className="px-3 py-3 text-right">
+                        <button
+                          onClick={() => handleDeleteClick(jabatan.id)}
+                          className="rounded-lg bg-rose-100 px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-200"
+                        >
+                          Hapus
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardBody>
       </Card>
     </div>

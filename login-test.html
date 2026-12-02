@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        pre { background: #f8f9fa; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Login API Test</h1>
+    <form id="loginForm">
+        <label>Identifier:</label><br>
+        <input type="text" id="identifier" value="almaghfirah@bpjsketenagakerjaan.go.id" style="width: 300px;"><br>
+        <label>Password:</label><br>
+        <input type="password" id="password" value="admin123" style="width: 300px;"><br><br>
+        <button type="submit">Login</button>
+    </form>
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const identifier = document.getElementById('identifier').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ identifier, password })
+                });
+                
+                const data = await response.json();
+                
+                const resultDiv = document.getElementById('result');
+                if (response.ok) {
+                    resultDiv.innerHTML = '<div class="result success">\n                        <h3>Login Berhasil!</h3>\n                        <p>User: ' + data.user.name + '</p>\n                        <p>Role: ' + data.user.role + '</p>\n                        <p>Token: ' + data.token.substring(0, 20) + '...</p>\n                        <pre>' + JSON.stringify(data, null, 2) + '</pre>\n                    </div>';
+                } else {
+                    resultDiv.innerHTML = '<div class="result error">\n                        <h3>Login Gagal</h3>\n                        <p>' + (data.error || 'Unknown error') + '</p>\n                        <pre>' + JSON.stringify(data, null, 2) + '</pre>\n                    </div>';
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = '<div class="result error">\n                    <h3>Network Error</h3>\n                    <p>' + error.message + '</p>\n                </div>';
+            }
+        });
+    </script>
+</body>
+</html>

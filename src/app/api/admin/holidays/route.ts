@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     const holidays = await getAllHolidaysService(
       searchParams.page,
       searchParams.limit,
-      searchParams.jenis,
+      validatedSearch.data.jenis,
       searchParams.year
     );
 

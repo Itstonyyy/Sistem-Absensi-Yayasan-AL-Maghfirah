@@ -2,12 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth-middleware';
 import {
   createWorkScheduleSchema,
-  setDefaultScheduleSchema,
 } from '@/validations/schedule.validation';
 import {
   getAllWorkSchedules as getAllSchedulesService,
   createWorkSchedule as createWorkScheduleService,
-  getDefaultWorkSchedule as getDefaultScheduleService,
+  getOrCreateDefaultWorkSchedule as getDefaultScheduleService,
 } from '@/services/schedule.service';
 import { getHolidayStats as getHolidayStatsService } from '@/services/holiday.service';
 

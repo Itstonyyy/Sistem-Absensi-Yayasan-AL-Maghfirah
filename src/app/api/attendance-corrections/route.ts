@@ -48,7 +48,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     // Determine if admin is creating correction for another employee
-    // Admin can create correction with just employeeId + tanggal (attendanceId is optional)
     const isCreatingByAdmin = user.role === 'admin' && body.employeeId;
 
     let result;
@@ -56,7 +55,6 @@ export async function POST(request: NextRequest) {
     if (isCreatingByAdmin) {
       // Admin creating correction for another employee
       // Use admin schema which validates employeeId + tanggal + time fields based on jenisKoreksi
-      // attendanceId is optional - admin can create correction without existing attendance record
       const input = createAdminAttendanceCorrectionSchema.parse(body);
       result = await createAdminAttendanceCorrection({
         ...input,

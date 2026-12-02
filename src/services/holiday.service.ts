@@ -1,9 +1,11 @@
 import { db } from '@/lib/db';
-import { 
-  CreateHolidayInput, 
+import {
+  CreateHolidayInput,
   UpdateHolidayInput,
   HolidayJenis
 } from '@/validations/holiday.validation';
+
+export type { HolidayJenis, CreateHolidayInput, UpdateHolidayInput };
 
 /**
  * Get all holidays with pagination and filtering
@@ -24,12 +26,32 @@ export async function getAllHolidays(
     where.jenis = jenis;
   }
 
-  const whereClause = jenis || year ? where : { deletedAt: null };
+  // Filter berdasarkan tahun (hari libur yang rentang tanggalnya menyentuh tahun tsb)
+  if (year) {
+    const startDate = new Date(`${year}-01-01`);
+    const endDate = new Date(`${year}-12-31T23:59:59.999`);
+    where.OR = [
+      {
+        tanggalMulai: { gte: startDate, lte: endDate },
+      },
+      {
+        tanggalSelesai: { gte: startDate, lte: endDate },
+      },
+      {
+        tanggalMulai: { lte: startDate },
+        tanggalSelesai: { gte: endDate },
+      },
+    ];
+  }
+
+  // Saat difilter (jenis/tahun) tampilkan semua hasil tanpa paginasi agar admin
+  // bisa melihat seluruh hari libur pada filter yang dipilih.
+  const isFiltered = Boolean(jenis || year);
 
   const [holidays, total] = await Promise.all([
     db.holidays.findMany({
-      skip: jenis || year ? undefined : skip,
-      take: jenis || year ? 50 : limit,
+      skip: isFiltered ? undefined : skip,
+      take: isFiltered ? 200 : limit,
       where,
       orderBy: {
         tanggalMulai: 'asc',
@@ -44,7 +66,7 @@ export async function getAllHolidays(
     data: holidays,
     total,
     page,
-    totalPages: Math.ceil(total / (jenis || year ? 50 : limit)),
+    totalPages: Math.ceil(total / (isFiltered ? 200 : limit)),
   };
 }
 
@@ -78,11 +100,12 @@ export async function isHoliday(date: Date): Promise<{ isHoliday: boolean; holid
  * Get holiday statistics
  */
 export async function getHolidayStats() {
-  const [total, nasional, khusus, rutin] = await Promise.all([
+  const [total, nasional, khusus, rutin, collectiveLeave] = await Promise.all([
     db.holidays.count({ where: { deletedAt: null } }),
     db.holidays.count({ where: { jenis: 'nasional', deletedAt: null } }),
     db.holidays.count({ where: { jenis: 'khusus', deletedAt: null } }),
     db.holidays.count({ where: { jenis: 'rutin', deletedAt: null } }),
+    db.holidays.count({ where: { jenis: 'collective_leave', deletedAt: null } }),
   ]);
 
   return {
@@ -90,6 +113,7 @@ export async function getHolidayStats() {
     nasional,
     khusus,
     rutin,
+    collectiveLeave,
   };
 }
 
@@ -232,6 +256,36 @@ export async function getHolidaysByType(jenis: HolidayJenis) {
     where: {
       jenis,
       deletedAt: null,
+    },
+    orderBy: {
+      tanggalMulai: 'asc',
+    },
+  });
+}
+
+/**
+ * Get holidays by type with date range filter
+ */
+export async function getHolidaysByTypeAndYear(jenis: HolidayJenis, year: string) {
+  const startDate = new Date(`${year}-01-01`);
+  const endDate = new Date(`${year}-12-31T23:59:59.999Z`);
+
+  return await db.holidays.findMany({
+    where: {
+      jenis,
+      deletedAt: null,
+      OR: [
+        {
+          tanggalMulai: { gte: startDate, lte: endDate },
+        },
+        {
+          tanggalSelesai: { gte: startDate, lte: endDate },
+        },
+        {
+          tanggalMulai: { lte: startDate },
+          tanggalSelesai: { gte: endDate },
+        },
+      ],
     },
     orderBy: {
       tanggalMulai: 'asc',

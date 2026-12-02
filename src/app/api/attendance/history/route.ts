@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth-middleware';
 import { attendanceHistoryQuerySchema } from '@/validations/attendance.validation';
 import { getAttendanceHistory, getAllAttendances } from '@/services/attendance.service';
+import { backfillLeaveAttendanceThrottled } from '@/services/leave.service';
 
 /**
  * GET /api/attendance/history
@@ -28,6 +29,10 @@ export async function GET(request: NextRequest) {
       page: Number(searchParams.get('page') || '1'),
       limit: Number(searchParams.get('limit') || '10'),
     };
+
+    // Heal missing per-day leave attendance for already-approved requests
+    // before reading, so riwayat reflects approved izin/sakit/cuti.
+    await backfillLeaveAttendanceThrottled();
 
     // Validate query params
     const validatedQuery = attendanceHistoryQuerySchema.parse(query);

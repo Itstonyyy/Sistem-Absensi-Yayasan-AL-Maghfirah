@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth-middleware';
 import { getAttendanceDetailByEmployee, getActiveEmployees } from '@/services/report.service';
+import { backfillLeaveAttendanceThrottled } from '@/services/leave.service';
 
 interface DetailLaporanRow {
   id: number;
@@ -50,6 +51,9 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Heal missing per-day leave attendance for already-approved requests.
+    await backfillLeaveAttendanceThrottled();
 
     const data: DetailLaporanRow[] = await getAttendanceDetailByEmployee(employeeId, bulan, tahun);
     const employees = await getActiveEmployees();

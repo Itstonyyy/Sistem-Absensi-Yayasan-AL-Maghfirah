@@ -227,11 +227,17 @@ export function StatusBadge({ status }: { status: StatusType }) {
     aktif: { label: "Aktif", cls: "bg-emerald-100 text-emerald-700" },
     tidak_aktif: { label: "Nonaktif", cls: "bg-slate-100 text-slate-600" },
   };
-  const m = map[status];
+
+  // Handle potential undefined status gracefully
+  const m = map[status] ?? {
+    label: "Status Tidak Diketahui",
+    cls: "bg-gray-100 text-gray-700",
+  };
+
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold",
+        "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold",
         m.cls,
       )}
     >
@@ -333,7 +339,7 @@ export function BlueButton({
   const variantClasses = variant === "outline"
     ? "border border-blue-200 bg-white text-blue-600 hover:bg-blue-50"
     : "bg-blue-600 text-white hover:bg-blue-700";
-  
+
   return (
     <button
       className={cn(

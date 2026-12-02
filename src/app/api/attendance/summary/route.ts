@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth-middleware';
 import { getAttendanceSummaryStats } from '@/services/attendance.service';
+import { backfillLeaveAttendanceThrottled } from '@/services/leave.service';
 import { getFirstDayOfMonth, getFirstDayOfNextMonth } from '@/lib/utils';
 
 /**
@@ -56,6 +57,9 @@ export async function GET(request: NextRequest) {
         endDate: getFirstDayOfNextMonth(currentYear, currentMonth),
       };
     }
+
+    // Heal missing per-day leave attendance for already-approved requests.
+    await backfillLeaveAttendanceThrottled();
 
     const result = await getAttendanceSummaryStats(authResult.user!.id, query);
 

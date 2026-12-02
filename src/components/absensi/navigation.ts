@@ -19,6 +19,7 @@ import {
   Users,
   ChevronDown,
   ChevronRight,
+  UserCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -55,6 +56,7 @@ export type ScreenId =
   | "data-karyawan"
   | "tambah-data-karyawan"
   | "edit-data-karyawan"
+  | "tambah-jabatan"
   | "manajemen-kuis"
   | "tambah-pertanyaan"
   | "edit-pertanyaan"
@@ -62,9 +64,9 @@ export type ScreenId =
   | "manajemen-hari-libur"
   | "tambah-hari-libur"
   | "edit-hari-libur"
-  | "daftar-jadwal-kerja"
-  | "tambah-jadwal-kerja"
-  | "edit-jadwal-kerja"
+  | "daftar-jadwal-kerja-custom"
+  | "tambah-jadwal-kerja-custom"
+  | "edit-jadwal-kerja-custom"
   | "jadwal-kerja-default"
   | "pengaturan-hari-libur-rutin"
   | "pengaturan-lokasi-gps"
@@ -100,6 +102,7 @@ const ADMIN_SCREEN_IDS = new Set<ScreenId>([
   "data-karyawan",
   "tambah-data-karyawan",
   "edit-data-karyawan",
+  "tambah-jabatan",
   "manajemen-kuis",
   "tambah-pertanyaan",
   "edit-pertanyaan",
@@ -107,9 +110,9 @@ const ADMIN_SCREEN_IDS = new Set<ScreenId>([
   "manajemen-hari-libur",
   "tambah-hari-libur",
   "edit-hari-libur",
-  "daftar-jadwal-kerja",
-  "tambah-jadwal-kerja",
-  "edit-jadwal-kerja",
+  "daftar-jadwal-kerja-custom",
+  "tambah-jadwal-kerja-custom",
+  "edit-jadwal-kerja-custom",
   "jadwal-kerja-default",
   "pengaturan-hari-libur-rutin",
   "pengaturan-lokasi-gps",
@@ -191,6 +194,7 @@ export const ADMIN_NAV: NavItem[] = [
       { id: "data-karyawan", label: "Lihat Data Karyawan", icon: Users },
       { id: "tambah-data-karyawan", label: "Tambah Data Karyawan", icon: ChevronRight },
       { id: "edit-data-karyawan", label: "Edit Data Karyawan", icon: ChevronRight },
+      { id: "tambah-jabatan", label: "Tambah Jabatan", icon: ChevronRight },
     ],
   },
   {
@@ -229,9 +233,9 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Pengaturan",
     icon: Settings,
     children: [
-      { id: "daftar-jadwal-kerja", label: "Daftar Jadwal Kerja", icon: ChevronRight },
-      { id: "tambah-jadwal-kerja", label: "Tambah Jadwal Kerja", icon: ChevronRight },
-      { id: "edit-jadwal-kerja", label: "Edit Jadwal Kerja", icon: ChevronRight },
+      { id: "daftar-jadwal-kerja-custom", label: "Daftar Jadwal Kerja Custom", icon: ChevronRight },
+      { id: "tambah-jadwal-kerja-custom", label: "Tambah Jadwal Kerja Custom", icon: ChevronRight },
+      { id: "edit-jadwal-kerja-custom", label: "Edit Jadwal Kerja Custom", icon: ChevronRight },
       { id: "jadwal-kerja-default", label: "Jadwal Kerja Default", icon: ChevronRight },
       { id: "pengaturan-lokasi-gps", label: "Pengaturan Lokasi GPS", icon: ChevronRight },
       { id: "tambah-lokasi-gps", label: "Tambah Lokasi GPS", icon: ChevronRight },
@@ -330,6 +334,10 @@ export function getBreadcrumb(
       title: "Edit Data Karyawan",
       subtitle: "Perbarui informasi data karyawan.",
     },
+    "tambah-jabatan": {
+      title: "Tambah Jabatan",
+      subtitle: "Kelola posisi-posisi jabatan karyawan (tambah, hapus).",
+    },
     "manajemen-kuis": {
       title: "Bank Soal Kuis Sejarah Islam",
       subtitle: "Kelola bank soal kuis untuk absensi pulang.",
@@ -364,13 +372,13 @@ export function getBreadcrumb(
       title: "Detail Laporan Perkaryawan",
       subtitle: "Rincian data kehadiran karyawan berdasarkan periode dan jenis laporan.",
     },
-    "daftar-jadwal-kerja": {
-      title: "Daftar Jadwal Kerja",
-      subtitle: "Kelola jadwal kerja per karyawan.",
+    "daftar-jadwal-kerja-custom": {
+      title: "Daftar Jadwal Kerja Custom",
+      subtitle: "Kelola jadwal kerja khusus per karyawan.",
     },
-    "tambah-jadwal-kerja": {
-      title: "Tambah Jadwal Kerja",
-      subtitle: "Atur jadwal kerja karyawan.",
+    "tambah-jadwal-kerja-custom": {
+      title: "Tambah Jadwal Kerja Custom",
+      subtitle: "Buat jadwal kerja khusus untuk karyawan.",
     },
     "jadwal-kerja-default": {
       title: "Jadwal Kerja Default",

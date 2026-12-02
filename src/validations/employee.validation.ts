@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// Jabatan yang valid sesuai data master
-const JABATAN_OPTIONS = ['takmir', 'imam', 'ga', 'finance', 'program'] as const;
+// Jabatan yang valid sesuai data master (kode di database adalah UPPERCASE)
+const JABATAN_OPTIONS = ['GA', 'TK', 'IM', 'FC', 'PD'] as const;
 
 // Jenis kelamin yang valid
 const JENIS_KELAMIN_OPTIONS = ['Laki-laki', 'Perempuan'] as const;
@@ -90,7 +90,7 @@ export interface Employee {
   name: string;
   email: string;
   role: string;
-  jabatan: string;
+  jabatan: string | null;
   telepon?: string | null;
   jenisKelamin?: string | null;
   tempatLahir?: string | null;
@@ -110,7 +110,7 @@ export interface EmployeeMinimal {
   id: string;
   name: string;
   nip: string;
-  jabatan: string;
+  jabatan: string | null;
 }
 
 export interface EmployeeListResponse {

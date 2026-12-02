@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Valid jenis hari libur
-const HOLIDAY_JENIS_OPTIONS = ['rutin', 'nasional', 'khusus'] as const;
+const HOLIDAY_JENIS_OPTIONS = ['rutin', 'nasional', 'khusus', 'collective_leave'] as const;
 
 // Schema untuk membuat holiday baru
 export const createHolidaySchema = z.object({
@@ -18,9 +18,9 @@ export const createHolidaySchema = z.object({
   keterangan: z.string()
     .max(500, 'Keterangan terlalu panjang')
     .optional(),
-  namaHari: z.string()
+  namaHari: z.array(z.string())
     .optional()
-    .transform((val) => val ? JSON.parse(val) : []),
+    .default([]),
 }).refine(
   (data) => {
     // For jenis 'rutin', skip date validation and namaHari is required
@@ -44,9 +44,9 @@ export const updateHolidaySchema = z.object({
   keterangan: z.string()
     .max(500, 'Keterangan terlalu panjang')
     .optional(),
-  namaHari: z.string()
+  namaHari: z.array(z.string())
     .optional()
-    .transform((val) => val ? JSON.parse(val) : []),
+    .default([]),
   deletedAt: z.coerce.date().optional(),
 }).refine(
   (data) => {

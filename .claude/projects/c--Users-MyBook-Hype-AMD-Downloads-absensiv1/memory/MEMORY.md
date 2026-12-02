@@ -1,0 +1,1 @@
+- [Routine Holiday Consolidation](routine-holiday-consolidation.md) — Single record storage for routine holidays

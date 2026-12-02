@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticate } from '@/lib/auth-middleware';
-import { getAttendanceSummaryByMonth, getActiveEmployees } from '@/services/report.service';
+import { getAttendanceSummaryByMonth, getActiveEmployees, getWorkingDaysForMonth } from '@/services/report.service';
+import { backfillLeaveAttendanceThrottled } from '@/services/leave.service';
 
 interface LaporanRow {
   id: number;
   nama: string;
   nip: string;
-  jabatan: string;
+  jabatan: string | null;
   hadir: number;
   terlambat: number;
   tidakHadir: number;
@@ -43,12 +44,20 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Heal missing per-day leave attendance for already-approved requests.
+    await backfillLeaveAttendanceThrottled();
+
     const data: LaporanRow[] = await getAttendanceSummaryByMonth(bulan, tahun);
     const employees = await getActiveEmployees();
+    // Working days in the month: days that are neither routine holidays
+    // (configured on the holiday management page) nor covered by any
+    // admin-set holiday in the holiday management data.
+    const hariKerja = await getWorkingDaysForMonth(bulan, tahun);
 
     return NextResponse.json({
       data,
       totalKaryawan: employees.length,
+      hariKerja,
       bulan,
       tahun,
     });

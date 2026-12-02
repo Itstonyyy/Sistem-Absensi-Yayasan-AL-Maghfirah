@@ -31,6 +31,21 @@ export async function login(input: LoginInput) {
     where: {
       OR: [{ email: sanitizedIdentifier }, { nip: sanitizedIdentifier }],
     },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      nip: true,
+      passwordHash: true,
+      isActive: true,
+      jabatan: {
+        select: {
+          kode: true,
+          nama: true,
+        },
+      },
+    },
   });
 
   // Check if account is active (must be before role check)
@@ -79,7 +94,7 @@ export async function login(input: LoginInput) {
       email: employee.email,
       role: employee.role,
       nip: employee.nip,
-      jabatan: employee.jabatan,
+      jabatan: employee.jabatan?.kode ?? null,
     },
     token,
   };
@@ -97,8 +112,13 @@ export async function getUserById(id: string) {
       email: true,
       role: true,
       nip: true,
-      jabatan: true,
       isActive: true,
+      jabatan: {
+        select: {
+          kode: true,
+          nama: true,
+        },
+      },
     },
   });
 
@@ -106,7 +126,10 @@ export async function getUserById(id: string) {
     return null;
   }
 
-  return employee;
+  return {
+    ...employee,
+    jabatan: employee.jabatan?.nama ?? null,
+  };
 }
 
 /**
@@ -159,7 +182,7 @@ export async function getCurrentUserProfile(userId: string) {
       email: true,
       role: true,
       nip: true,
-      jabatan: true,
+      jabatan: { select: { kode: true, nama: true } },
       telepon: true,
       jenisKelamin: true,
       tempatLahir: true,
@@ -178,7 +201,10 @@ export async function getCurrentUserProfile(userId: string) {
     return null;
   }
 
-  return employee;
+  return {
+    ...employee,
+    jabatan: employee.jabatan?.nama ?? null,
+  };
 }
 
 /**
@@ -213,7 +239,7 @@ export async function updateCurrentUserProfile(userId: string, input: {
       email: true,
       role: true,
       nip: true,
-      jabatan: true,
+      jabatan: { select: { kode: true, nama: true } },
       telepon: true,
       jenisKelamin: true,
       tempatLahir: true,
@@ -226,7 +252,10 @@ export async function updateCurrentUserProfile(userId: string, input: {
     },
   });
 
-  return employee;
+  return {
+    ...employee,
+    jabatan: employee.jabatan?.nama ?? null,
+  };
 }
 
 /**

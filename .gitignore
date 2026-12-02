@@ -1,87 +1,52 @@
+# Skrip pembersihan - dihapus setelah digunakan
+# cleanup-routine-holidays.mjs
+
+
 # Dependencies
 node_modules/
 
-# Build outputs
+# Next.js
 .next/
-.out/
-.next/standalone/
-
-# Database
-prisma/*.db
-prisma/*.bak
-
-# Environment files (keep .env.example if needed)
-.env*
-
-# Logs
-*.log
-dev.log
-server.log
-
-# Lock files (bun - package-lock.json is preferred for reproducibility)
-bun.lock
-
-# TypeScript build cache
-tsconfig.tsbuildinfo
-
-# Next.js auto-generated type declarations
+out/
 next-env.d.ts
 
-# IDE and editor
-.idea/
-.vscode/
-*.swp
-*.swo
-*.idea
-*.sublime-workspace
-*.sublime-project
+# Environment variables (RAHASIA)
+.env
+.env.*
+!.env.example
 
-# OS generated files
+# Build outputs
+build/
+dist/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+bun-debug.log*
+
+# Database temporary files
+*.db-journal
+*.sqlite-journal
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# OS
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
 
-# Coverage reports
-coverage/
-*.check
-
 # Temporary files
-*.tmp
-tmp.sql
+tmp/
+temp/
 
-# Debug files
-*.gdb
-
-# Optional npm cache
-.npm
-
-# Optional vulcan
-.vultr/
-
-# Local test database files
-*.sqlite
-*.sqlite3
-
-# Tool results (temporary output from code execution tools)
-tool-results/
-
-# Test files that shouldn't be committed
-login-test.html
-
-# Documentation files (untrack all markdown documentation except README.md)
-AGENTS.md
-BACKEND_*.md
-DATABASE_*.md
-ERD.md
-README_FIX*.md
-download/*.md
-
-# Utility scripts for local use
-check_db.ts
-
-# Server pid files
-*.pid
+# Cleanup scripts (sesuaikan jika masih digunakan)
+# cleanup-routine-holidays.mjs

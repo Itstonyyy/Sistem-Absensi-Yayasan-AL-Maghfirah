@@ -9,6 +9,7 @@ import {
 } from '@/validations/leave.validation';
 import { isHoliday } from '@/services/holiday.service';
 import { getEmployeeById } from '@/services/employee.service';
+import { getRoutineHolidayDays, DAY_NAMES_ID } from '@/services/routine-holiday.service';
 
 /**
  * Maximum leave days per year
@@ -99,7 +100,7 @@ export async function getAllLeaveRequests(
             id: true,
             name: true,
             nip: true,
-            jabatan: true,
+            jabatan: { select: { kode: true, nama: true } },
             sisaCuti: true,
           },
         },
@@ -115,7 +116,12 @@ export async function getAllLeaveRequests(
   ]);
 
   return {
-    data,
+    data: data.map(item => ({
+      ...item,
+      employee: item.employee
+        ? { ...item.employee, jabatan: item.employee.jabatan?.nama ?? null }
+        : null,
+    })),
     total,
     page,
     limit,
@@ -188,7 +194,7 @@ export async function getLeaveRequestsByEmployee(
             id: true,
             name: true,
             nip: true,
-            jabatan: true,
+            jabatan: { select: { kode: true, nama: true } },
             sisaCuti: true,
           },
         },
@@ -204,7 +210,12 @@ export async function getLeaveRequestsByEmployee(
   ]);
 
   return {
-    data,
+    data: data.map(item => ({
+      ...item,
+      employee: item.employee
+        ? { ...item.employee, jabatan: item.employee.jabatan?.nama ?? null }
+        : null,
+    })),
     total,
     page,
     limit,
@@ -216,7 +227,7 @@ export async function getLeaveRequestsByEmployee(
  * Get leave request by ID
  */
 export async function getLeaveRequestById(id: string): Promise<any | null> {
-  return await db.leave_requests.findUnique({
+  const result = await db.leave_requests.findUnique({
     where: { id, deletedAt: null },
     include: {
       employee: {
@@ -224,7 +235,7 @@ export async function getLeaveRequestById(id: string): Promise<any | null> {
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
           sisaCuti: true,
         },
       },
@@ -236,6 +247,15 @@ export async function getLeaveRequestById(id: string): Promise<any | null> {
       },
     },
   });
+
+  if (!result) return null;
+
+  return {
+    ...result,
+    employee: result.employee
+      ? { ...result.employee, jabatan: result.employee.jabatan?.nama ?? null }
+      : undefined,
+  };
 }
 
 /**
@@ -263,7 +283,7 @@ export async function getPendingLeaveRequests(
             id: true,
             name: true,
             nip: true,
-            jabatan: true,
+            jabatan: { select: { kode: true, nama: true } },
             sisaCuti: true,
           },
         },
@@ -284,7 +304,12 @@ export async function getPendingLeaveRequests(
   ]);
 
   return {
-    data,
+    data: data.map(item => ({
+      ...item,
+      employee: item.employee
+        ? { ...item.employee, jabatan: item.employee.jabatan?.nama ?? null }
+        : null,
+    })),
     total,
     page,
     limit,
@@ -372,13 +397,18 @@ export async function createLeaveRequest(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
     },
   });
 
-  return leaveRequest;
+  return {
+    ...leaveRequest,
+    employee: leaveRequest.employee
+      ? { ...leaveRequest.employee, jabatan: leaveRequest.employee.jabatan?.nama ?? null }
+      : undefined,
+  };
 }
 
 /**
@@ -408,6 +438,117 @@ async function createAdminActivityLog(params: {
   });
 }
 
+// ===== Attendance record helpers for approved leaves =====
+//
+// Attendance rows store `tanggal` as 17:00 UTC of the PREVIOUS UTC day,
+// which equals 00:00 WIB of the target Jakarta calendar day. All leave
+// attendance creation goes through the helpers below so the convention
+// stays consistent with the rest of the system (check-in/check-out).
+
+function jakartaDayFromDateUTC(d: Date): string {
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** 17:00 UTC of the previous day (= 00:00 WIB of the given Jakarta day) */
+function jktDayStartUTC(day: Date): Date {
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() - 1, 17, 0, 0, 0));
+}
+
+/** 00:00 UTC of the given day — used only to detect legacy rows */
+function jktDayLegacyUTC(day: Date): Date {
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()));
+}
+
+/**
+ * Create per-day attendance records (status = izin/sakit/cuti) for an
+ * approved leave request, skipping weekend/routine-libur days.
+ * Idempotent: skips days that already have a record. Returns the number
+ * of records created.
+ */
+async function ensureLeaveAttendanceForRequest(leaveRequest: any): Promise<number> {
+  const { employeeId, jenis, tanggalMulai, tanggalSelesai, alasan } = leaveRequest;
+  const routineDays = await getRoutineHolidayDays();
+  const start = new Date(tanggalMulai);
+  const end = new Date(tanggalSelesai);
+  const label = jenis === 'cuti' ? 'Cuti' : jenis === 'izin' ? 'Izin' : 'Sakit';
+
+  // Fetch all existing attendance for the period once (covers both the
+  // current 17:00-UTC convention and legacy 00:00-UTC rows).
+  const rangeStart = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate() - 1, 17, 0, 0, 0));
+  const rangeEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() + 1, 17, 0, 0, 0));
+  const existing = await db.attendances.findMany({
+    where: { employeeId, tanggal: { gte: rangeStart, lt: rangeEnd }, deletedAt: null },
+    select: { tanggal: true },
+  });
+  const coveredDays = new Set<string>();
+  for (const att of existing) {
+    const t = att.tanggal;
+    coveredDays.add(jakartaDayFromDateUTC(new Date(t.getTime() + 7 * 60 * 60 * 1000))); // current convention
+    coveredDays.add(jakartaDayFromDateUTC(t)); // legacy 00:00 UTC rows
+  }
+
+  const toCreate: { tanggal: Date; status: string; keterangan: string }[] = [];
+  const cursor = new Date(start);
+  let guard = 0;
+  while (cursor.getTime() <= end.getTime() && guard < 400) {
+    guard += 1;
+    // Treat the cursor as pure calendar days (dates were parsed from UTC strings)
+    const dayUTC = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), cursor.getUTCDate()));
+    if (!isWeekend(dayUTC) && !routineDays.includes(DAY_NAMES_ID[dayUTC.getUTCDay()])) {
+      const dayStr = jakartaDayFromDateUTC(dayUTC);
+      if (!coveredDays.has(dayStr)) {
+        toCreate.push({
+          tanggal: jktDayStartUTC(dayUTC),
+          status: jenis,
+          keterangan: `${label} - ${alasan || ''}`,
+        });
+      }
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  for (const rec of toCreate) {
+    await db.attendances.create({ data: { employeeId, ...rec } });
+  }
+  return toCreate.length;
+}
+
+/**
+ * Backfill attendance records for all already-approved leave requests
+ * that are missing them (e.g. requests approved before the per-day
+ * attendance creation existed, or approved while the buggy 00:00-UTC
+ * date convention was in use). Idempotent and cheap: existing records
+ * are detected by the helpers above and skipped.
+ */
+export async function backfillLeaveAttendance(): Promise<number> {
+  const approved = await db.leave_requests.findMany({
+    where: { status: 'approved', deletedAt: null },
+  });
+  let created = 0;
+  for (const req of approved) {
+    try {
+      created += await ensureLeaveAttendanceForRequest(req);
+    } catch (e) {
+      console.error('Failed to backfill leave attendance for request', req.id, e);
+    }
+  }
+  return created;
+}
+
+// Throttle the backfill so repeated page loads don't re-query everything.
+let lastBackfillAt = 0;
+const BACKFILL_THROTTLE_MS = 5 * 60 * 1000;
+export async function backfillLeaveAttendanceThrottled(): Promise<void> {
+  const now = Date.now();
+  if (now - lastBackfillAt < BACKFILL_THROTTLE_MS) return;
+  lastBackfillAt = now;
+  try {
+    await backfillLeaveAttendance();
+  } catch (e) {
+    console.error('Leave attendance backfill failed:', e);
+  }
+}
+
 /**
  * Update leave request status (admin approval/rejection)
  */
@@ -424,7 +565,7 @@ export async function updateLeaveRequestStatus(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
           sisaCuti: true,
         },
       },
@@ -481,6 +622,12 @@ export async function updateLeaveRequestStatus(
   }
   // Note: When rejected, balance stays the same (no adjustment)
 
+  // Create attendance records for each working day in the leave period
+  // when approved (idempotent, uses the 17:00-UTC-previous-day convention)
+  if (input.status === 'approved') {
+    await ensureLeaveAttendanceForRequest(leaveRequest);
+  }
+
   // Update leave request
   const updatedRequest = await db.leave_requests.update({
     where: { id },
@@ -496,7 +643,7 @@ export async function updateLeaveRequestStatus(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
           sisaCuti: true,
         },
       },
@@ -523,7 +670,7 @@ export async function updateLeaveRequestStatus(
         id: updatedRequest.employee?.id,
         nama: updatedRequest.employee?.name,
         nip: updatedRequest.employee?.nip,
-        jabatan: updatedRequest.employee?.jabatan,
+        jabatan: updatedRequest.employee?.jabatan?.nama ?? null,
       },
       jenis: updatedRequest.jenis,
       tanggalMulai: updatedRequest.tanggalMulai,
@@ -534,7 +681,12 @@ export async function updateLeaveRequestStatus(
     },
   });
 
-  return updatedRequest;
+  return {
+    ...updatedRequest,
+    employee: updatedRequest.employee
+      ? { ...updatedRequest.employee, jabatan: updatedRequest.employee.jabatan?.nama ?? null }
+      : undefined,
+  };
 }
 
 /**

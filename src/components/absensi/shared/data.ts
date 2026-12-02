@@ -6,7 +6,7 @@ export interface Karyawan {
   id: number;
   nip: string;
   nama: string;
-  jabatan: string;
+  jabatan: string | null;
   email: string;
   telepon: string;
   jenisKelamin: "Laki-laki" | "Perempuan";
@@ -180,7 +180,7 @@ export interface LaporanRow {
   id: number;
   nama: string;
   nip: string;
-  jabatan: string;
+  jabatan: string | null;
   hadir: number;
   terlambat: number;
   tidakHadir: number;
@@ -235,15 +235,13 @@ export const AKTIVITAS_ABSENSI: AktivitasAbsensiRow[] = [
   { id: 5, nama: "Intan Maulida", lokasi: "Kantor Cabang - Masuk", jenis: "masuk", waktu: "07:45", avatarColor: "from-violet-500 to-purple-600" },
 ];
 
-// Chart data for admin dashboard
+// Chart data for admin dashboard - 5 weekdays (Mon-Fri), future days have persen: null
 export const STATistik_7_HARI = [
-  { hari: "Sen", tgl: "03", persen: 82 },
-  { hari: "Sel", tgl: "04", persen: 85 },
-  { hari: "Rab", tgl: "05", persen: 88 },
-  { hari: "Kam", tgl: "06", persen: 86 },
-  { hari: "Jum", tgl: "07", persen: 90 },
-  { hari: "Sab", tgl: "08", persen: 92 },
-  { hari: "Min", tgl: "09", persen: 91 },
+  { hari: "Sen", tgl: "01", persen: null },
+  { hari: "Sel", tgl: "02", persen: null },
+  { hari: "Rab", tgl: "03", persen: null },
+  { hari: "Kam", tgl: "04", persen: null },
+  { hari: "Jum", tgl: "05", persen: null },
 ];
 
 // Detail laporan perkaryawan - per-day attendance for a specific employee (November 2026)

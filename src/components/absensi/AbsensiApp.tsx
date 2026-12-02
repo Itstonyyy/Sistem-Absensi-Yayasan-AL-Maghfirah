@@ -22,6 +22,7 @@ import {
   ManajemenKuisList,
   TambahPertanyaanKuis,
   StatistikKuis,
+  TambahJabatan,
 } from "./screens/AdminScreens2";
 import {
   HariLiburList,
@@ -144,7 +145,7 @@ export default function AbsensiPage() {
     if (extras?.employeeId && s === "edit-data-karyawan") {
       setEditingEmployeeId(extras.employeeId);
     }
-    if (extras?.scheduleId && s === "edit-jadwal-kerja") {
+    if (extras?.scheduleId && s === "edit-jadwal-kerja-custom") {
       setEditingScheduleId(extras.scheduleId);
     }
     if (extras?.holidayId && s === "edit-hari-libur") {
@@ -269,9 +270,11 @@ function ScreenRenderer({
     case "data-karyawan":
       return <DataKaryawanList onNavigate={onNavigate} />;
     case "tambah-data-karyawan":
-      return <DataKaryawanForm mode="tambah" />;
+      return <DataKaryawanForm mode="tambah" onNavigate={onNavigate} />;
     case "edit-data-karyawan":
       return <DataKaryawanForm mode="edit" employeeId={editingEmployeeId || undefined} />;
+    case "tambah-jabatan":
+      return <TambahJabatan />;
     case "manajemen-kuis":
       return <ManajemenKuisList onNavigate={onNavigate} />;
     case "tambah-pertanyaan":
@@ -290,16 +293,16 @@ function ScreenRenderer({
       return <LaporanRekap onNavigate={onNavigate} />;
     case "detail-laporan":
       return <DetailLaporanPerkaryawan onNavigate={onNavigate} />;
-    case "daftar-jadwal-kerja":
+    case "daftar-jadwal-kerja-custom":
       return <JadwalKerjaList onNavigate={onNavigate} />;
-    case "tambah-jadwal-kerja":
+    case "tambah-jadwal-kerja-custom":
       return <JadwalKerjaForm mode="tambah" />;
-    case "edit-jadwal-kerja":
+    case "edit-jadwal-kerja-custom":
       return <JadwalKerjaForm mode="edit" scheduleId={editingScheduleId || undefined} />;
     case "jadwal-kerja-default":
       return <JadwalKerjaForm mode="default" />;
     case "pengaturan-hari-libur-rutin":
-      return <PengaturanHariLiburRutin />;
+      return <PengaturanHariLiburRutin onNavigate={onNavigate} />;
     case "pengaturan-lokasi-gps":
       return <GpsList onNavigate={onNavigate} />;
     case "tambah-lokasi-gps":

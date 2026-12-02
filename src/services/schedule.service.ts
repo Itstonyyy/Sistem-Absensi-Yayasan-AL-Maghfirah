@@ -28,7 +28,7 @@ export async function getAllWorkSchedules(page: number = 1, limit: number = 10) 
             id: true,
             name: true,
             nip: true,
-            jabatan: true,
+            jabatan: { select: { kode: true, nama: true } },
           },
         },
       },
@@ -42,7 +42,10 @@ export async function getAllWorkSchedules(page: number = 1, limit: number = 10) 
   ]);
 
   return {
-    data: schedules,
+    data: schedules.map(item => ({
+      ...item,
+      employees: item.employees ? { ...item.employees, jabatan: item.employees.jabatan?.nama ?? null } : null,
+    })),
     total,
     page,
     totalPages: Math.ceil(total / limit),
@@ -53,7 +56,7 @@ export async function getAllWorkSchedules(page: number = 1, limit: number = 10) 
  * Get work schedule by ID
  */
 export async function getWorkScheduleById(id: string) {
-  return await db.work_schedules.findUnique({
+  const result = await db.work_schedules.findUnique({
     where: { id },
     include: {
       employees: {
@@ -61,18 +64,23 @@ export async function getWorkScheduleById(id: string) {
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
     },
   });
+  if (!result) return null;
+  return {
+    ...result,
+    employees: result.employees ? { ...result.employees, jabatan: result.employees.jabatan?.nama ?? null } : null,
+  };
 }
 
 /**
  * Get default work schedule
  */
 export async function getDefaultWorkSchedule() {
-  return await db.work_schedules.findFirst({
+  const result = await db.work_schedules.findFirst({
     where: {
       isDefault: true,
       deletedAt: null,
@@ -83,11 +91,16 @@ export async function getDefaultWorkSchedule() {
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
     },
   });
+  if (!result) return null;
+  return {
+    ...result,
+    employees: result.employees ? { ...result.employees, jabatan: result.employees.jabatan?.nama ?? null } : null,
+  };
 }
 
 /**
@@ -116,7 +129,7 @@ export async function createWorkSchedule(input: CreateWorkScheduleInput) {
     throw new Error('Karyawan sudah memiliki jadwal kerja khusus. Hapus jadwal lama terlebih dahulu.');
   }
 
-  return await db.work_schedules.create({
+  const created = await db.work_schedules.create({
     data: {
       namaJadwal: input.namaJadwal,
       jamMasuk: input.jamMasuk,
@@ -134,22 +147,33 @@ export async function createWorkSchedule(input: CreateWorkScheduleInput) {
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
     },
   });
+  return {
+    ...created,
+    employees: created.employees ? { ...created.employees, jabatan: created.employees.jabatan?.nama ?? null } : null,
+  };
 }
 
 /**
  * Update work schedule
  */
 export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleInput) {
-  const existing = await db.work_schedules.findUnique({ 
+  const existing = await db.work_schedules.findUnique({
     where: { id },
     include: {
-      employees: true
-    }
+      employees: {
+        select: {
+          id: true,
+          name: true,
+          nip: true,
+          jabatan: { select: { kode: true, nama: true } },
+        },
+      },
+    },
   });
   
   if (!existing) {
@@ -196,10 +220,13 @@ export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleIn
 
   // If no other fields to update, just return
   if (Object.keys(updateData).length === 0) {
-    return existing;
+    return {
+      ...existing,
+      employees: existing.employees ? { ...existing.employees, jabatan: existing.employees.jabatan?.nama ?? null } : null,
+    };
   }
 
-  return await db.work_schedules.update({
+  const updated = await db.work_schedules.update({
     where: { id },
     data: updateData,
     include: {
@@ -208,11 +235,16 @@ export async function updateWorkSchedule(id: string, input: UpdateWorkScheduleIn
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
     },
   });
+
+  return {
+    ...updated,
+    employees: updated.employees ? { ...updated.employees, jabatan: updated.employees.jabatan?.nama ?? null } : null,
+  };
 }
 
 /**
@@ -271,33 +303,39 @@ export async function setDefaultSchedule(id: string, isDefault: boolean = true) 
 
 /**
  * Get work schedule for specific employee
+ * Returns employee's custom schedule if exists, otherwise returns default schedule
  */
 export async function getWorkScheduleByEmployeeId(employeeId: string) {
-  // First try to get special schedule for this employee
+  // First try to get special (employee-specific) schedule for this employee
+  // Note: Custom schedules have employeeId set AND isDefault = false
   const specialSchedule = await db.work_schedules.findFirst({
     where: {
       employeeId,
+      isDefault: false,
       deletedAt: null,
     },
-    orderBy: { isDefault: 'desc' },
     include: {
       employees: {
         select: {
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
     },
   });
 
   if (specialSchedule) {
-    return specialSchedule;
+    return {
+      ...specialSchedule,
+      employees: specialSchedule.employees ? { ...specialSchedule.employees, jabatan: specialSchedule.employees.jabatan?.nama ?? null } : null,
+    };
   }
 
-  // Fall back to default schedule
-  const defaultSchedule = await getDefaultWorkSchedule();
+  // Fall back to default schedule (isDefault = true, employeeId = null),
+  // creating it if it does not exist yet.
+  const defaultSchedule = await getOrCreateDefaultWorkSchedule();
   return defaultSchedule;
 }
 
@@ -352,6 +390,130 @@ export async function isNonWorkingDay(date: Date): Promise<boolean> {
 }
 
 /**
+ * Get default work schedule, creating it if it does not exist yet.
+ * The global default row (isDefault = true, employeeId = null) must always
+ * exist so that non-custom employees can fall back to it.
+ */
+export async function getOrCreateDefaultWorkSchedule() {
+  const existing = await getDefaultWorkSchedule();
+  if (existing) return existing;
+
+  const include = {
+    employees: {
+      select: {
+        id: true,
+        name: true,
+        nip: true,
+        jabatan: { select: { kode: true, nama: true } },
+      },
+    },
+  };
+
+  try {
+    const created = await db.work_schedules.create({
+      data: {
+        namaJadwal: 'Jadwal Kerja Global',
+        jamMasuk: '08:00',
+        jamPulang: '17:00',
+        toleransiTerlambat: 15,
+        hariKerja: 'Senin - Jumat',
+        isDefault: true,
+      },
+      include,
+    });
+    return {
+      ...created,
+      employees: created.employees ? { ...created.employees, jabatan: created.employees.jabatan?.nama ?? null } : null,
+    };
+  } catch {
+    // Name already taken (e.g. soft-deleted or created in a race): reuse a
+    // non-default row with that name by promoting it, or find any row and
+    // promote the first one.
+    let fallback = await db.work_schedules.findFirst({
+      where: { namaJadwal: 'Jadwal Kerja Global', deletedAt: null },
+    });
+    if (!fallback) {
+      // Only promote a schedule that is NOT tied to a specific employee,
+      // so the global default stays a global schedule.
+      fallback = await db.work_schedules.findFirst({
+        where: { deletedAt: null, employeeId: null },
+        orderBy: { createdAt: 'asc' },
+      });
+    }
+    if (!fallback) {
+      throw new Error('Tidak dapat membuat jadwal kerja default');
+    }
+
+    // Remove default flag from all other schedules, then promote this one.
+    await db.work_schedules.updateMany({
+      where: { isDefault: true, id: { not: fallback.id } },
+      data: { isDefault: false },
+    });
+    const updated = await db.work_schedules.update({
+      where: { id: fallback.id },
+      data: { isDefault: true },
+      include,
+    });
+    return {
+      ...updated,
+      employees: updated.employees ? { ...updated.employees, jabatan: updated.employees.jabatan?.nama ?? null } : null,
+    };
+  }
+}
+
+/**
+ * Update the global default work schedule.
+ * - Creates the default row if it does not exist yet.
+ * - Demotes any other schedule flagged as default.
+ * - Only touches the default row; employee-linked custom schedules are
+ *   never modified. Every employee without a custom schedule resolves to
+ *   this row dynamically (see getWorkScheduleByEmployeeId), so changing it
+ *   propagates to all of them automatically.
+ */
+export async function updateDefaultWorkSchedule(input: {
+  jamMasuk?: string;
+  jamPulang?: string;
+  hariKerja?: string;
+  toleransiTerlambat?: number;
+}) {
+  const defaultSchedule = await getOrCreateDefaultWorkSchedule();
+
+  // Keep exactly one default schedule.
+  await db.work_schedules.updateMany({
+    where: { isDefault: true, id: { not: defaultSchedule.id } },
+    data: { isDefault: false },
+  });
+
+  // Fields that were not provided keep their current values.
+  const updated = await db.work_schedules.update({
+    where: { id: defaultSchedule.id },
+    data: {
+      jamMasuk: input.jamMasuk ?? defaultSchedule.jamMasuk,
+      jamPulang: input.jamPulang ?? defaultSchedule.jamPulang,
+      hariKerja: input.hariKerja ?? defaultSchedule.hariKerja,
+      toleransiTerlambat:
+        input.toleransiTerlambat ?? defaultSchedule.toleransiTerlambat,
+      isDefault: true,
+    },
+    include: {
+      employees: {
+        select: {
+          id: true,
+          name: true,
+          nip: true,
+          jabatan: { select: { kode: true, nama: true } },
+        },
+      },
+    },
+  });
+
+  return {
+    ...updated,
+    employees: updated.employees ? { ...updated.employees, jabatan: updated.employees.jabatan?.nama ?? null } : null,
+  };
+}
+
+/**
  * Get all holidays within a date range
  */
 export async function getHolidaysInRange(startDate: Date, endDate: Date) {
@@ -402,5 +564,6 @@ export async function getHolidaysStats() {
     nasional: holidays.filter(h => h.jenis === 'nasional').length,
     khusus: holidays.filter(h => h.jenis === 'khusus').length,
     rutin: holidays.filter(h => h.jenis === 'rutin').length,
+    collective_leave: holidays.filter(h => h.jenis === 'collective_leave').length,
   };
 }

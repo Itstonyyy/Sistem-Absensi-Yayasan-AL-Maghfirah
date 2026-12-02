@@ -42,7 +42,7 @@ async function fetchAPI<T>(endpoint: string, options: RequestInit = {}): Promise
  */
 export const holidayApi = {
   /** Get all holidays with optional filtering */
-  getAll: async (jenis?: 'rutin' | 'nasional' | 'khusus', year?: string) => {
+  getAll: async (jenis?: 'rutin' | 'nasional' | 'khusus' | 'collective_leave', year?: string) => {
     const params = new URLSearchParams();
     if (jenis) params.append('jenis', jenis);
     if (year) params.append('year', year);
@@ -69,7 +69,7 @@ export const holidayApi = {
     nama: string;
     tanggalMulai: string | Date;
     tanggalSelesai: string | Date;
-    jenis: 'rutin' | 'nasional' | 'khusus';
+    jenis: 'rutin' | 'nasional' | 'khusus' | 'collective_leave';
     keterangan?: string;
   }) => {
     // Normalize dates to ISO strings
@@ -89,7 +89,7 @@ export const holidayApi = {
     nama: string;
     tanggalMulai: Date;
     tanggalSelesai: Date;
-    jenis: 'rutin' | 'nasional' | 'khusus';
+    jenis: 'rutin' | 'nasional' | 'khusus' | 'collective_leave';
     keterangan: string;
   }>) => {
     // Convert Date objects to ISO strings for API compatibility
@@ -183,11 +183,20 @@ export const scheduleApi = {
     });
   },
 
-  /** Set default schedule */
-  setDefault: async (id: string, isDefault: boolean = true) => {
+  /** Set default schedule; optional payload persists field changes too */
+  setDefault: async (
+    id: string,
+    isDefault: boolean = true,
+    data?: {
+      jamMasuk?: string;
+      jamPulang?: string;
+      hariKerja?: string;
+      toleransiTerlambat?: number;
+    },
+  ) => {
     return fetchAPI<any>(`/admin/schedules/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ isDefault }),
+      body: JSON.stringify({ isDefault, ...data }),
     });
   },
 };
@@ -277,6 +286,44 @@ export const meApi = {
   /** Get current user's profile */
   get: async () => {
     return fetchAPI<{ data: { id: string; name: string; email: string; role: string; nip?: string; jabatan?: string } }>('/me');
+  },
+
+  /** Get current user's work schedule (including custom schedule if assigned) */
+  getSchedule: async () => {
+    return fetchAPI<{
+      id: string;
+      namaJadwal: string;
+      jamMasuk: string;
+      jamPulang: string;
+      hariKerja: string;
+    }>('/me/schedule');
+  },
+
+  /**
+   * Get today's holiday status for the current user:
+   * whether today is a holiday (per admin holiday management) and any
+   * APPROVED leave requests (izin/sakit/cuti) that cover today.
+   */
+  getHolidayToday: async () => {
+    return fetchAPI<{
+      data: {
+        today: string;
+        isTodayHoliday: boolean;
+        holiday: {
+          id: string;
+          nama: string;
+          jenis: string;
+          keterangan: string | null;
+          namaHari: string;
+        } | null;
+        approvedLeaves: {
+          id: string;
+          jenis: 'izin' | 'sakit' | 'cuti';
+          tanggalMulai: string;
+          tanggalSelesai: string;
+        }[];
+      };
+    }>('/me/holiday-today');
   },
 };
 
@@ -385,11 +432,31 @@ export const attendanceApi = {
     if (params?.limit) searchParams.append('limit', params.limit.toString());
 
     const url = `/attendance/history${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
-    return fetchAPI<{ 
-      data: any[]; 
-      total: number; 
-      page: number; 
-      totalPages: number 
+    return fetchAPI<{
+      data: any[];
+      total: number;
+      page: number;
+      totalPages: number
+    }>(url);
+  },
+
+  /** Get monthly attendance summary statistics */
+  getSummary: async (params?: { bulan?: number; tahun?: number }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.bulan) searchParams.append('bulan', params.bulan.toString());
+    if (params?.tahun) searchParams.append('tahun', params.tahun.toString());
+    const url = `/attendance/summary${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
+    return fetchAPI<{
+      total: number;
+      hadir: number;
+      terlambat: number;
+      izin: number;
+      sakit: number;
+      cuti: number;
+      tidakHadir: number;
+      lembur: number;
+      libur: number;
+      liburRutin: number;
     }>(url);
   },
 };
@@ -619,6 +686,7 @@ export const reportApi = {
     return fetchAPI<{
       data: any[];
       totalKaryawan: number;
+      hariKerja: number;
       bulan: number;
       tahun: number;
     }>(`/admin/reports/rekap?${searchParams.toString()}`, {

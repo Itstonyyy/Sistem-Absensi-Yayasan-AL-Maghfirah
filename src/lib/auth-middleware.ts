@@ -65,7 +65,7 @@ export async function authenticate(
       role: user.role as 'admin' | 'karyawan',
       name: user.name,
       nip: user.nip,
-      jabatan: user.jabatan,
+      jabatan: user.jabatan ?? undefined,
     },
   };
 }

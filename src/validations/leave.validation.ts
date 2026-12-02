@@ -98,7 +98,7 @@ export interface LeaveRequestListItem {
     id: string;
     name: string;
     nip: string;
-    jabatan: string;
+    jabatan: string | null;
     sisaCuti: number;
   } | null;
   approvedBy: {

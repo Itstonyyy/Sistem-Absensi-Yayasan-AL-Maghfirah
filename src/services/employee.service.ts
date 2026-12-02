@@ -40,7 +40,7 @@ function mapToEmployee(employee: any): Employee {
     name: employee.name,
     email: employee.email,
     role: employee.role,
-    jabatan: employee.jabatan,
+    jabatan: employee.jabatan?.kode ?? null,
     telepon: employee.telepon,
     jenisKelamin: employee.jenisKelamin,
     tempatLahir: employee.tempatLahir,
@@ -65,6 +65,7 @@ export async function getAllEmployees(params: EmployeeSearchParams) {
   // Build where clause
   const where: any = {
     deletedAt: null, // Exclude soft-deleted employees
+    role: 'karyawan', // Exclude admin accounts from employee list
   };
   
   if (search) {
@@ -76,7 +77,7 @@ export async function getAllEmployees(params: EmployeeSearchParams) {
   }
   
   if (jabatan) {
-    where.jabatan = jabatan;
+    where.jabatanKode = jabatan;
   }
   
   if (isActive !== undefined) {
@@ -92,6 +93,26 @@ export async function getAllEmployees(params: EmployeeSearchParams) {
     skip: (page - 1) * pageSize,
     take: pageSize,
     orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      nip: true,
+      name: true,
+      email: true,
+      role: true,
+      jabatan: { select: { kode: true, nama: true } },
+      telepon: true,
+      jenisKelamin: true,
+      tempatLahir: true,
+      tanggalLahir: true,
+      agama: true,
+      alamat: true,
+      avatarColor: true,
+      sisaCuti: true,
+      isActive: true,
+      deletedAt: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
   
   const totalPages = Math.ceil(total / pageSize);
@@ -111,13 +132,33 @@ export async function getAllEmployees(params: EmployeeSearchParams) {
 export async function getEmployeeById(id: string): Promise<Employee | null> {
   const employee = await db.employees.findUnique({
     where: { id },
+    select: {
+      id: true,
+      nip: true,
+      name: true,
+      email: true,
+      role: true,
+      jabatan: { select: { kode: true, nama: true } },
+      telepon: true,
+      jenisKelamin: true,
+      tempatLahir: true,
+      tanggalLahir: true,
+      agama: true,
+      alamat: true,
+      avatarColor: true,
+      sisaCuti: true,
+      isActive: true,
+      deletedAt: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
-  
+
   // Return null if soft-deleted
   if (employee && employee.deletedAt) {
     return null;
   }
-  
+
   return employee ? mapToEmployee(employee) : null;
 }
 
@@ -151,10 +192,10 @@ export async function checkEmailExists(email: string, excludeId?: string): Promi
 export async function createEmployee(input: CreateEmployeeInput): Promise<Employee> {
   // Hash password
   const passwordHash = await hashPassword(input.password);
-  
+
   // Generate avatar color based on name
   const avatarColor = generateAvatarColor(input.name);
-  
+
   // Create employee
   const employee = await db.employees.create({
     data: {
@@ -164,7 +205,9 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
       email: input.email,
       passwordHash,
       role: 'karyawan',
-      jabatan: input.jabatan,
+      jabatan: {
+        connect: { kode: input.jabatan },
+      },
       telepon: input.telepon || null,
       jenisKelamin: input.jenisKelamin || null,
       tempatLahir: input.tempatLahir || null,
@@ -175,8 +218,28 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
       isActive: true,
       updatedAt: new Date(),
     },
+    select: {
+      id: true,
+      nip: true,
+      name: true,
+      email: true,
+      role: true,
+      jabatan: { select: { kode: true, nama: true } },
+      telepon: true,
+      jenisKelamin: true,
+      tempatLahir: true,
+      tanggalLahir: true,
+      agama: true,
+      alamat: true,
+      avatarColor: true,
+      sisaCuti: true,
+      isActive: true,
+      deletedAt: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
-  
+
   return mapToEmployee(employee);
 }
 
@@ -186,10 +249,10 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<Employ
 export async function updateEmployee(id: string, input: UpdateEmployeeInput): Promise<Employee> {
   // Prepare update data
   const updateData: any = {};
-  
+
   if (input.name !== undefined) updateData.name = input.name;
   if (input.email !== undefined) updateData.email = input.email;
-  if (input.jabatan !== undefined) updateData.jabatan = input.jabatan;
+  if (input.jabatan !== undefined) updateData.jabatan = { connect: { kode: input.jabatan } };
   if (input.telepon !== undefined) updateData.telepon = input.telepon;
   if (input.jenisKelamin !== undefined) updateData.jenisKelamin = input.jenisKelamin;
   if (input.tempatLahir !== undefined) updateData.tempatLahir = input.tempatLahir;
@@ -197,12 +260,32 @@ export async function updateEmployee(id: string, input: UpdateEmployeeInput): Pr
   if (input.agama !== undefined) updateData.agama = input.agama;
   if (input.alamat !== undefined) updateData.alamat = input.alamat;
   if (input.isActive !== undefined) updateData.isActive = input.isActive;
-  
+
   const employee = await db.employees.update({
     where: { id },
     data: updateData,
+    select: {
+      id: true,
+      nip: true,
+      name: true,
+      email: true,
+      role: true,
+      jabatan: { select: { kode: true, nama: true } },
+      telepon: true,
+      jenisKelamin: true,
+      tempatLahir: true,
+      tanggalLahir: true,
+      agama: true,
+      alamat: true,
+      avatarColor: true,
+      sisaCuti: true,
+      isActive: true,
+      deletedAt: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
-  
+
   return mapToEmployee(employee);
 }
 

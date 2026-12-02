@@ -5,7 +5,7 @@ const JABATAN_OPTIONS = ['takmir', 'imam', 'ga', 'finance', 'program', 'admin', 
 
 // Schema untuk membuat work schedule baru
 export const createWorkScheduleSchema = z.object({
-  employeeId: z.string().cuid('ID karyawan tidak valid'),
+  employeeId: z.string().uuid('ID karyawan tidak valid'),
   namaJadwal: z.string()
     .min(1, 'Nama jadwal tidak boleh kosong')
     .max(100, 'Nama jadwal terlalu panjang'),
@@ -26,7 +26,7 @@ export const createWorkScheduleSchema = z.object({
 
 // Schema untuk update work schedule
 export const updateWorkScheduleSchema = z.object({
-  employeeId: z.string().cuid('ID karyawan tidak valid').optional(),
+  employeeId: z.string().uuid('ID karyawan tidak valid').optional(),
   namaJadwal: z.string()
     .min(1, 'Nama jadwal tidak boleh kosong')
     .max(100, 'Nama jadwal terlalu panjang')

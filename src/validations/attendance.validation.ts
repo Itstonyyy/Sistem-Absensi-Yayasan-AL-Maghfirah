@@ -21,7 +21,6 @@ function isValidTimeFormat(time: string): boolean {
 
 // Schema untuk membuat attendance correction (dari karyawan)
 export const createAttendanceCorrectionSchema = z.object({
-  attendanceId: z.string().cuid('ID kehadiran tidak valid'),
   tanggal: z.string()
     .min(1, 'Tanggal harus diisi')
     .transform((val) => new Date(val)),
@@ -36,13 +35,12 @@ export const createAttendanceCorrectionSchema = z.object({
   { message: 'Tanggal tidak valid' }
 );
 
-// Schema untuk membuat attendance correction oleh admin (attendanceId optional)
+// Schema untuk membuat attendance correction oleh admin
 export const createAdminAttendanceCorrectionSchema = z.object({
   employeeId: z
     .string()
     .cuid('ID karyawan tidak valid')
     .or(z.string().uuid('ID karyawan tidak valid')),
-  attendanceId: z.string().cuid('ID kehadiran tidak valid').optional().nullable(),
   tanggal: z.string()
     .min(1, 'Tanggal harus diisi')
     .transform((val) => new Date(val)),
@@ -196,7 +194,6 @@ export interface AttendanceHistoryQuery {
 export interface AttendanceCorrection {
   id: string;
   tanggal: Date;
-  attendanceId: string | null;
   jenisKoreksi: string;
   deskripsi?: string | null;
   status: string;
@@ -224,7 +221,7 @@ export interface AttendanceCorrectionWithRelations extends AttendanceCorrection 
     id: string;
     name: string;
     nip: string;
-    jabatan: string;
+    jabatan: string | null;
   };
   adminPerson?: {
     id: string;
@@ -244,7 +241,7 @@ export interface AttendanceCorrectionListItem extends AttendanceCorrection {
     id: string;
     name: string;
     nip: string;
-    jabatan: string;
+    jabatan: string | null;
   } | null;
   adminPerson?: {
     id: string;

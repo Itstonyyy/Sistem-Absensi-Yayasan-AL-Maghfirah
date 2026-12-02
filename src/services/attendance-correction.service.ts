@@ -164,7 +164,12 @@ export async function getAttendanceCorrections(
             id: true,
             name: true,
             nip: true,
-            jabatan: true,
+            jabatan: {
+              select: {
+                kode: true,
+                nama: true,
+              },
+            },
           },
         },
       },
@@ -172,8 +177,15 @@ export async function getAttendanceCorrections(
     db.attendance_corrections.count({ where }),
   ]);
 
+  const normalizedData = data.map(item => ({
+    ...item,
+    employee: item.employee
+      ? { ...item.employee, jabatan: item.employee.jabatan?.nama ?? null }
+      : null,
+  }));
+
   return {
-    data,
+    data: normalizedData,
     total,
     page,
     limit,
@@ -187,7 +199,7 @@ export async function getAttendanceCorrections(
 export async function getAttendanceCorrectionById(
   id: string
 ): Promise<any | null> {
-  return await db.attendance_corrections.findUnique({
+  const result = await db.attendance_corrections.findUnique({
     where: { id },
     include: {
       attendances: {
@@ -208,11 +220,25 @@ export async function getAttendanceCorrectionById(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: {
+            select: {
+              kode: true,
+              nama: true,
+            },
+          },
         },
       },
     },
   });
+
+  if (!result) return null;
+
+  return {
+    ...result,
+    employee: result.employee
+      ? { ...result.employee, jabatan: result.employee.jabatan?.nama ?? null }
+      : null,
+  };
 }
 
 /**
@@ -228,21 +254,17 @@ export async function createAttendanceCorrection(
     throw new Error('Karyawan tidak ditemukan');
   }
 
-  // Verify attendance exists and belongs to the employee
-  const attendance = await getAttendanceById(input.attendanceId!);
+  // Verify attendance exists for this employee on this date
+  const attendance = await getAttendanceByEmployeeAndDate(input.employeeId, input.tanggal);
   if (!attendance) {
     throw new Error('Data kehadiran tidak ditemukan');
-  }
-
-  if (attendance.employeeId !== input.employeeId) {
-    throw new Error('Anda tidak memiliki izin untuk mengajukan koreksi pada data kehadiran orang lain');
   }
 
   // Create attendance correction
   const correction = await db.attendance_corrections.create({
     data: {
       tanggal: input.tanggal,
-      attendanceId: input.attendanceId,
+      attendanceId: null,
       employeeId: input.employeeId,
       jenisKoreksi: input.jenisKoreksi,
       deskripsi: input.deskripsi,
@@ -269,13 +291,23 @@ export async function createAttendanceCorrection(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: {
+            select: {
+              kode: true,
+              nama: true,
+            },
+          },
         },
       },
     },
   });
 
-  return correction;
+  return {
+    ...correction,
+    employee: correction.employee
+      ? { ...correction.employee, jabatan: correction.employee.jabatan?.nama ?? null }
+      : null,
+  };
 }
 
 /**
@@ -296,25 +328,10 @@ export async function createAdminAttendanceCorrection(
     throw new Error('Karyawan tidak ditemukan');
   }
 
-  let attendanceId: string | null = null;
-
-  // If attendanceId provided, verify it exists and belongs to the employee
-  if (validatedInput.attendanceId) {
-    const attendance = await getAttendanceById(validatedInput.attendanceId);
-    if (!attendance) {
-      throw new Error('Data kehadiran tidak ditemukan');
-    }
-    if (attendance.employeeId !== validatedInput.employeeId) {
-      throw new Error('ID kehadiran tidak cocok dengan karyawan yang dipilih');
-    }
-    attendanceId = validatedInput.attendanceId;
-  } else {
-    // Look up attendance by employee and date
-    const attendance = await getAttendanceByEmployeeAndDate(validatedInput.employeeId, validatedInput.tanggal);
-    if (!attendance) {
-      throw new Error('Data kehadiran untuk karyawan tersebut pada tanggal yang dipilih tidak ditemukan. Pastikan karyawan sudah melakukan absen.');
-    }
-    attendanceId = attendance.id;
+  // Look up attendance by employee and date
+  const attendance = await getAttendanceByEmployeeAndDate(validatedInput.employeeId, validatedInput.tanggal);
+  if (!attendance) {
+    throw new Error('Data kehadiran untuk karyawan tersebut pada tanggal yang dipilih tidak ditemukan. Pastikan karyawan sudah melakukan absen.');
   }
 
   // Create attendance correction
@@ -322,7 +339,7 @@ export async function createAdminAttendanceCorrection(
     data: {
       employeeId: validatedInput.employeeId,
       adminId: input.adminId,
-      attendanceId: attendanceId,
+      attendanceId: attendance.id,
       tanggal: validatedInput.tanggal,
       jenisKoreksi: validatedInput.jenisKoreksi,
       deskripsi: validatedInput.deskripsi,
@@ -351,7 +368,12 @@ export async function createAdminAttendanceCorrection(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: {
+            select: {
+              kode: true,
+              nama: true,
+            },
+          },
         },
       },
       adminPerson: {
@@ -379,7 +401,13 @@ export async function createAdminAttendanceCorrection(
     },
   });
 
-  return { ...correction, ...updatedCorrection };
+  return {
+    ...correction,
+    ...updatedCorrection,
+    employee: correction.employee
+      ? { ...correction.employee, jabatan: correction.employee.jabatan?.nama ?? null }
+      : null,
+  };
 }
 
 /**
@@ -421,7 +449,19 @@ export async function updateAttendanceCorrectionStatus(
   const correction = await db.attendance_corrections.findUnique({
     where: { id },
     include: {
-      attendances: true,
+      attendances: {
+        select: {
+          id: true,
+          employeeId: true,
+          tanggal: true,
+          jamMasuk: true,
+          jamPulang: true,
+          jamMasukLembur: true,
+          jamPulangLembur: true,
+          status: true,
+          dikoreksi: true,
+        },
+      },
     },
   });
 
@@ -496,7 +536,12 @@ export async function updateAttendanceCorrectionStatus(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: {
+            select: {
+              kode: true,
+              nama: true,
+            },
+          },
         },
       },
       adminPerson: {
@@ -512,5 +557,11 @@ export async function updateAttendanceCorrectionStatus(
   // Note: Data karyawan and jabatan are now included in attendance correction response
   // No need for separate audit log since data is now saved to attendance corrections
 
-  return updatedCorrection;
+  // Normalize jabatan from object to string for React compatibility
+  return {
+    ...updatedCorrection,
+    employee: updatedCorrection.employee
+      ? { ...updatedCorrection.employee, jabatan: updatedCorrection.employee.jabatan?.nama ?? null }
+      : null,
+  };
 }

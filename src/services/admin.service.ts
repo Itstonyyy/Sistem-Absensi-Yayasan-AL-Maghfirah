@@ -11,7 +11,7 @@ export async function getAdminProfile(userId: string) {
       name: true,
       email: true,
       telepon: true,
-      jabatan: true,
+      jabatan: { select: { kode: true, nama: true } },
       avatarColor: true,
     },
   });
@@ -43,7 +43,7 @@ export async function updateAdminProfile(userId: string, data: {
       name: true,
       email: true,
       telepon: true,
-      jabatan: true,
+      jabatan: { select: { kode: true, nama: true } },
       avatarColor: true,
     },
   });

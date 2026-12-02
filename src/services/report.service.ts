@@ -3,6 +3,94 @@ import { LaporanRow, DetailLaporanRow } from '@/components/absensi/shared/data';
 import { formatTimeInJakarta } from '@/lib/utils';
 import { isRoutineHoliday, getRoutineHolidayDays, DAY_NAMES_ID } from './routine-holiday.service';
 
+/**
+ * Holiday type display labels, mirroring the labels used on the
+ * holiday management page: 'collective_leave' is shown as "Nasional".
+ */
+function holidayJenisLabel(jenis: string): string {
+  if (jenis === 'nasional' || jenis === 'collective_leave') return 'Nasional';
+  if (jenis === 'khusus') return 'Khusus';
+  if (jenis === 'rutin') return 'Rutin';
+  return jenis;
+}
+
+/**
+ * Convert any stored date (or ISO string) to the Jakarta calendar date
+ * string (YYYY-MM-DD) using the same +7h WIB convention as the report loop.
+ */
+function toJakartaDateString(value: Date | string): string {
+  const jakartaDay = new Date(new Date(value).getTime() + WIB_OFFSET_MS);
+  return `${jakartaDay.getUTCFullYear()}-${String(jakartaDay.getUTCMonth() + 1).padStart(2, '0')}-${String(jakartaDay.getUTCDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Find the first non-routine (admin-set) holiday whose date range covers the
+ * given Jakarta day. The comparison uses YYYY-MM-DD Jakarta date strings so
+ * the stored holiday ranges and the report loop lines up regardless of the
+ * server's local timezone.
+ */
+function findMatchingHoliday(
+  jakartaDateStr: string,
+  holidays: { tanggalMulai: Date | string; tanggalSelesai: Date | string }[]
+): any | undefined {
+  return holidays.find(h => {
+    const start = toJakartaDateString(h.tanggalMulai);
+    const end = toJakartaDateString(h.tanggalSelesai);
+    return jakartaDateStr >= start && jakartaDateStr <= end;
+  });
+}
+
+/**
+ * Keterangan label for a holiday day based on its type in the holiday
+ * management data, e.g. "Libur Rutin", "Libur Nasional (Tahun Baru)",
+ * "Libur Khusus (Kondangan)".
+ */
+function holidayKeteranganLabel(match: any | undefined, isRoutine: boolean): string {
+  if (isRoutine) return 'Libur Rutin';
+  if (match) {
+    return `Libur ${holidayJenisLabel(match.jenis)} (${match.nama})`;
+  }
+  return 'Libur';
+}
+
+/**
+ * Count working days in a month: calendar days that are NOT a routine
+ * holiday day (based on the routine holiday days configured in the
+ * holiday management data) and are NOT covered by any admin-set holiday.
+ */
+export async function getWorkingDaysForMonth(bulan: number, tahun: number): Promise<number> {
+  const daysInMonth = new Date(tahun, bulan, 0).getDate();
+  const routineDays = await getRoutineHolidayDays();
+
+  // All non-routine holidays in the holiday management data that overlap
+  // the month (same overlap logic as the detail report).
+  const holidays = await db.holidays.findMany({
+    where: {
+      jenis: { not: 'rutin' },
+      tanggalMulai: { lte: new Date(tahun, bulan, 0) },      // end of month
+      tanggalSelesai: { gte: new Date(tahun, bulan - 1, 1) }, // start of month
+      deletedAt: null,
+    },
+    select: {
+      tanggalMulai: true,
+      tanggalSelesai: true,
+    },
+  });
+
+  let workingDays = 0;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(tahun, bulan - 1, day);
+    // Skip days that are routine holidays (e.g. Sabtu/Minggu configured
+    // in the routine holiday data).
+    if (routineDays.includes(DAY_NAMES_ID[date.getDay()])) continue;
+    // Skip days covered by any admin-set holiday in the management data.
+    if (findMatchingHoliday(jakartaDateString(tahun, bulan, day), holidays)) continue;
+    workingDays++;
+  }
+
+  return workingDays;
+}
+
 // Jakarta is UTC+7
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
@@ -56,9 +144,10 @@ export async function getAttendanceSummaryByMonth(
   bulan: number,
   tahun: number
 ): Promise<LaporanRow[]> {
-  // Get all active employees
+  // Get all active employees (karyawan only)
   const employees = await db.employees.findMany({
     where: {
+      role: 'karyawan',
       isActive: true,
       deletedAt: null,
     },
@@ -66,21 +155,28 @@ export async function getAttendanceSummaryByMonth(
       id: true,
       name: true,
       nip: true,
-      jabatan: true,
+      jabatan: {
+        select: {
+          kode: true,
+          nama: true,
+        },
+      },
     },
     orderBy: { name: 'asc' },
   });
 
-  // Calculate date range for the month
-  const tanggalMulai = new Date(tahun, bulan - 1, 1);
-  const tanggalSelesai = new Date(tahun, bulan, 0); // Last day of month
+  // Calculate date range for the month aligned with 17:00-UTC storage convention.
+  // attendance.tanggal is stored as 17:00 UTC = 00:00 WIB of the Jakarta calendar day.
+  // Jakarta month M (1-indexed) starts at 17:00 UTC of the previous month's last day.
+  const tanggalMulai = new Date(Date.UTC(tahun, bulan - 1, 0, 17, 0, 0, 0)); // 17:00 UTC last day of month (bulan-1) 0-indexed
+  const tanggalSelesai = new Date(Date.UTC(tahun, bulan, 0, 17, 0, 0, 0));   // 17:00 UTC last day of month M 0-indexed
 
   // Get all attendances for the month
   const attendances = await db.attendances.findMany({
     where: {
       tanggal: {
         gte: tanggalMulai,
-        lte: tanggalSelesai,
+        lt: tanggalSelesai,
       },
       deletedAt: null,
     },
@@ -140,7 +236,7 @@ export async function getAttendanceSummaryByMonth(
         id: employees.indexOf(emp) + 1,
         nama: emp.name,
         nip: emp.nip,
-        jabatan: emp.jabatan,
+        jabatan: emp.jabatan?.kode ?? null,
         // Hari terlambat tetap dihitung hadir (karyawan melakukan absensi
         // pada hari itu), sambil kolom "Terlambat" tetap ditampilkan terpisah
         // agar jumlahnya tetap terlihat.
@@ -169,9 +265,11 @@ export async function getAttendanceDetailByEmployee(
   bulan: number,
   tahun: number
 ): Promise<DetailLaporanRow[]> {
-  // Calculate date range for the month
-  const tanggalMulai = new Date(tahun, bulan - 1, 1);
-  const tanggalSelesai = new Date(tahun, bulan, 0); // Last day of month
+  // Calculate date range for the month aligned with 17:00-UTC storage convention.
+  // attendance.tanggal is stored as 17:00 UTC = 00:00 WIB of the Jakarta calendar day.
+  // Jakarta month M (1-indexed) starts at 17:00 UTC of the previous month's last day.
+  const tanggalMulai = new Date(Date.UTC(tahun, bulan - 1, 0, 17, 0, 0, 0)); // 17:00 UTC last day of month (bulan-1) 0-indexed
+  const tanggalSelesai = new Date(Date.UTC(tahun, bulan, 0, 17, 0, 0, 0));   // 17:00 UTC last day of month M 0-indexed
 
   // Get employee
   const employee = await db.employees.findUnique({
@@ -197,7 +295,7 @@ export async function getAttendanceDetailByEmployee(
       employeeId,
       tanggal: {
         gte: tanggalMulai,
-        lte: tanggalSelesai,
+        lt: tanggalSelesai,
       },
       deletedAt: null,
     },
@@ -245,17 +343,12 @@ export async function getAttendanceDetailByEmployee(
     // The loop's tanggal is in local timezone, but we need Jakarta date
     const jakartaDateStr = jakartaDateString(tahun, bulan, day);
 
-    // Check if it's a holiday
-    // Holiday dates in DB are stored in UTC, so compare using UTC dates
-    const isHoliday = holidays.some(h => {
-      const start = new Date(h.tanggalMulai);
-      const end = new Date(h.tanggalSelesai);
-      return tanggal >= start && tanggal <= end;
-    });
-
     // Check if it's a routine holiday (based on day of week)
     const dayName = DAY_NAMES_ID[tanggal.getDay()];
     const isRoutineHariLibur = routineDays.includes(dayName);
+
+    // Find the admin-set holiday matching this day (Jakarta date string).
+    const matchedHoliday = findMatchingHoliday(jakartaDateStr, holidays);
 
     // Find attendance for this date
     // attendance.tanggal is stored as 17:00 UTC = 00:00 WIB of target Jakarta day
@@ -264,7 +357,44 @@ export async function getAttendanceDetailByEmployee(
       a => attendanceDateToJakartaDateString(new Date(a.tanggal)) === jakartaDateStr
     );
 
-    if (attendance) {
+    if (isRoutineHariLibur) {
+      // Routine holiday (configured on the holiday management page).
+      // Even if an attendance record exists for the day, the keterangan
+      // must reflect that it is a routine holiday, not "Tidak Hadir".
+      hasil.push({
+        id,
+        nama: employee.name,
+        tanggal: tanggalStr,
+        hari: hariNama,
+        jamMasuk: attendance ? formatTimeInJakarta(attendance.jamMasuk?.toISOString()) : null,
+        jamPulang: attendance ? formatTimeInJakarta(attendance.jamPulang?.toISOString()) : null,
+        jamMasukLembur: attendance ? formatTimeInJakarta(attendance.jamMasukLembur?.toISOString()) : null,
+        jamPulangLembur: attendance ? formatTimeInJakarta(attendance.jamPulangLembur?.toISOString()) : null,
+        status: (attendance?.status || 'libur-rutin') as any,
+        keterangan: attendance?.keterangan?.trim() && attendance.keterangan.trim().toLowerCase() !== 'tidak hadir'
+          ? attendance.keterangan
+          : holidayKeteranganLabel(matchedHoliday, true),
+      });
+    } else if (matchedHoliday) {
+      // Admin-set holiday from the holiday management data. The
+      // keterangan follows the holiday's type (Nasional / Khusus / Rutin),
+      // so a holiday day never shows "Tidak Hadir".
+      hasil.push({
+        id,
+        nama: employee.name,
+        tanggal: tanggalStr,
+        hari: hariNama,
+        jamMasuk: attendance ? formatTimeInJakarta(attendance.jamMasuk?.toISOString()) : null,
+        jamPulang: attendance ? formatTimeInJakarta(attendance.jamPulang?.toISOString()) : null,
+        jamMasukLembur: attendance ? formatTimeInJakarta(attendance.jamMasukLembur?.toISOString()) : null,
+        jamPulangLembur: attendance ? formatTimeInJakarta(attendance.jamPulangLembur?.toISOString()) : null,
+        status: (attendance?.status || 'libur') as any,
+        keterangan: attendance?.keterangan?.trim() && attendance.keterangan.trim().toLowerCase() !== 'tidak hadir'
+          ? attendance.keterangan
+          : holidayKeteranganLabel(matchedHoliday, false),
+      });
+    } else if (attendance) {
+      // Regular attendance record on a working day.
       hasil.push({
         id,
         nama: employee.name,
@@ -275,46 +405,10 @@ export async function getAttendanceDetailByEmployee(
         jamMasukLembur: formatTimeInJakarta(attendance.jamMasukLembur?.toISOString()),
         jamPulangLembur: formatTimeInJakarta(attendance.jamPulangLembur?.toISOString()),
         status: attendance.status as any,
-        keterangan: attendance.keterangan || (isRoutineHariLibur ? 'Libur Rutin' : (isHoliday ? `Libur (${holidays.find(h => {
-          const start = new Date(h.tanggalMulai);
-          const end = new Date(h.tanggalSelesai);
-          return tanggal >= start && tanggal <= end;
-        })?.nama ?? 'Hari Libur'})` : '')),
-      });
-    } else if (isRoutineHariLibur) {
-      // Routine holiday without attendance record
-      hasil.push({
-        id,
-        nama: employee.name,
-        tanggal: tanggalStr,
-        hari: hariNama,
-        jamMasuk: null,
-        jamPulang: null,
-        jamMasukLembur: null,
-        jamPulangLembur: null,
-        status: 'libur-rutin' as any,
-        keterangan: 'Libur Rutin',
-      });
-    } else if (isHoliday) {
-      // Holiday without attendance record
-      hasil.push({
-        id,
-        nama: employee.name,
-        tanggal: tanggalStr,
-        hari: hariNama,
-        jamMasuk: null,
-        jamPulang: null,
-        jamMasukLembur: null,
-        jamPulangLembur: null,
-        status: 'libur' as any,
-        keterangan: `Libur (${holidays.find(h => {
-          const start = new Date(h.tanggalMulai);
-          const end = new Date(h.tanggalSelesai);
-          return tanggal >= start && tanggal <= end;
-        })?.nama ?? 'Hari Libur'})`,
+        keterangan: attendance.keterangan || '',
       });
     } else {
-      // No attendance and not holiday - tidak-hadir
+      // No attendance and not a holiday - tidak-hadir
       hasil.push({
         id,
         nama: employee.name,
@@ -341,6 +435,7 @@ export async function getAttendanceDetailByEmployee(
 export async function getActiveEmployees() {
   const employees = await db.employees.findMany({
     where: {
+      role: 'karyawan',
       isActive: true,
       deletedAt: null,
     },
@@ -348,18 +443,19 @@ export async function getActiveEmployees() {
       id: true,
       name: true,
       nip: true,
-      jabatan: true,
+      jabatan: { select: { kode: true, nama: true } },
     },
     orderBy: { name: 'asc' },
   });
 
   // The frontend report screens expect a `nama` field (not Prisma's `name`),
   // otherwise the employee dropdowns render as "undefined - <nip>".
+  // jabatan is now a relation; extract kode (string) for backward compatibility.
   return employees.map((e) => ({
     id: e.id,
     nama: e.name,
     nip: e.nip,
-    jabatan: e.jabatan,
+    jabatan: e.jabatan?.kode ?? null,
   }));
 }
 
@@ -370,14 +466,15 @@ export async function getMonthsWithAttendanceData(tahun: number) {
   const months: { bulan: number; jumlahKaryawan: number }[] = [];
 
   for (let bulan = 1; bulan <= 12; bulan++) {
-    const tanggalMulai = new Date(tahun, bulan - 1, 1);
-    const tanggalSelesai = new Date(tahun, bulan, 0);
+    // Jakarta month M (1-indexed) starts at 17:00 UTC of the previous month's last day
+    const tanggalMulai = new Date(Date.UTC(tahun, bulan - 1, 0, 17, 0, 0, 0)); // 17:00 UTC last day of month (bulan-1) 0-indexed
+    const tanggalSelesai = new Date(Date.UTC(tahun, bulan, 0, 17, 0, 0, 0));   // 17:00 UTC last day of month M 0-indexed
 
     const count = await db.attendances.count({
       where: {
         tanggal: {
           gte: tanggalMulai,
-          lte: tanggalSelesai,
+          lt: tanggalSelesai,
         },
         deletedAt: null,
       },
@@ -390,7 +487,7 @@ export async function getMonthsWithAttendanceData(tahun: number) {
         where: {
           tanggal: {
             gte: tanggalMulai,
-            lte: tanggalSelesai,
+            lt: tanggalSelesai,
           },
           deletedAt: null,
         },

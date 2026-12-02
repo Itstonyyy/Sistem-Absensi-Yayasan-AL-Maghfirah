@@ -28,8 +28,8 @@ import {
   InfoRow,
 } from "../shared/ui";
 import { Dash } from "../shared/form";
-import { attendanceApi, gpsApi, leaveRequestApi } from "../shared/api";
-import { formatTimeInJakarta } from "@/lib/utils";
+import { attendanceApi, gpsApi, leaveRequestApi, meApi } from "../shared/api";
+import { formatTimeInJakarta, normalizeScheduleTime } from "@/lib/utils";
 import type { ScreenId } from "../navigation";
 import type { StatusType } from "../shared/ui";
 
@@ -74,6 +74,18 @@ export function DashboardKaryawan({
     isLoading: boolean;
   }>({ data: [], isLoading: true });
 
+  const [schedule, setSchedule] = React.useState<{
+    data?: {
+      id: string;
+      namaJadwal: string;
+      jamMasuk: string;
+      jamPulang: string;
+      hariKerja: string;
+    } | null;
+    isLoading: boolean;
+    error: string | null;
+  }>({ isLoading: true, error: null });
+
   const [history, setHistory] = React.useState<{
     data: AttendanceRecord[];
     isLoading: boolean;
@@ -104,6 +116,19 @@ export function DashboardKaryawan({
       }
     };
     fetchGps();
+  }, []);
+
+  // Fetch user's work schedule
+  React.useEffect(() => {
+    const fetchSchedule = async () => {
+      try {
+        const data = await meApi.getSchedule();
+        setSchedule({ data: data, isLoading: false, error: null });
+      } catch (error) {
+        setSchedule({ data: null, isLoading: false, error: "Gagal mengambil jadwal kerja" });
+      }
+    };
+    fetchSchedule();
   }, []);
 
   // Fetch attendance history
@@ -142,6 +167,30 @@ export function DashboardKaryawan({
       }
     };
     fetchLeaveRequests();
+  }, []);
+
+  // Fetch holiday and approved leave status for today
+  const [holidayToday, setHolidayToday] = React.useState<{
+    data: {
+      today: string;
+      isTodayHoliday: boolean;
+      holiday: { id: string; nama: string; jenis: string; keterangan: string | null; namaHari: string } | null;
+      approvedLeaves: { id: string; jenis: 'izin' | 'sakit' | 'cuti'; tanggalMulai: string; tanggalSelesai: string }[];
+    } | null;
+    isLoading: boolean;
+    error: string | null;
+  }>({ data: null, isLoading: true, error: null });
+
+  React.useEffect(() => {
+    const fetchHolidayToday = async () => {
+      try {
+        const data = await meApi.getHolidayToday();
+        setHolidayToday({ data: data.data, isLoading: false, error: null });
+      } catch (error) {
+        setHolidayToday({ data: null, isLoading: false, error: "Gagal memeriksa status hari libur" });
+      }
+    };
+    fetchHolidayToday();
   }, []);
 
   const formatDate = (dateString?: string) => {
@@ -235,6 +284,25 @@ export function DashboardKaryawan({
 
   return (
     <div className="space-y-6">
+      {/* Notification banner for holiday and approved leave */}
+      {!holidayToday.isLoading && holidayToday.error && (
+        <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800">
+          {holidayToday.error}
+        </div>
+      )}
+      {holidayToday.data && holidayToday.data.isTodayHoliday && holidayToday.data.holiday && (
+        <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-sm text-blue-800">
+          Hari ini Libur {holidayToday.data.holiday.nama}
+        </div>
+      )}
+      {holidayToday.data && !holidayToday.data.isTodayHoliday &&
+        holidayToday.data.approvedLeaves &&
+        holidayToday.data.approvedLeaves.length > 0 && (
+        <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800">
+          Hari ini Kamu mengajukan {holidayToday.data.approvedLeaves[0].jenis}
+        </div>
+      )}
+
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <KpiCard
@@ -348,7 +416,7 @@ export function DashboardKaryawan({
                     Belum Absensi
                   </p>
                   <p className="mt-1 text-xs font-medium text-slate-500">
-                    Batas masuk: 08:00 WIB
+                    Batas masuk: {schedule.isLoading ? "08:00" : normalizeScheduleTime(schedule.data?.jamMasuk)} WIB
                   </p>
                 </div>
               )}
@@ -382,7 +450,7 @@ export function DashboardKaryawan({
                       Belum Absensi
                     </p>
                     <p className="mt-1 text-xs font-medium text-slate-500">
-                      Batas pulang: 17:00 WIB
+                      Batas pulang: {schedule.isLoading ? "17:00" : normalizeScheduleTime(schedule.data?.jamPulang)} WIB
                     </p>
                   </div>
                 )
@@ -536,7 +604,19 @@ export function DashboardKaryawan({
         <Card className="lg:col-span-2">
           <CardHeader title="Informasi Hari Ini" icon={Briefcase} iconColor="blue" />
           <CardBody className="divide-y divide-slate-100">
-            <InfoRow label="Jadwal Kerja" value="08:00 - 17:00 WIB" icon={Clock} />
+            {schedule.isLoading ? (
+                <div className="h-4 w-24 animate-pulse rounded bg-slate-200" />
+              ) : schedule.error ? (
+                <div className="px-4 py-2 text-sm text-slate-500">
+                  {schedule.error}
+                </div>
+              ) : (
+                <InfoRow
+                  label="Jadwal Kerja"
+                  value={schedule.data ? `${normalizeScheduleTime(schedule.data.jamMasuk)} - ${normalizeScheduleTime(schedule.data.jamPulang)} WIB` : "08:00 - 17:00 WIB"}
+                  icon={Clock}
+                />
+              )}
             <InfoRow label="Lokasi Absensi" value={locationName} icon={MapPin} />
             <InfoRow label="Radius Lokasi" value={`${locationRadius} meter`} icon={Navigation} />
             <InfoRow

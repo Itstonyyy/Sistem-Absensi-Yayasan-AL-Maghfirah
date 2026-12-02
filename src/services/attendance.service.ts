@@ -597,55 +597,289 @@ export async function processCheckOutLembur(
 
 /**
  * Get attendance history for an employee
+ * When no status filter is provided and there are missing days (no attendance record),
+ * this synthesizes libur, libur-rutin, and tidak-hadir rows for those missing days,
+ * similar to how getAttendanceDetailByEmployee works in report.service.ts.
  */
 export async function getAttendanceHistory(
   employeeId: string,
   query: AttendanceHistoryQuery
 ) {
   const { startDate, endDate, status, page = 1, limit = 10 } = query;
-  const skip = (page - 1) * limit;
 
   const where: any = {
     employeeId,
   };
 
+  // attendance.tanggal is stored as 17:00 UTC = 00:00 WIB of the Jakarta day.
+  // startDate/endDate are YYYY-MM-DD in Jakarta time, so boundaries must use the
+  // same 17:00-UTC convention as getAttendanceSummaryStats / getAllAttendances,
+  // otherwise early-Jakarta-day rows (e.g. a terlambat check-in on the 1st)
+  // are silently dropped from the riwayat table while still counted in summary.
   if (startDate) {
+    const [year, month, day] = startDate.split('-').map(Number);
     where.tanggal = {
-      gte: new Date(startDate),
+      gte: new Date(Date.UTC(year, month - 1, day - 1, 17, 0, 0, 0)),
     };
   }
 
   if (endDate) {
+    const [year, month, day] = endDate.split('-').map(Number);
     if (!where.tanggal) where.tanggal = {};
-    where.tanggal.lt = new Date(endDate);
-    where.tanggal.lt.setHours(23, 59, 59, 999);
+    // endDate is an INCLUSIVE last day (from the UI filter). The stored value for
+    // Jakarta day D is 17:00 UTC of (D - 1 day). To include the whole of day D,
+    // the exclusive upper bound must be 17:00 UTC of D itself (start of D+1).
+    // Using (day - 1) here makes gte === lt when start === end, dropping the
+    // day's real records so the synthesis path fabricates "tidak-hadir".
+    where.tanggal.lt = new Date(Date.UTC(year, month - 1, day, 17, 0, 0, 0));
   }
 
+  // When filtering by specific status, just return DB records
   if (status) {
     where.status = status;
+    const [attendances, total] = await Promise.all([
+      db.attendances.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        where,
+        orderBy: { tanggal: 'desc' },
+        include: { gps_locations: true },
+      }),
+      db.attendances.count({ where }),
+    ]);
+
+    return {
+      data: attendances,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
-  const [attendances, total] = await Promise.all([
-    db.attendances.findMany({
-      skip,
-      take: limit,
-      where,
-      orderBy: {
-        tanggal: 'desc',
-      },
-      include: {
-        gps_locations: true,
-      },
-    }),
-    db.attendances.count({ where }),
-  ]);
+  // No status filter: fetch ALL attendance records and synthesize missing days
+  const allAttendances = await db.attendances.findMany({
+    where,
+    orderBy: { tanggal: 'desc' },
+    include: { gps_locations: true },
+  });
+
+  // Calculate how many days are in the range
+  const startDateUTC = where.tanggal?.gte;
+  const endDateUTC = where.tanggal?.lt;
+
+  if (!startDate || !endDate) {
+    const [attendances, total] = await Promise.all([
+      db.attendances.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        where,
+        orderBy: { tanggal: 'desc' },
+        include: { gps_locations: true },
+      }),
+      db.attendances.count({ where }),
+    ]);
+
+    return {
+      data: attendances,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  // Parse the date range (these are in YYYY-MM-DD format in Jakarta time)
+  const startParts = startDate.split('-').map(Number);
+  const endParts = endDate.split('-').map(Number);
+
+  const startYear = startParts[0];
+  const startMonth = startParts[1];
+  const startDay = startParts[2];
+  const endYear = endParts[0];
+  const endMonth = endParts[1];
+  const endDay = endParts[2];
+
+  // Get routine holiday days from DB
+  const routineHolidayDays = await getRoutineHolidayDaysFromDb();
+
+  // Get non-routine holidays in the range
+  const holidays = await db.holidays.findMany({
+    where: {
+      jenis: { not: 'rutin' },
+      tanggalMulai: { lte: endDateUTC },
+      tanggalSelesai: { gte: startDateUTC },
+      deletedAt: null,
+    },
+  });
+
+  // Create a map of existing attendances by Jakarta date string
+  const attendanceByDate = new Map<string, any>();
+  for (const att of allAttendances) {
+    const jakartaDateStr = attendanceDateToJakartaString(att.tanggal);
+    attendanceByDate.set(jakartaDateStr, att);
+  }
+
+  // Build the result by iterating each day
+  const hariNames = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"];
+
+  const hasil: any[] = [];
+  let id = 1;
+
+  // Iterate day by day using date arithmetic
+  const currentDate = new Date(startYear, startMonth - 1, startDay);
+  const endDateCalc = new Date(endYear, endMonth - 1, endDay);
+
+  while (currentDate <= endDateCalc) {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth() + 1;
+    const day = currentDate.getDate();
+
+    const jour = new Date(year, month - 1, day);
+    const hariNama = hariNames[jour.getDay()];
+    const jakartaDateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+    const existingAttendance = attendanceByDate.get(jakartaDateStr);
+
+    if (existingAttendance) {
+      hasil.push({
+        id,
+        ...existingAttendance,
+        keterangan: existingAttendance.keterangan || getKeteranganForAttendance(existingAttendance, jour, hariNama),
+      });
+    } else {
+      const isRoutineHariLibur = routineHolidayDays.includes(hariNama);
+      const isHolidayToday = holidays.some(h => {
+        const start = new Date(h.tanggalMulai);
+        const end = new Date(h.tanggalSelesai);
+        return jour >= start && jour <= end;
+      });
+
+      if (isRoutineHariLibur) {
+        hasil.push({
+          id,
+          tanggal: new Date(Date.UTC(year, month - 1, day - 1, 17, 0, 0, 0)), // Jakarta day = 00:00 WIB
+          hari: hariNama,
+          jamMasuk: null,
+          jamPulang: null,
+          jamMasukLembur: null,
+          jamPulangLembur: null,
+          status: 'libur-rutin',
+          keterangan: 'Libur Rutin',
+          gps_locations: [],
+        });
+      } else if (isHolidayToday) {
+        const holiday = holidays.find(h => {
+          const start = new Date(h.tanggalMulai);
+          const end = new Date(h.tanggalSelesai);
+          return jour >= start && jour <= end;
+        });
+        hasil.push({
+          id,
+          tanggal: new Date(Date.UTC(year, month - 1, day - 1, 17, 0, 0, 0)),
+          hari: hariNama,
+          jamMasuk: null,
+          jamPulang: null,
+          jamMasukLembur: null,
+          jamPulangLembur: null,
+          status: 'libur',
+          keterangan: holiday?.nama ? `Libur (${holiday.nama})` : 'Libur',
+          gps_locations: [],
+        });
+      } else {
+        hasil.push({
+          id,
+          tanggal: new Date(Date.UTC(year, month - 1, day - 1, 17, 0, 0, 0)),
+          hari: hariNama,
+          jamMasuk: null,
+          jamPulang: null,
+          jamMasukLembur: null,
+          jamPulangLembur: null,
+          status: 'tidak-hadir',
+          keterangan: 'Tidak Hadir',
+          gps_locations: [],
+        });
+      }
+    }
+    id++;
+    currentDate.setDate(currentDate.getDate() + 1);
+  }
+
+  // Apply pagination after synthesis
+  const total = hasil.length;
+  const skip = (page - 1) * limit;
+  const paginatedData = hasil.slice(skip, skip + limit);
 
   return {
-    data: attendances,
+    data: paginatedData,
     total,
     page,
     totalPages: Math.ceil(total / limit),
   };
+}
+
+/**
+ * Convert an attendance.tanggal (17:00 UTC = Jakarta day) to Jakarta date string YYYY-MM-DD
+ */
+function attendanceDateToJakartaString(attendanceDate: Date): string {
+  const jakartaMs = attendanceDate.getTime() + (7 * 60 * 60 * 1000);
+  const year = new Date(jakartaMs).getUTCFullYear();
+  const month = new Date(jakartaMs).getUTCMonth() + 1;
+  const day = new Date(jakartaMs).getUTCDate();
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/**
+ * Get routine holiday days from the database (cached)
+ */
+async function getRoutineHolidayDaysFromDb(): Promise<string[]> {
+  const holidays = await db.holidays.findMany({
+    where: {
+      jenis: 'rutin',
+      deletedAt: null,
+    },
+  });
+
+  const daySet = new Set<string>();
+  for (const h of holidays) {
+    try {
+      const namaHari = JSON.parse(h.namaHari || '[]');
+      namaHari.forEach((d: string) => daySet.add(d));
+    } catch {
+      // ignore parse errors
+    }
+  }
+  return Array.from(daySet);
+}
+
+/**
+ * Get keterangan for an existing attendance record based on its status
+ */
+function getKeteranganForAttendance(att: any, dateObj: Date, hariNama: string): string {
+  const status = att.status;
+  if (status === 'hadir' || status === 'terlambat') {
+    if (att.jamMasuk) {
+      const masuk = new Date(att.jamMasuk);
+      const jamMasuk = masuk.getHours().toString().padStart(2, '0') + ':' + (masuk.getMinutes()).toString().padStart(2, '0');
+      if (status === 'terlambat') {
+        return `Terlambat ${jamMasuk}`;
+      }
+      return 'Tepat waktu';
+    }
+    return '';
+  }
+  if (status === 'izin' || status === 'sakit') {
+    return att.keterangan || (status === 'izin' ? 'Izin' : 'Sakit');
+  }
+  if (status === 'cuti') {
+    return att.keterangan || 'Cuti';
+  }
+  if (status === 'lembur') {
+    return att.keterangan || 'Lembur';
+  }
+  if (status === 'libur' || status === 'libur-rutin') {
+    return att.keterangan || '';
+  }
+  return '';
 }
 
 /**
@@ -660,16 +894,26 @@ export async function getAttendanceSummaryStats(
     employeeId,
   };
 
+  // attendance.tanggal is stored as 17:00 UTC = 00:00 WIB of Jakarta day
+  // startDate is YYYY-MM-DD (first day of month in Jakarta time)
+  // Convert to 17:00 UTC of the previous UTC day = 00:00 WIB of startDate
   if (query.startDate) {
+    const [year, month, day] = query.startDate.split('-').map(Number);
+    // 00:00 WIB of startDate = 17:00 UTC of (startDate - 1 day)
     where.tanggal = {
-      gte: new Date(query.startDate),
+      gte: new Date(Date.UTC(year, month - 1, day - 1, 17, 0, 0, 0)),
     };
   }
 
+  // endDate is YYYY-MM-DD (first day of next month in Jakarta time)
+  // 00:00 WIB of endDate = 17:00 UTC of (endDate - 1 day)
+  // But for lt comparison, we want the 17:00 UTC of endDate month's last day
   if (query.endDate) {
+    const [year, month, day] = query.endDate.split('-').map(Number);
+    // endDate is start of next month, so we want: 17:00 UTC of (year, month-1, day-1)
+    // Which is the end of the target month in Jakarta time
     if (!where.tanggal) where.tanggal = {};
-    where.tanggal.lt = new Date(query.endDate);
-    where.tanggal.lt.setHours(23, 59, 59, 999);
+    where.tanggal.lt = new Date(Date.UTC(year, month - 1, day - 1, 17, 0, 0, 0));
   }
 
   const [total, hadir, terlambat, izin, sakit, cuti, tidakHadir, lembur, libur, liburRutin] = await Promise.all([
@@ -711,7 +955,7 @@ export async function getAttendanceById(id: string) {
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
       gps_locations: {
@@ -757,7 +1001,7 @@ export async function getAttendanceByEmployeeAndDate(
           id: true,
           name: true,
           nip: true,
-          jabatan: true,
+          jabatan: { select: { kode: true, nama: true } },
         },
       },
       gps_locations: {
@@ -790,16 +1034,23 @@ export async function getAllAttendances(
     deletedAt: null,
   };
 
+  // attendance.tanggal is stored as 17:00 UTC = 00:00 WIB of Jakarta day
   if (startDate) {
+    const [year, month, day] = startDate.split('-').map(Number);
+    // 00:00 WIB of startDate = 17:00 UTC of (startDate - 1 day)
     where.tanggal = {
-      gte: new Date(startDate),
+      gte: new Date(Date.UTC(year, month - 1, day - 1, 17, 0, 0, 0)),
     };
   }
 
   if (endDate) {
+    const [year, month, day] = endDate.split('-').map(Number);
+    // endDate is an INCLUSIVE last day (from the UI filter). The exclusive upper
+    // bound must be 17:00 UTC of endDate itself (start of endDate + 1), NOT of
+    // (endDate - 1 day) — that would drop the last day's records, making a
+    // same-day filter return an empty range and the UI synthesize "tidak-hadir".
     if (!where.tanggal) where.tanggal = {};
-    where.tanggal.lt = new Date(endDate);
-    where.tanggal.lt.setHours(23, 59, 59, 999);
+    where.tanggal.lt = new Date(Date.UTC(year, month - 1, day, 17, 0, 0, 0));
   }
 
   if (status) {
@@ -824,7 +1075,7 @@ export async function getAllAttendances(
             id: true,
             name: true,
             nip: true,
-            jabatan: true,
+            jabatan: { select: { kode: true, nama: true } },
             email: true,
           },
         },

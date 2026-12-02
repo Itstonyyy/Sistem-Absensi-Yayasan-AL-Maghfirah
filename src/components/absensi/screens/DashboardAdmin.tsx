@@ -26,12 +26,14 @@ import {
   KpiCard,
   StatusBadge,
 } from "../shared/ui";
+import type { StatusType } from "../shared/ui";
 import { DateChip } from "../shared/form";
 import {
   PENGAJUAN_LIST,
   AKTIVITAS_ABSENSI,
   STATistik_7_HARI,
 } from "../shared/data";
+import { formatTimeInJakarta } from "@/lib/utils";
 
 // Types for API responses
 interface LeaveStats {
@@ -71,9 +73,16 @@ interface PengajuanRow {
 interface AktivitasAbsensiRow {
   id: string;
   nama: string;
-  lokasi: string;
-  jenis: "masuk" | "pulang";
+  jabatan: string;
+  status: StatusType;
   waktu: string;
+  jamPulang: boolean;
+}
+
+interface AbsentEmployee {
+  id: string;
+  nama: string;
+  jabatan: string;
 }
 import type { ScreenId } from "../navigation";
 
@@ -92,6 +101,7 @@ export function DashboardAdmin({
     izin: number;
     sakit: number;
     cuti: number;
+    tepatWaktu: number;
   }>({
     totalKaryawan: 0,
     hadir: 0,
@@ -100,22 +110,28 @@ export function DashboardAdmin({
     izin: 0,
     sakit: 0,
     cuti: 0,
+    tepatWaktu: 0,
   });
   const [leaveStats, setLeaveStats] = React.useState<LeaveStats | null>(null);
   const [pendingPengajuan, setPendingPengajuan] = React.useState<PengajuanRow[]>([]);
   const [recentAktivitas, setRecentAktivitas] = React.useState<AktivitasAbsensiRow[]>([]);
-  const [chartData, setChartData] = React.useState<typeof STATistik_7_HARI>([]);
+  const [chartData, setChartData] = React.useState<Array<{ hari: string; tgl: string; persen: number | null }>>([]);
+  const [absentEmployees, setAbsentEmployees] = React.useState<AbsentEmployee[]>([]);
 
   // Fetch data from APIs
   React.useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        // Fetch attendance monitoring stats
-        const monitoringResponse = await fetch('/api/admin/monitoring', {
-          method: 'GET',
-          credentials: 'include',
-        });
+        // Fetch attendance monitoring stats (dengan tanggal hari ini agar data berupa list aktivitas)
+        const todayStr = new Date().toISOString().split('T')[0];
+        const monitoringResponse = await fetch(
+          `/api/admin/monitoring?tanggal=${todayStr}`,
+          {
+            method: 'GET',
+            credentials: 'include',
+          }
+        );
 
         if (!monitoringResponse.ok) {
           throw new Error('Gagal mengambil data monitoring');
@@ -134,27 +150,42 @@ export function DashboardAdmin({
           totalKaryawan = empData.total || 0;
         }
 
-        // Set KPI stats from monitoring data
+        // Set KPI stats from monitoring data (defensif: field bisa kosong/undefined)
+        const stats = monitoringData?.stats ?? {};
+        const rawHadir = stats.hadir || 0;
+        const rawTerlambat = stats.terlambat || 0;
+
         setKpiStats({
           totalKaryawan,
-          hadir: monitoringData.stats.hadir || 0,
-          terlambat: monitoringData.stats.terlambat || 0,
-          tidakHadir: monitoringData.stats.tidakHadir || 0,
-          izin: monitoringData.stats.izin || 0,
-          sakit: monitoringData.stats.sakit || 0,
-          cuti: monitoringData.stats.cuti || 0,
+          hadir: rawHadir + rawTerlambat, // Terlambat dihitung juga sebagai hadir
+          terlambat: rawTerlambat,
+          tidakHadir: stats.tidakHadir || 0,
+          izin: stats.izin || 0,
+          sakit: stats.sakit || 0,
+          cuti: stats.cuti || 0,
+          tepatWaktu: stats.tepatWaktu || 0,
         });
 
-        // Generate chart data from monitoring stats
-        const baseHadir = monitoringData.stats.hadir || 0;
-        const chartDays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-        const today = new Date();
-        const chartDataGenerated = chartDays.map((hari, i) => ({
-          hari,
-          tgl: new Date(today.getDate() - (6 - i)).getDate().toString().padStart(2, '0'),
-          persen: Math.max(70, Math.min(100, baseHadir + Math.floor(Math.random() * 20) - 10)),
-        }));
-        setChartData(chartDataGenerated);
+        // Set list of absent employees
+        if (Array.isArray(monitoringData?.tidakHadirList)) {
+          setAbsentEmployees(monitoringData.tidakHadirList);
+        } else {
+          setAbsentEmployees([]);
+        }
+
+        // Fetch 7-day attendance chart data
+        const chartResponse = await fetch('/api/admin/monitoring?type=chart', {
+          method: 'GET',
+          credentials: 'include',
+        });
+
+        if (chartResponse.ok) {
+          const chartDataResult = await chartResponse.json();
+          setChartData(chartDataResult.data || []);
+        } else {
+          // Fallback to empty array on error
+          setChartData([]);
+        }
 
         // Fetch leave statistics
         const leaveResponse = await fetch('/api/admin/leave-stats', {
@@ -167,8 +198,8 @@ export function DashboardAdmin({
           setLeaveStats(leaveData.data);
         }
 
-        // Fetch latest pending pengajuan
-        const pengajuanResponse = await fetch('/api/admin/leave-requests?status=pending&limit=5', {
+        // Fetch latest pengajuan (pengajuan terbaru, semua status - sesuai halaman Persetujuan Pengajuan)
+        const pengajuanResponse = await fetch('/api/admin/leave-requests?limit=5', {
           method: 'GET',
           credentials: 'include',
         });
@@ -189,14 +220,23 @@ export function DashboardAdmin({
           );
         }
 
-        // Fetch recent aktivitas absensi (reuse monitoring data)
-        const formattedAktivitas = monitoringData.data.slice(0, 5).map((a: any) => ({
-          id: a.id,
-          nama: a.nama,
-          lokasi: a.lokasi || '-',
-          jenis: (a.jamMasuk ? 'masuk' : 'pulang') as 'masuk' | 'pulang',
-          waktu: a.jamMasuk || a.jamPulang || '-',
-        }));
+        // Fetch recent aktivitas absensi dari list monitoring hari ini
+        const aktivitasSource = Array.isArray(monitoringData?.data) ? monitoringData.data : [];
+        const formattedAktivitas: AktivitasAbsensiRow[] = aktivitasSource
+          .filter((a: any) => a.status !== 'tidak-hadir')
+          .slice(0, 5)
+          .map((a: any) => ({
+            id: a.id,
+            nama: a.nama,
+            jabatan: a.jabatan || '-',
+            status: (a.status || 'tidak-hadir') as StatusType,
+            jamPulang: !!a.jamPulang,
+            waktu: a.jamPulang
+              ? formatTimeInJakarta(a.jamPulang)
+              : a.jamMasuk
+                ? formatTimeInJakarta(a.jamMasuk)
+                : '-',
+          }));
         setRecentAktivitas(formattedAktivitas);
 
       } catch (err) {
@@ -273,6 +313,39 @@ export function DashboardAdmin({
         )}
       </div>
 
+      {/* List of Absent Employees - only show when there are absent employees */}
+      {absentEmployees.length > 0 && (
+        <Card>
+          <CardHeader
+            title={`Karyawan Tidak Hadir (${absentEmployees.length})`}
+            icon={XCircle}
+            iconColor="red"
+          />
+          <CardBody>
+            <div className="divide-y divide-slate-100">
+              {absentEmployees.map((emp, idx) => (
+                <div
+                  key={emp.id}
+                  className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-slate-50"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-slate-400">{idx + 1}</span>
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-red-400 to-pink-500 text-white">
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="font-medium text-slate-900">{emp.nama}</p>
+                      <p className="text-xs text-slate-500">{emp.jabatan}</p>
+                    </div>
+                  </div>
+                  <StatusBadge status="tidak-hadir" />
+                </div>
+              ))}
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
       {/* Quick access */}
       <div>
         <div className="mb-3 flex items-center gap-2">
@@ -321,7 +394,7 @@ export function DashboardAdmin({
         {/* Line chart - wider */}
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Grafik Statistik Kehadiran (7 Hari Terakhir)"
+            title="Grafik Statistik Kehadiran (Minggu Ini)"
             icon={BarChart3}
             iconColor="green"
           />
@@ -344,7 +417,7 @@ export function DashboardAdmin({
         {/* Pengajuan terbaru */}
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Pengajuan Terbaru (Menunggu Persetujuan)"
+            title="Pengajuan Terbaru"
             icon={FileText}
             iconColor="blue"
             action={
@@ -365,6 +438,7 @@ export function DashboardAdmin({
                     <th className="px-4 py-2.5">Nama Karyawan</th>
                     <th className="px-4 py-2.5">Jenis</th>
                     <th className="px-4 py-2.5">Periode</th>
+                    <th className="px-4 py-2.5">Status</th>
                     <th className="px-4 py-2.5">Tanggal Pengajuan</th>
                   </tr>
                 </thead>
@@ -390,6 +464,23 @@ export function DashboardAdmin({
                         <td className="px-4 py-3 text-slate-600">
                           {p.periode || '-'}
                         </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ${
+                              p.status === "approved"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : p.status === "rejected"
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-amber-100 text-amber-700"
+                            }`}
+                          >
+                            {p.status === "approved"
+                              ? "Disetujui"
+                              : p.status === "rejected"
+                                ? "Ditolak"
+                                : "Menunggu"}
+                          </span>
+                        </td>
                         <td className="px-4 py-3 text-slate-600">
                           {p.tanggalPengajuan || '-'}
                         </td>
@@ -397,8 +488,8 @@ export function DashboardAdmin({
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="px-4 py-3 text-center text-slate-500">
-                        Tidak ada pengajuan menunggu persetujuan
+                      <td colSpan={6} className="px-4 py-3 text-center text-slate-500">
+                        Belum ada pengajuan terbaru
                       </td>
                     </tr>
                   )}
@@ -434,19 +525,15 @@ export function DashboardAdmin({
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-slate-900">{a.nama}</p>
-                    <p className="truncate text-xs text-slate-500">{a.lokasi}</p>
+                    <p className="truncate text-xs text-slate-500">{a.jabatan}</p>
                   </div>
                   <div className="flex flex-col items-end gap-0.5">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        a.jenis === "masuk"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-blue-100 text-blue-700"
-                      }`}
-                    >
-                      {a.jenis === "masuk" ? "Masuk" : "Pulang"}
+                    <StatusBadge status={a.status} />
+                    <span className="text-xs text-slate-500">
+                      {a.jamPulang
+                        ? `Pukul ${a.waktu}`
+                        : `Masuk ${a.waktu}`}
                     </span>
-                    <span className="text-sm font-bold text-slate-900">{a.waktu}</span>
                   </div>
                 </div>
               ))
@@ -466,29 +553,38 @@ export function DashboardAdmin({
 interface LineChartDataPoint {
   hari: string;
   tgl: string;
-  persen: number;
+  persen: number | null;
 }
 
 function LineChart7Days({ data }: { data: LineChartDataPoint[] }) {
   const max = 100;
-  const min = 70;
+  const min = 0;
   const width = 560;
   const height = 220;
   const padX = 30;
   const padY = 20;
   const range = max - min;
 
-  const points = data.map((d, i) => {
-    const x = padX + (i * (width - padX * 2)) / (data.length - 1);
-    const y = height - padY - ((d.persen - min) / range) * (height - padY * 2);
-    return { x, y, ...d };
+  // Build position map; valid points get {x,y}, invalid get null
+  const positions = data.map((d, i) => {
+    if (d.persen == null) return null;
+    const x = padX + (i * (width - padX * 2)) / (Math.max(data.length - 1, 1));
+    const clampedPersen = Math.max(0, Math.min(100, d.persen));
+    const y = height - padY - ((clampedPersen - min) / range) * (height - padY * 2);
+    return { x, y, idx: i, ...d } as const;
   });
 
-  const pathD = points
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
-    .join(" ");
-
-  const areaD = `${pathD} L ${points[points.length - 1].x} ${height - padY} L ${points[0].x} ${height - padY} Z`;
+  // Build line segments only between consecutive valid points (no crossing through gaps)
+  type Segment = { x1: number; y1: number; x2: number; y2: number };
+  const segs: Segment[] = [];
+  for (let a = 0, b = a + 1; b < positions.length; a++, b++) {
+    const pa = positions[a];
+    const pb = positions[b];
+    if (pa && pb) {
+      segs.push({ x1: pa.x, y1: pa.y, x2: pb.x, y2: pb.y });
+    }
+  }
+  const segsPath = segs.map((s) => `M ${s.x1} ${s.y1} L ${s.x2} ${s.y2}`).join(" ");
 
   return (
     <div className="w-full">
@@ -501,7 +597,7 @@ function LineChart7Days({ data }: { data: LineChartDataPoint[] }) {
         </defs>
 
         {/* Grid lines */}
-        {[70, 80, 90, 100].map((g) => {
+        {[0, 25, 50, 75, 100].map((g) => {
           const y = height - padY - ((g - min) / range) * (height - padY * 2);
           return (
             <g key={g}>
@@ -521,41 +617,43 @@ function LineChart7Days({ data }: { data: LineChartDataPoint[] }) {
           );
         })}
 
-        {/* Area */}
-        <path d={areaD} fill="url(#chartArea)" />
+        {/* Line segments (only between valid adjacent points) */}
+        <path d={segsPath} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
 
-        {/* Line */}
-        <path
-          d={pathD}
-          fill="none"
-          stroke="#10b981"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        {/* Dots + labels */}
-        {points.map((p, i) => (
-          <g key={i}>
-            <circle cx={p.x} cy={p.y} r="4" fill="white" stroke="#10b981" strokeWidth="2" />
-            <text
-              x={p.x}
-              y={p.y - 10}
-              fontSize="11"
-              fill="#047857"
-              fontWeight="700"
-              textAnchor="middle"
-            >
-              {p.persen}%
-            </text>
-            <text x={p.x} y={height - 5} fontSize="10" fill="#64748b" textAnchor="middle">
-              {p.hari}
-            </text>
-            <text x={p.x} y={height - 18} fontSize="9" fill="#94a3b8" textAnchor="middle">
-              {p.tgl}
-            </text>
-          </g>
-        ))}
+        {/* Dots + labels for valid points only */}
+        {positions.map((pos, i) =>
+          pos ? (
+            <g key={i}>
+              <circle cx={pos.x} cy={pos.y} r="4" fill="white" stroke="#10b981" strokeWidth="2" />
+              <text
+                x={pos.x}
+                y={pos.y - 10}
+                fontSize="11"
+                fill="#047857"
+                fontWeight="700"
+                textAnchor="middle"
+              >
+                {pos.persen}%
+              </text>
+              <text x={pos.x} y={height - 5} fontSize="10" fill="#64748b" textAnchor="middle">
+                {pos.hari}
+              </text>
+              <text x={pos.x} y={height - 18} fontSize="9" fill="#94a3b8" textAnchor="middle">
+                {pos.tgl}
+              </text>
+            </g>
+          ) : (
+            <g key={i}>
+              {/* X-axis label only (no dot, no value) for future/upcoming days */}
+              <text x={padX + (i * (width - padX * 2)) / (Math.max(data.length - 1, 1))} y={height - 5} fontSize="10" fill="#cbd5e1" textAnchor="middle">
+                {data[i].hari}
+              </text>
+              <text x={padX + (i * (width - padX * 2)) / (Math.max(data.length - 1, 1))} y={height - 18} fontSize="9" fill="#e2e8f0" textAnchor="middle">
+                {data[i].tgl}
+              </text>
+            </g>
+          )
+        )}
       </svg>
       <div className="mt-3 flex items-center justify-center gap-1.5 text-xs">
         <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -566,14 +664,21 @@ function LineChart7Days({ data }: { data: LineChartDataPoint[] }) {
 }
 
 /* Donut chart using SVG */
-function DonutChart({ stats }: { stats: { hadir: number; terlambat: number; tidakHadir: number; izin: number; sakit: number; cuti: number } }) {
+function DonutChart({ stats }: { stats: { hadir: number; terlambat: number; tidakHadir: number; izin: number; sakit: number; cuti: number; tepatWaktu: number } }) {
   const hadir = Number.isFinite(stats.hadir) ? stats.hadir : 0;
   const terlambat = Number.isFinite(stats.terlambat) ? stats.terlambat : 0;
   const tidakHadir = Number.isFinite(stats.tidakHadir) ? stats.tidakHadir : 0;
+  const izin = Number.isFinite(stats.izin) ? stats.izin : 0;
+  const sakit = Number.isFinite(stats.sakit) ? stats.sakit : 0;
+  const cuti = Number.isFinite(stats.cuti) ? stats.cuti : 0;
+  const tepatWaktu = Number.isFinite(stats.tepatWaktu) ? stats.tepatWaktu : 0;
   const segments = [
-    { label: "Hadir", value: hadir, color: "#10b981" },
-    { label: "Terlambat", value: terlambat, color: "#2563eb" },
-    { label: "Tidak Hadir", value: tidakHadir, color: "#93c5fd" },
+    { label: "Hadir", value: hadir + terlambat, color: "#10b981" },
+    { label: "Tepat Waktu", value: tepatWaktu, color: "#06b6d4" },
+    { label: "Izin", value: izin, color: "#f59e0b" },
+    { label: "Sakit", value: sakit, color: "#6366f1" },
+    { label: "Cuti", value: cuti, color: "#a855f7" },
+    { label: "Tidak Hadir", value: tidakHadir, color: "#94a3b8" },
   ];
   const total = segments.reduce((a, s) => a + s.value, 0);
   const radius = 55;
@@ -618,7 +723,7 @@ function DonutChart({ stats }: { stats: { hadir: number; terlambat: number; tida
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           {total > 0 ? (
             <>
-              <span className="text-3xl font-extrabold text-slate-900">{Math.round((hadir / total) * 100)}%</span>
+              <span className="text-3xl font-extrabold text-slate-900">{Math.round(((hadir + terlambat) / total) * 100)}%</span>
               <span className="text-xs font-bold text-slate-500">Hadir</span>
             </>
           ) : (

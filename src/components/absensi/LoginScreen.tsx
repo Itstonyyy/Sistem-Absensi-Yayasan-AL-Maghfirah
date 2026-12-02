@@ -19,7 +19,7 @@ interface LoginScreenProps {
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
-  const [role, setRole] = React.useState<Role>("admin");
+  const [role, setRole] = React.useState<Role>("karyawan");
   const [showPassword, setShowPassword] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);

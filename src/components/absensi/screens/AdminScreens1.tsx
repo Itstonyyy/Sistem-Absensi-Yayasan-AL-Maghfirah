@@ -54,6 +54,19 @@ interface MonitoringData {
   dikoreksi: boolean;
 }
 
+// Map short jabatan codes to their full display names
+const JABATAN_LABELS: Record<string, string> = {
+  ga: 'General Affair',
+  tk: 'Takmir',
+  im: 'Imam Masjid',
+  fc: 'Finance Controller',
+  pd: 'Program Development',
+};
+
+function getJabatanLabel(jabatan: string): string {
+  return JABATAN_LABELS[jabatan?.toLowerCase()] ?? jabatan;
+}
+
 /* =============== Monitoring Absensi =============== */
 
 export function MonitoringAbsensi() {
@@ -93,7 +106,7 @@ export function MonitoringAbsensi() {
   // Calculate stats from actual data
   const stats = [
     { label: "Total Karyawan", value: monitoringData.length, icon: Users, tone: "blue" as const },
-    { label: "Hadir Hari Ini", value: monitoringData.filter(m => m.status === 'hadir').length, icon: CheckCircle2, tone: "green" as const },
+    { label: "Hadir Hari Ini", value: monitoringData.filter(m => m.status === 'hadir' || m.status === 'terlambat').length, icon: CheckCircle2, tone: "green" as const },
     { label: "Terlambat", value: monitoringData.filter(m => m.status === 'terlambat').length, icon: Clock, tone: "amber" as const },
     { label: "Tidak Hadir", value: monitoringData.filter(m => m.status === 'tidak-hadir').length, icon: XCircle, tone: "red" as const },
   ];
@@ -158,8 +171,8 @@ export function MonitoringAbsensi() {
                   { value: "izin", label: "Izin" },
                   { value: "sakit", label: "Sakit" },
                   { value: "lembur", label: "Lembur" },
+                  { value: "cuti", label: "Cuti" },
                 ]}
-                placeholder="Pilih status..."
               />
             </div>
             <BlueButton icon={Search} onClick={() => {}} disabled={loading}>
@@ -231,7 +244,7 @@ export function MonitoringAbsensi() {
                         )}
                       </td>
                       <td className="px-3 py-3 text-slate-600">{m.nip}</td>
-                      <td className="px-3 py-3 text-slate-600">{m.jabatan}</td>
+                      <td className="px-3 py-3 text-slate-600">{getJabatanLabel(m.jabatan)}</td>
                       <td className="px-3 py-3">
                         <StatusBadge status={m.status} />
                       </td>
@@ -298,6 +311,7 @@ export function PersetujuanPengajuan() {
   const [page, setPage] = React.useState(1);
   const [totalPages, setTotalPages] = React.useState(1);
   const [total, setTotal] = React.useState(0);
+  const [refreshTick, setRefreshTick] = React.useState(0);
 
   const selected = requests.find((r) => r.id === selectedId);
 
@@ -329,7 +343,7 @@ export function PersetujuanPengajuan() {
       }
     };
     fetchRequests();
-  }, [jenisFilter, page]);
+  }, [jenisFilter, page, refreshTick]);
 
   // Calculate stats from actual data (all requests, not just pending)
   const pendingCount = requests.filter(r => r.status === "pending").length;
@@ -352,8 +366,17 @@ export function PersetujuanPengajuan() {
         throw new Error(err.error || "Gagal menyetujui");
       }
       setShowApprove(false);
-      // Refresh data
-      setPage(1);
+      // Update status pengajuan secara langsung tanpa menunggu refresh
+      const now = new Date().toISOString();
+      setRequests(prev =>
+        prev.map(r =>
+          r.id === selectedId
+            ? { ...r, status: "approved" as const, catatanAdmin: "Disetujui", approvedAt: now, updatedAt: now }
+            : r,
+        ),
+      );
+      // Ambil ulang data terbaru dari server
+      setRefreshTick(t => t + 1);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -370,10 +393,10 @@ export function PersetujuanPengajuan() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: 'include',
-        body: JSON.stringify({ 
-          status: "rejected", 
+        body: JSON.stringify({
+          status: "rejected",
           alasanPenolakan: rejectNote || "Ditolak",
-          catatanAdmin: `Penolakan: ${rejectNote || "Ditolak"}` 
+          catatanAdmin: `Penolakan: ${rejectNote || "Ditolak"}`
         }),
       });
       if (!response.ok) {
@@ -381,9 +404,19 @@ export function PersetujuanPengajuan() {
         throw new Error(err.error || "Gagal menolak");
       }
       setShowReject(false);
+      // Update status pengajuan secara langsung tanpa menunggu refresh
+      const now = new Date().toISOString();
+      const alasanFinal = rejectNote || "Ditolak";
+      setRequests(prev =>
+        prev.map(r =>
+          r.id === selectedId
+            ? { ...r, status: "rejected" as const, alasanPenolakan: alasanFinal, catatanAdmin: `Penolakan: ${alasanFinal}`, updatedAt: now }
+            : r,
+        ),
+      );
       setRejectNote("");
-      // Refresh data
-      setPage(1);
+      // Ambil ulang data terbaru dari server
+      setRefreshTick(t => t + 1);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -649,7 +682,7 @@ export function PersetujuanPengajuan() {
                 />
                 <div className="border-t border-slate-100" />
                 <InfoRow label="NIP" value={selected.employee?.nip || "--"} icon={User} />
-                <InfoRow label="Jabatan" value={selected.employee?.jabatan || "--"} icon={Briefcase} />
+                <InfoRow label="Jabatan" value={getJabatanLabel(selected.employee?.jabatan || "")} icon={Briefcase} />
                 <div className="border-t border-slate-100" />
                 <InfoRow label="Jenis" value={<span className="capitalize">{selected.jenis}</span>} icon={ClipboardCheck} />
                 <div className="border-t border-slate-100" />
@@ -731,7 +764,6 @@ export function KoreksiAbsensi() {
   });
   const [selectedEmployeeId, setSelectedEmployeeId] = React.useState("");
   const [selectedEmployeeJabatan, setSelectedEmployeeJabatan] = React.useState("");
-  const [attendanceId, setAttendanceId] = React.useState("");
   const [tanggalAbsen, setTanggalAbsen] = React.useState(new Date().toISOString().split('T')[0]);
   const [alasanKoreksi, setAlasanKoreksi] = React.useState("");
   const [employees, setEmployees] = React.useState<Array<{id: string; name: string; nip: string; jabatan: string}>>([]);
@@ -761,7 +793,7 @@ export function KoreksiAbsensi() {
   React.useEffect(() => {
     const employee = employees.find(e => e.id === selectedEmployeeId);
     if (employee) {
-      setSelectedEmployeeJabatan(employee.jabatan);
+      setSelectedEmployeeJabatan(getJabatanLabel(employee.jabatan));
     } else {
       setSelectedEmployeeJabatan("");
     }
@@ -857,9 +889,6 @@ export function KoreksiAbsensi() {
                 }
 
                 try {
-                  // Collect form data including attendanceId if provided
-                  const attendanceIdValue = attendanceId || undefined;
-
                   const response = await fetch('/api/attendance-corrections', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -867,7 +896,6 @@ export function KoreksiAbsensi() {
                     body: JSON.stringify({
                       employeeId: selectedEmployeeId,
                       tanggal: tanggalAbsen,
-                      attendanceId: attendanceIdValue,
                       jenisKoreksi: koreksiType,
                       deskripsi: alasanKoreksi || `Koreksi admin: ${koreksiType}`,
                       jamMasukBaru: waktuKoreksi.masuk || null,
@@ -915,16 +943,6 @@ export function KoreksiAbsensi() {
                 </Field>
                 <Field label="Posisi / Jabatan">
                   <TextInput icon={Briefcase} value={selectedEmployeeJabatan} readOnly />
-                </Field>
-                <Field label="ID Kehadiran">
-                  <TextInput
-                    icon={FileText}
-                    type="text"
-                    name="attendanceId"
-                    placeholder="Masukkan ID kehadiran (opsional untuk admin)"
-                    value={attendanceId}
-                    onChange={(e) => setAttendanceId(e.target.value)}
-                  />
                 </Field>
                 <Field label="Tanggal Absen" required>
                   <TextInput icon={CalendarDays} type="date" value={tanggalAbsen} onChange={(e) => setTanggalAbsen(e.target.value)} />

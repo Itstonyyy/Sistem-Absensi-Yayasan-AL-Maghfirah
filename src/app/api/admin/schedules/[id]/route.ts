@@ -9,6 +9,7 @@ import {
   updateWorkSchedule as updateScheduleService,
   deleteWorkSchedule as deleteScheduleService,
   setDefaultSchedule as setDefaultScheduleService,
+  updateDefaultWorkSchedule as updateDefaultScheduleService,
 } from '@/services/schedule.service';
 
 /**
@@ -74,9 +75,20 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       );
     }
 
-    // Handle special case for setting default schedule
-    if ('isDefault' in validated.data && validated.data.isDefault !== undefined) {
-      const schedule = await setDefaultScheduleService(id, validated.data.isDefault);
+    // If the target row IS the global default, persist its field changes
+    // through the default-aware service (creates/demotes as needed).
+    // Custom, employee-linked schedules are never touched, so every
+    // employee without a custom schedule picks up the new default
+    // automatically via the fallback lookup.
+    const existing = await getScheduleByIdService(id);
+    if (existing?.isDefault) {
+      const schedule = await updateDefaultScheduleService(validated.data);
+      return NextResponse.json(schedule);
+    }
+
+    // Special case: promoting this schedule to the default one.
+    if (validated.data.isDefault === true) {
+      const schedule = await setDefaultScheduleService(id, true);
       return NextResponse.json(schedule);
     }
 

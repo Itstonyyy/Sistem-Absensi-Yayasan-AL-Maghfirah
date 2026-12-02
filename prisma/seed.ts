@@ -12,18 +12,40 @@ const prisma = new PrismaClient()
 async function main() {
   console.log('🌱 Seeding database...')
 
-  // Clear existing data first
+  // Clear existing data first (in reverse dependency order)
+  // Delete records that reference other tables first to avoid FK constraint violations
+  await prisma.attendance_corrections.deleteMany()
+  await prisma.leave_requests.deleteMany()
+  await prisma.quiz_submissions.deleteMany()
+  await prisma.attendances.deleteMany()
+  await prisma.admin_activity_logs.deleteMany()
+  await prisma.holiday_sync_logs.deleteMany()
+  await prisma.work_schedules.deleteMany()  // Must be deleted before employees (FK: employeeId)
   await prisma.employees.deleteMany()
   await prisma.gps_locations.deleteMany()
-  await prisma.work_schedules.deleteMany()
   await prisma.holidays.deleteMany()
   await prisma.quizzes.deleteMany()
+  await prisma.jabatans.deleteMany()
   console.log('✅ Cleared existing data')
+
+  // Create jabatan (job positions) - MUST be done BEFORE creating employees
+  const jabatans = [
+    { kode: 'program', nama: 'Program Management' },
+    { kode: 'ga', nama: 'General Affair' },
+    { kode: 'finance', nama: 'Finance Controller' },
+    { kode: 'takmir', nama: 'Takmir' },
+    { kode: 'imam', nama: 'Imam Masjid' },
+  ]
+
+  for (const jabatan of jabatans) {
+    await prisma.jabatans.create({ data: jabatan })
+  }
+  console.log('✅ Jabatan created:', jabatans.map(j => j.kode).join(', '))
 
   // Hash password with bcrypt
   const passwordHash = await hash('admin123', 10)
   const now = new Date()
-  
+
   // Create main administrator
   const admin = await prisma.employees.create({
     data: {
@@ -33,7 +55,9 @@ async function main() {
       email: 'almaghfirah@bpjsketenagakerjaan.go.id',
       passwordHash,
       role: 'admin',
-      jabatan: 'program',
+      jabatan: {
+        connect: { kode: 'program' },
+      },
       telepon: '0851 1234 5678',
       jenisKelamin: 'Laki-laki',
       tempatLahir: 'Jakarta',
@@ -138,7 +162,13 @@ async function main() {
     await prisma.employees.create({
       data: {
         id: generateId(),
-        ...emp,
+        nip: emp.nip,
+        name: emp.name,
+        email: emp.email,
+        jabatan: {
+          connect: { kode: emp.jabatan as string },
+        },
+        telepon: emp.telepon as string,
         passwordHash: karyawanPasswordHash,
         role: 'karyawan',
         jenisKelamin: 'Laki-laki',

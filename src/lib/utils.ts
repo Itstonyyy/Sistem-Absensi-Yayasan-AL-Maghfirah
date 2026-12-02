@@ -8,6 +8,35 @@ export function cn(...inputs: ClassValue[]) {
 const JAKARTA_TIMEZONE = "Asia/Jakarta";
 
 /**
+ * Normalize a schedule time string to HH:mm 24-hour format.
+ * Handles both plain 'HH:mm' strings and ISO date-time strings that browsers
+ * render as AM/PM inside <input type="time"> controls.
+ */
+export function normalizeScheduleTime(value: any): string {
+  if (!value) return "08:00";
+  const str = String(value);
+  // Already in HH:mm format — pass through after zero-padding
+  if (/^\d{1,2}:\d{2}$/.test(str)) {
+    const [h, m] = str.split(":");
+    return `${h.padStart(2, "0")}:${m}`;
+  }
+  // ISO / UTC timestamp – extract Jakarta hours & minutes
+  try {
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    const hh = d.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: JAKARTA_TIMEZONE,
+    });
+    return hh.replace(":", "");
+  } catch {
+    return str;
+  }
+}
+
+/**
  * Format a date/time string to WIB (Jakarta) time as HH.MM
  * Uses Intl.DateTimeFormat with explicit Asia/Jakarta timezone for accuracy
  */
@@ -386,4 +415,24 @@ export function getCurrentDateInJakarta(): string {
   const day = parts.find(p => p.type === 'day')?.value || '';
 
   return `${year}-${month}-${day}`;
+}
+
+/**
+ * Get the day-of-week index (0 = Minggu, 1 = Senin, ... 6 = Sabtu) for a date
+ * as observed in the Asia/Jakarta timezone, independent of the browser's local
+ * timezone.
+ *
+ * Used where a stored `tanggal` is 17:00 UTC (= 00:00 WIB of the Jakarta day):
+ * adding the 7-hour offset and reading the UTC weekday yields the correct
+ * Jakarta weekday. Passing a local `Date` would shift the day for users in a
+ * non-WIB timezone.
+ * @param date A Date (or ISO string) representing the moment.
+ * @returns 0-6 index, or -1 if the value is unparseable.
+ */
+export function getDayIndexInJakarta(date?: string | Date | null): number {
+  if (!date) return -1;
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (isNaN(d.getTime())) return -1;
+  const jakarta = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+  return jakarta.getUTCDay();
 }

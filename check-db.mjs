@@ -1,24 +1,31 @@
 import { PrismaClient } from '@prisma/client';
+const p = new PrismaClient();
 
-const db = new PrismaClient();
+async function main() {
+  try {
+    // Check jabatan data
+    const jabatans = await p.jabatans.findMany({ select: { kode: true, nama: true } });
+    console.log('Jabatan:', JSON.stringify(jabatans));
 
-try {
-  const employees = await db.employees.findMany({
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      nip: true,
-      role: true,
-      isActive: true
-    },
-    take: 5
-  });
-  
-  console.log(JSON.stringify(employees, null, 2));
-} catch (error) {
-  console.error('Error:', error.message);
-  console.error('Stack:', error.stack);
-} finally {
-  await db.$disconnect();
+    // Check admin employee
+    const admins = await p.employees.findMany({
+      where: { role: 'admin' },
+      select: { id: true, email: true, role: true, jabatanKode: true, isActive: true }
+    });
+    console.log('Admins:', JSON.stringify(admins));
+
+    // Check karyawan employees
+    const karyawans = await p.employees.findMany({
+      where: { role: 'karyawan' },
+      select: { id: true, email: true, name: true, role: true, jabatanKode: true, isActive: true }
+    });
+    console.log('Karyawans:', JSON.stringify(karyawans));
+
+  } catch (e) {
+    console.error('Error:', e.message);
+  } finally {
+    await p.$disconnect();
+  }
 }
+
+main();

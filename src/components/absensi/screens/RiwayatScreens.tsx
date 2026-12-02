@@ -36,8 +36,10 @@ import {
   formatDateWithDay,
   formatTimeInJakarta,
   getDayNameInIndonesian,
+  getDayIndexInJakarta,
   getFirstDayOfMonth,
   getFirstDayOfNextMonth,
+  getCurrentDateInJakarta,
 } from "@/lib/utils";
 
 // Import Leave Request types from validation file
@@ -89,30 +91,66 @@ interface WorkSchedule {
   hariKerja: string;
 }
 
+// Indonesian day names indexed by weekday (0 = Minggu ... 6 = Sabtu)
+const DAY_NAMES_ID = [
+  "Minggu",
+  "Senin",
+  "Selasa",
+  "Rabu",
+  "Kamis",
+  "Jumat",
+  "Sabtu",
+];
+
+/**
+ * Parse the free-text `hariKerja` field into the set of weekday indices that
+ * are working days.
+ *
+ * Two formats occur in the data:
+ *  - range shorthand (default seed / API fallback): "Senin - Jumat"
+ *  - expanded list (built by the admin form's `activeDays.join(" - ")`):
+ *    "Senin - Selasa - Rabu - Kamis - Jumat"
+ *
+ * A string naming exactly two days is treated as a contiguous range from the
+ * earlier to the later weekday in Monday-first order. Strings naming one or
+ * many days are treated as a literal list. Returns null if no day name is
+ * found (fall back to "Libur" in that case).
+ */
+function parseWorkDays(hariKerja?: string | null): Set<number> | null {
+  if (!hariKerja || !hariKerja.trim()) return null;
+  const found: number[] = [];
+  for (let i = 0; i < DAY_NAMES_ID.length; i++) {
+    if (hariKerja.includes(DAY_NAMES_ID[i])) found.push(i);
+  }
+  if (found.length === 0) return null;
+  // Monday-first position: Senin=0 ... Minggu=6 (Sunday is always the max
+  // endpoint, so a two-day range never wraps).
+  const toPos = (i: number) => (i + 6) % 7;
+  if (found.length === 2) {
+    const lo = Math.min(toPos(found[0]), toPos(found[1]));
+    const hi = Math.max(toPos(found[0]), toPos(found[1]));
+    const set = new Set<number>();
+    for (let p = lo; p <= hi; p++) set.add((p + 1) % 7);
+    return set;
+  }
+  return new Set(found);
+}
+
 // Helper function to get work schedule display
 function getWorkScheduleDisplay(date: Date, schedule?: WorkSchedule): string {
   if (!schedule) return "--:--";
-  
-  const dayOfWeek = date.getDay(); // 0 = Minggu, 1 = Senin, etc.
-  const daysMap: Record<number, string> = {
-    0: 'Minggu',
-    1: 'Senin',
-    2: 'Selasa',
-    3: 'Rabu',
-    4: 'Kamis',
-    5: 'Jumat',
-    6: 'Sabtu',
-  };
-  
-  const hari = daysMap[dayOfWeek];
-  const hariKerja = schedule.hariKerja;
-  
-  // Check if this day is in the work schedule
-  if (hariKerja.includes(hari) || hariKerja.includes(daysMap[(dayOfWeek + 1) % 7]) || hariKerja.includes(daysMap[(dayOfWeek + 2) % 7])) {
-    return `${schedule.jamMasuk} - ${schedule.jamPulang}`;
+
+  // Use the Jakarta weekday: attendance.tanggal is stored as 17:00 UTC
+  // (= 00:00 WIB of the day), so a browser in a non-WIB zone would shift the
+  // day via local getDay().
+  const dayIndex = getDayIndexInJakarta(date);
+  if (dayIndex === -1) return "Libur";
+
+  const workDays = parseWorkDays(schedule.hariKerja);
+  if (!workDays || !workDays.has(dayIndex)) {
+    return "Libur";
   }
-  
-  return "Libur";
+  return `${schedule.jamMasuk} - ${schedule.jamPulang}`;
 }
 
 export function RiwayatKehadiran() {
@@ -123,8 +161,8 @@ export function RiwayatKehadiran() {
     bulan: new Date().getMonth() + 1,
     tahun: new Date().getFullYear(),
     status: '',
-    startDate: '',
-    endDate: '',
+    startDate: getCurrentDateInJakarta(),
+    endDate: getCurrentDateInJakarta(),
   });
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -202,8 +240,8 @@ export function RiwayatKehadiran() {
       bulan: new Date().getMonth() + 1,
       tahun: new Date().getFullYear(),
       status: '',
-      startDate: '',
-      endDate: '',
+      startDate: getCurrentDateInJakarta(),
+      endDate: getCurrentDateInJakarta(),
     });
   };
 
@@ -219,6 +257,9 @@ export function RiwayatKehadiran() {
     { value: 'sakit', label: 'Sakit' },
     { value: 'cuti', label: 'Cuti' },
     { value: 'tidak-hadir', label: 'Tidak Hadir' },
+    { value: 'lembur', label: 'Lembur' },
+    { value: 'libur', label: 'Libur' },
+    { value: 'libur-rutin', label: 'Libur Rutin' },
   ];
 
   // Calculate pagination range
