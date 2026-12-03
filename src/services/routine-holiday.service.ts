@@ -222,15 +222,7 @@ export async function upsertSingleRoutineHoliday(
       return { success: true, data: updated };
     }
 
-    // Tidak ada record rutin aktif → cek ada record soft-deleted saja
-    // SQLite tetap enforced UNIQUE constraint pada record soft-deleted, jadi kita hard-delete dulu
-    const allDeletedRoutines = await db.holidays.findMany({
-      where: { jenis: 'rutin', deletedAt: { not: null } },
-    });
-
-    for (const deleted of allDeletedRoutines) {
-      await db.holidays.delete({ where: { id: deleted.id } });
-    }
+    // Untuk PostgreSQL, UNIQUE constraint tidak enforced pada record soft-deleted, tidak perlu hard-delete
 
     const holiday = await db.holidays.create({
       data: {
