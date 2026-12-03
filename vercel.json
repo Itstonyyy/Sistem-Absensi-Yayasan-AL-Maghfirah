@@ -1,0 +1,8 @@
+{
+  "buildCommand": "npm run vercel-build",
+  "outputDirectory": ".next/standalone",
+  "framework": "nextjs",
+  "env": {
+    "NODE_ENV": "production"
+  }
+}
